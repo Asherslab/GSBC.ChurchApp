@@ -7,6 +7,7 @@ const closeEnoughPixels = 12;
 const snapPixels = 12;
 const savedLinePixels = 8;
 const samePointPixels = 10;
+const nameRoomPixels = 120;
 const litReachPixels = 60;
 const snapLayers = /^(minor|major|service|paths|waterways|water)(-\d+)?$/;
 const spacingPixels = 4;
@@ -166,10 +167,9 @@ function layers(map) {
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": token("--map-saved-line"), "line-width": ["case", cutWhere("saved-lit"), 5, 3.5], "line-dasharray": [0, 2] } });
   const savedColour = token("--map-saved-line");
-  addLayer(map, { id: "tools-cut-saved-names", type: "symbol", source: "tools-cut", filter: ["any", cutWhere("saved"), cutWhere("saved-lit")],
-    layout: { "symbol-placement": "line", "symbol-spacing": 360, "text-field": ["get", "name"], "text-font": ["montserrat-semibold"], "text-size": 12,
-      "text-max-angle": 20, "text-keep-upright": true, "text-rotation-alignment": "map", "icon-rotation-alignment": "map",
-      "icon-image": ["case", cutWhere("saved-lit"), namePill(map, savedColour, true), namePill(map, savedColour, false)],
+  addLayer(map, { id: "tools-cut-saved-names", type: "symbol", source: "tools-cut", filter: ["any", cutWhere("saved-name"), cutWhere("saved-name-lit")],
+    layout: { "text-field": ["get", "name"], "text-font": ["montserrat-semibold"], "text-size": 12, "text-allow-overlap": true, "icon-allow-overlap": true,
+      "icon-image": ["case", cutWhere("saved-name-lit"), namePill(map, savedColour, true), namePill(map, savedColour, false)],
       "icon-text-fit": "both", "icon-text-fit-padding": [3, 9, 3, 9] },
     paint: { "text-color": savedColour } });
   addLayer(map, { id: "tools-cut-snap", type: "line", source: "tools-cut", filter: cutWhere("snap"),
@@ -269,6 +269,30 @@ function insideRing(ring, [x, y]) {
   return inside;
 }
 
+function nameSpot(map, points, ring, taken) {
+  const steps = 24;
+  let run = [], best = [];
+  for (let i = 0; i + 1 < points.length; i++) {
+    for (let k = 0; k <= steps; k++) {
+      if (k === steps && i + 2 < points.length) continue;
+      const t = k / steps, at = [points[i][0] + (points[i + 1][0] - points[i][0]) * t, points[i][1] + (points[i + 1][1] - points[i][1]) * t];
+      if (ring.length < 3 || insideRing(ring, at)) run.push({ at });
+      else {
+        if (run.length > best.length) best = run;
+        run = [];
+      }
+    }
+  }
+  if (run.length > best.length) best = run;
+  if (best.length < 2) return null;
+  const clearOf = (spot) => Math.min(Infinity, ...taken.map((p) => Math.hypot(p.x - spot.x, p.y - spot.y)));
+  const middle = [0.5, 0.35, 0.65, 0.25, 0.75, 0.15, 0.85].map((f) => best[Math.floor((best.length - 1) * f)])
+    .map((c) => ({ ...c, clear: clearOf(map.project(c.at)) }))
+    .reduce((chosen, c) => (chosen.clear >= nameRoomPixels || c.clear <= chosen.clear ? chosen : c));
+  taken.push(map.project(middle.at));
+  return middle.at;
+}
+
 function savedLineNear(map, lines, at) {
   let best = null;
   for (const line of lines) {
@@ -340,9 +364,12 @@ export function attach(handle, receiver) {
       features.push({ type: "Feature", properties: { role: cut?.pieces.length ? "edge" : "area" }, geometry: { type: "Polygon", coordinates: [[...area, area[0]]] } });
     if (tool === "cut") {
       if (!cut) {
+        const taken = [];
         for (const line of savedLines) {
-          features.push({ type: "Feature", properties: { role: line.id === nearSaved ? "saved-lit" : "saved", name: line.name },
-            geometry: { type: "LineString", coordinates: line.points } });
+          const lit = line.id === nearSaved;
+          features.push({ type: "Feature", properties: { role: lit ? "saved-lit" : "saved" }, geometry: { type: "LineString", coordinates: line.points } });
+          const name = nameSpot(map, line.points, area, taken);
+          if (name) features.push({ type: "Feature", properties: { role: lit ? "saved-name-lit" : "saved-name", name: line.name }, geometry: { type: "Point", coordinates: name } });
         }
         if (snapped) {
           for (const run of snapped.lit) features.push({ type: "Feature", properties: { role: "snap" }, geometry: { type: "LineString", coordinates: run } });

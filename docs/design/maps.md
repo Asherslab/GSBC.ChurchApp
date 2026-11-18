@@ -203,7 +203,8 @@ The owner's pick on `.impeccable/mocks/map-cut-line/` (chips): the choice is mad
   ink with a surface casing, its points white ringed in ink; Backspace or *Undo last point* takes one back, a
   double-click, Enter or *Finish line* ends it, Escape cancels.
 - **Saved lines** that cross the area are drawn while no point is placed, dotted in `--map-saved-line` (purple, 4.5:1
-  on white; lighter at night), its name repeated along it on a quiet white pill (the surface with a hairline);
+  on white; lighter at night), its name once on a level, quiet white pill (the surface with a hairline) on the
+  middle of its stretch inside the area, moved along it to keep clear of the other lines' names;
   pointing at one thickens it and rings its pills in purple, and a click cuts along it. Clicks closer than 10px to
   the last point are taken as the same point.
 - **Choosing the side:** a line that stops inside the area is carried on straight to its edge, dashed (owner). A
