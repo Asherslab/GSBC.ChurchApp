@@ -56,5 +56,40 @@ public sealed class MapCutTests
         Assert.True(MapCut.Contains(u, MapCut.Middle(u)));
     }
 
+    [Fact]
+    public void OnlySavedLinesThatCrossTheAreaAreOffered()
+    {
+        MapCutting cutting = new(Square, [new("river", "River", [P(2, -1), P(2, 5)]), new("far", "Far road", [P(9, -1), P(9, 5)])]);
+
+        Assert.Equal("river", Assert.Single(cutting.SavedLines).Id);
+    }
+
+    [Fact]
+    public void KeepingASideOfASavedLineSaysWhichLineCutIt()
+    {
+        MapCutting cutting = new(Square, [new("river", "River", [P(2, -1), P(2, 5)])]);
+        MapCutResult? kept = null;
+        cutting.Chosen += result => kept = result;
+
+        cutting.Pick("river");
+        cutting.Choose(cutting.Pieces!.Pieces.ToList().IndexOf(cutting.Pieces.PieceAt(P(3, 2))!));
+
+        Assert.Equal("river", kept?.SavedLineId);
+        Assert.Equal(8, MapCut.Size(kept!.Area), 9);
+        Assert.True(MapCut.Contains(kept.Area, P(3, 2)));
+    }
+
+    [Fact]
+    public void GoingBackToTheLineKeepsThePointsDrawn()
+    {
+        MapCutting cutting = new(Square, []);
+        cutting.Draw([P(1, -1), P(3, 5)]);
+
+        cutting.BackToLine();
+
+        Assert.False(cutting.ChoosingSide);
+        Assert.Equal(2, cutting.Placed);
+    }
+
     private static MapPoint P(double lat, double lon) => new(lat, lon);
 }

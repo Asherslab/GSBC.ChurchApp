@@ -136,7 +136,10 @@ function layers(map) {
     if (!map.getSource(id)) map.addSource(id, { type: "geojson", data: empty });
   }
   const cutWhere = (role) => ["==", ["get", "role"], role];
-  addLayer(map, { id: "tools-cut-piece", type: "fill", source: "tools-cut", filter: cutWhere("lit"), paint: { "fill-color": token("--primary"), "fill-opacity": 0.18 } });
+  addLayer(map, { id: "tools-cut-piece", type: "fill", source: "tools-cut", filter: ["any", cutWhere("lit"), cutWhere("area")],
+    paint: { "fill-color": token("--primary"), "fill-opacity": ["case", cutWhere("lit"), 0.18, 0.06] } });
+  addLayer(map, { id: "tools-cut-area", type: "line", source: "tools-cut", filter: cutWhere("area"),
+    layout: { "line-join": "round" }, paint: { "line-color": token("--primary"), "line-width": 2.5 } });
   addLayer(map, { id: "tools-cut-saved", type: "line", source: "tools-cut", filter: ["any", cutWhere("saved"), cutWhere("saved-lit")],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": token("--map-saved-line"), "line-width": ["case", cutWhere("saved-lit"), 5, 3.5], "line-dasharray": [0, 2] } });
@@ -186,6 +189,22 @@ function nearestOnSegment(p, a, b) {
   return { x, y, off: Math.hypot(p.x - x, p.y - y) };
 }
 
+function reachAlong(line, start, step, from) {
+  const reached = [];
+  let left = litReachPixels, at = from;
+  for (let i = start; i >= 0 && i < line.length && left > 0; i += step) {
+    const next = line[i], gap = Math.hypot(next.x - at.x, next.y - at.y);
+    if (gap >= left) {
+      reached.push({ x: at.x + ((next.x - at.x) * left) / gap, y: at.y + ((next.y - at.y) * left) / gap });
+      break;
+    }
+    reached.push(next);
+    left -= gap;
+    at = next;
+  }
+  return reached;
+}
+
 function linesOf(geometry) {
   switch (geometry.type) {
     case "LineString": return [geometry.coordinates];
@@ -205,19 +224,14 @@ function snapTo(map, at) {
       const projected = line.map((c) => map.project(c));
       for (let i = 0; i + 1 < projected.length; i++) {
         const near = nearestOnSegment(at, projected[i], projected[i + 1]);
-        if (near.off <= snapPixels && (!best || near.off < best.off)) best = { ...near, line: projected };
+        if (near.off <= snapPixels && (!best || near.off < best.off)) best = { ...near, line: projected, at: i };
       }
     }
   }
   if (!best) return null;
-  const lit = [];
-  let run = [];
-  for (const p of best.line) {
-    if (Math.hypot(p.x - best.x, p.y - best.y) <= litReachPixels) run.push(map.unproject(p).toArray());
-    else if (run.length) { if (run.length > 1) lit.push(run); run = []; }
-  }
-  if (run.length > 1) lit.push(run);
-  return { point: map.unproject([best.x, best.y]).toArray(), lit };
+  const from = { x: best.x, y: best.y };
+  const lit = [...reachAlong(best.line, best.at, -1, from).reverse(), from, ...reachAlong(best.line, best.at + 1, 1, from)];
+  return { point: map.unproject([best.x, best.y]).toArray(), lit: [lit.map((p) => map.unproject([p.x, p.y]).toArray())] };
 }
 
 function insideRing(ring, [x, y]) {
@@ -254,6 +268,7 @@ export function attach(handle, receiver) {
   let shownLabels = [];
   let savedLines = [];
   let cut = null;
+  let area = [];
   let snapped = null;
   let nearSaved = null;
   let lastSnap = 0;
@@ -295,6 +310,8 @@ export function attach(handle, receiver) {
   const cutSource = () => map.getSource("tools-cut");
   const drawCut = () => {
     const features = [];
+    if (tool === "cut" && area.length >= 3)
+      features.push({ type: "Feature", properties: { role: "area" }, geometry: { type: "Polygon", coordinates: [[...area, area[0]]] } });
     if (tool === "cut") {
       if (!cut) {
         for (const line of savedLines) {
@@ -547,6 +564,7 @@ export function attach(handle, receiver) {
     },
     setCut: (json) => {
       const next = JSON.parse(json);
+      area = next.area ?? [];
       snapped = nearSaved = null;
       if (next.pieces) {
         cut = { ...next, lit: next.lit ?? null };

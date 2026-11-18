@@ -65,7 +65,7 @@
     {
         if (MapSketchTools.Of(kind) != MapSketchTool.Cut)
             return OnDrawn.InvokeAsync(new MapSketchStroke(MapSketchTools.Of(kind), MapSketchJson.Points(points)));
-        Cut?.LineDrawn(MapSketchJson.Points(points));
+        Cut?.Draw(MapSketchJson.Points(points));
         return Task.CompletedTask;
     }
 
@@ -79,7 +79,7 @@
     }
 
     [JSInvokable("OnCutPicked")]
-    public void CutPicked(string id) => Cut?.Picked(id);
+    public void CutPicked(string id) => Cut?.Pick(id);
 
     [JSInvokable("OnCutLit")]
     public void CutLit(int piece)

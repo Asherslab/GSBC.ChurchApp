@@ -77,14 +77,14 @@ public sealed class MapCutting
         Changed?.Invoke();
     }
 
-    internal void LineDrawn(IReadOnlyList<MapPoint> line)
+    public void Draw(IReadOnlyList<MapPoint> line)
     {
         _drawn = line;
         SavedLineId = null;
         Cut(line);
     }
 
-    internal void Picked(string id)
+    public void Pick(string id)
     {
         if (SavedLines.FirstOrDefault(line => line.Id == id) is not { } saved)
             return;
@@ -96,7 +96,7 @@ public sealed class MapCutting
     internal static MapCutting Sample()
     {
         MapCutting sample = new([new(0, 0), new(0, 4), new(3, 4), new(3, 0)], []);
-        sample.LineDrawn([new(1, 1), new(2, 3)]);
+        sample.Draw([new(1, 1), new(2, 3)]);
         sample.Light(1);
         return sample;
     }

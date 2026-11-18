@@ -122,6 +122,8 @@ public static class MapSketchJson
     public static string Cutting(MapCutting cutting) => Write(json =>
     {
         json.WriteStartObject();
+        json.WritePropertyName("area");
+        Points(json, cutting.Area);
         if (cutting.Pieces is { } pieces)
         {
             json.WritePropertyName("pieces");
