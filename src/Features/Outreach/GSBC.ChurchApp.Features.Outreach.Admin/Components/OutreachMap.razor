@@ -31,9 +31,13 @@
                             <MapView @ref="_view" Source="@source" Backdrop="@map.Atlas.Backdrop" Reach="@ReachFor(map)" Label="@MapLabel" Lines="@Lines" LineSets="@LineSets" Areas="@Areas" Markers="@Markers"
                                      Frame="@map.Frame" OnTap="map.TapAsync" OnMoved="MovedAsync" Outside="@OutsideNote(map)">
                                 <Overlay>
-                                    @if (map.Drawing is null)
+                                    @if (map.Drawing is null && map.Cutting is null)
                                     {
                                         <OutreachMapLayers />
+                                    }
+                                    @if (map.Cutting is { } cutting)
+                                    {
+                                        <MapCutBar Cutting="cutting" Sketch="_sketch" OnCut="map.CutAsync" OnCancel="map.StopCutting" />
                                     }
                                     @if (map.Drawing is { } drawing)
                                     {
@@ -49,7 +53,7 @@
                                     </div>
                                 </Overlay>
                             </MapView>
-                            <MapSketch @ref="_sketch" Map="_view" Tool="@(map.Drawing?.Tool ?? MapSketchTool.None)" OnDrawn="stroke => map.DrawnAsync(stroke.Points)"
+                            <MapSketch @ref="_sketch" Map="_view" Tool="@(map.Drawing?.Tool ?? MapSketchTool.None)" Cut="map.Cutting" OnDrawn="stroke => map.DrawnAsync(stroke.Points)"
                                        OnDrawing="stroke => map.PlacedPoints(stroke.Points.Count)" OnCancelled="map.StopDrawing" />
                         }
                         else
@@ -177,6 +181,7 @@
         Task<OutreachDesk> desk = Outreach.DeskAsync(Scope);
         await Task.WhenAll(atlas, desk);
         _desk = await desk;
+        IReadOnlyList<MapSavedLine> lines = SavedLines(_desk);
         if (_context is null)
         {
             OutreachMapRemembered remembered = await Memory.LastAsync();
@@ -189,6 +194,7 @@
         }
         else
             _context.Atlas = await atlas;
+        _context.SavedLines = lines;
         return await atlas;
     }
 
@@ -231,6 +237,9 @@
 
     private static RenderFragment? OutsideNote(OutreachMapContext map) =>
         map.Atlas.Overview is not null && map.Job == OutreachMapJob.MapAreas ? null : @<OutreachMapOutside Overview="@(map.Atlas.Overview is not null)" />;
+
+    private static IReadOnlyList<MapSavedLine> SavedLines(OutreachDesk desk) =>
+        [.. desk.Boundaries.Select(line => new MapSavedLine(line.Id, line.Name, [.. line.Points.Select(point => new MapPoint(point.Lat, point.Lng))]))];
 
     private EventCallback WhenPolygon(Func<Task> act) =>
         _context?.Drawing?.Tool == MapSketchTool.Polygon ? EventCallback.Factory.Create(this, act) : default;

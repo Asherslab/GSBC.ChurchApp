@@ -72,6 +72,11 @@
                             else if (_skippingArea)
                             {
                                 <p class="field__hint">Draw the area on the map. Streets inside are walked through, never delivered to; walkers aren't told why.</p>
+                                @if (_area is { Count: >= 3 } drawn)
+                                {
+                                    <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.CutAlongALine" OnClick="() => Cut(drawn)">Cut along a line</Button>
+                                }
+                                <SavedLineOffer />
                             }
                             else
                             {
@@ -220,6 +225,13 @@
             return Task.CompletedTask;
         }));
     }
+
+    private void Cut(IReadOnlyList<MapPoint> drawn) =>
+        Map.Cut(drawn, kept =>
+        {
+            _area = kept;
+            return Task.CompletedTask;
+        });
 
     private void StopArea()
     {

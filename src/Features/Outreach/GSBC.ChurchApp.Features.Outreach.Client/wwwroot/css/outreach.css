@@ -299,3 +299,6 @@
   .campaign-board .campaign-card:not(.campaign-card--open) { padding: var(--space-sm); }
   .campaign-board .campaign-card__title { font-size: var(--text-label); }
 }
+.outreach-line-offer { display: grid; gap: var(--space-xs); margin-top: var(--space-md); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-field); background: var(--fill-on-surface); }
+.outreach-line-offer__lead { margin: 0; color: var(--ink-2); font-size: var(--text-caption); text-wrap: pretty; }
+.outreach-line-offer__actions { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); }

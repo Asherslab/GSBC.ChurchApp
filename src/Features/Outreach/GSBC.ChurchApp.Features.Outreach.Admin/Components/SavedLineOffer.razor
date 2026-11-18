@@ -1,0 +1,47 @@
+@using GSBC.ChurchApp.Features.Outreach.Admin.Map
+@using GSBC.ChurchApp.Platform.Ui.Maps
+@inject OutreachDeskClient Outreach
+@inject IAccess Access
+
+@if (Map.LineToSave is { } line && Access.Can(OutreachPermissions.Plan, Map.MinistryScope))
+{
+    <div class="outreach-line-offer" role="group" aria-label="Save the line">
+        <p class="outreach-line-offer__lead">Save the line you cut along to cut other areas with it, such as a river or a highway.</p>
+        <TextField Label="Name of the line" @bind-Value="_name" MaxLength="80" Placeholder="South Pine River" />
+        <Notice Tone="NoticeTone.Warning" Text="@_problem" />
+        <div class="outreach-line-offer__actions">
+            <Button Variant="ButtonVariant.Link" OnClick="Map.LineSaved">Not now</Button>
+            <Button Small="true" Variant="ButtonVariant.Quiet" Busy="_busy" Disabled="@(_name.Trim().Length == 0)" OnClick="() => SaveAsync(line)">Save the line</Button>
+        </div>
+    </div>
+}
+
+@code {
+    private string _name = "";
+    private bool _busy;
+    private string? _problem;
+
+    [CascadingParameter] public required OutreachMapContext Map { get; set; }
+
+    private async Task SaveAsync(IReadOnlyList<MapPoint> line)
+    {
+        (_busy, _problem) = (true, null);
+        try
+        {
+            await Outreach.SaveBoundaryAsync(Map.Scope, new Boundary
+            {
+                Id = Guid.CreateVersion7().ToString(), Name = _name.Trim(), Points = [.. line.Select(point => new GeoPoint { Lat = point.Lat, Lng = point.Lon })],
+            });
+            _name = "";
+            Map.LineSaved();
+        }
+        catch (RpcException exception)
+        {
+            _problem = exception.Status.Detail;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

@@ -29,6 +29,21 @@
                     <EmptyState Icon="@AppIcons.SavedAreas" Title="No saved areas yet"
                                 Body="Save the parts of the suburb the church covers, by the names everyone uses, and start an outreach day's routes from one." />
                 }
+                <h3 class="area-desk__group">Lines that cut areas</h3>
+                @if (desk.Boundaries.Count > 0)
+                {
+                    <div class="outreach-map__list" role="list" aria-label="Lines that cut areas">
+                        @foreach (Boundary line in desk.Boundaries)
+                        {
+                            <ListRow Title="@line.Name" Icon="@AppIcons.CutAlongALine" Current="@(_shownLine?.Id == line.Id)" OnClick="() => ShowLine(line)"
+                                     Actions="@([this.Item("Delete this line…", () => _deletingLine = line, "trash-2", "Areas cut along it stay as they are", danger: true)])" />
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="field__hint">Cut an area along a river or a highway, then save the line, and it's offered whenever an area is cut.</p>
+                }
             </StableSection>
             <StableSection SectionName="@OutreachMap.FootSection">
                 <Button Variant="ButtonVariant.Quiet" Icon="@AppIcons.DrawArea" Block="true" OnClick="NewAsync">Draw a new area</Button>
@@ -40,9 +55,10 @@
                 <MapCard Label="@(IsNew ? "A new area" : editing.Name)">
                     <ChildContent>
                         <PaneHead Title="@(IsNew ? "A new area" : editing.Name)" Lead="Planners can start a day's routes from it. Changing it doesn't change days already planned."
-                                  Actions="@(IsNew ? null : [this.Item("Draw it again", DrawAgainAsync, AppIcons.DrawArea), this.Item("Delete this area…", () => _deleting = true, "trash-2", "Days planned from it keep their routes", danger: true, startsGroup: true, disabled: _busy)])"
+                                  Actions="CardActions"
                                   OnClose="CloseAsync" />
                         <div class="outreach-map__stack">
+                            <SavedLineOffer />
                             <TextField Label="Name" @bind-Value="_name" MaxLength="80" Placeholder="Albany Creek north" Hint="The name everyone uses for this part of the suburb." />
                             <TextField Label="Note" @bind-Value="_note" Multiline="true" MaxLength="1000" Hint="For planners, such as where to park or what to watch out for." />
                         </div>
@@ -65,6 +81,16 @@
                 <Button Block="true" Variant="ButtonVariant.Quiet" OnClick="() => _deleting = false">Keep it</Button>
             </Actions>
         </Sheet>
+        <Sheet Open="_deletingLine is not null" OpenChanged="open => { if (!open) _deletingLine = null; }" Title="@($"Delete the line {_deletingLine?.Name}?")">
+            <ChildContent>
+                <p class="sheet__lead">It's no longer offered when an area is cut. Areas already cut along it stay as they are.</p>
+                <Notice Tone="NoticeTone.Warning" Text="@_problem" />
+            </ChildContent>
+            <Actions>
+                <Button Block="true" Variant="ButtonVariant.Danger" Busy="_busy" OnClick="DeleteLineAsync">Delete the line</Button>
+                <Button Block="true" Variant="ButtonVariant.Quiet" OnClick="() => _deletingLine = null">Keep it</Button>
+            </Actions>
+        </Sheet>
     </ChildContent>
     <Loading>
         @if (IsOpen)
@@ -83,6 +109,7 @@
     private LiveData<OutreachDesk>? _live;
     private OutreachDesk? _desk;
     private SavedArea? _editing;
+    private Boundary? _shownLine, _deletingLine;
     private string _name = "", _note = "";
     private IReadOnlyList<GeoPoint> _points = [];
     private bool _busy, _saved, _deleting;
@@ -106,6 +133,15 @@
     }
 
     private bool IsNew => _editing is { Id.Length: 0 };
+
+    public override IReadOnlyList<MapLine> Lines => IsOpen && _shownLine is { } line ? [new MapLine(Points(line.Points), MapLineStyle.Chosen)] : [];
+
+    private IReadOnlyList<MenuItem> CardActions =>
+    [
+        this.Item("Draw it again", DrawAgainAsync, AppIcons.DrawArea),
+        .. _points.Count >= 3 ? [this.Item("Cut along a line", Cut, AppIcons.CutAlongALine)] : Array.Empty<MenuItem>(),
+        .. IsNew ? Array.Empty<MenuItem>() : [this.Item("Delete this area…", () => _deleting = true, "trash-2", "Days planned from it keep their routes", danger: true, startsGroup: true, disabled: _busy)],
+    ];
 
     private bool Changed => _editing is { } editing && (IsNew || _name != editing.Name || _note != editing.Note || !SameShape(_points, editing.Area));
 
@@ -165,6 +201,29 @@
                 _points = [.. points.Select(point => new GeoPoint { Lat = point.Lat, Lng = point.Lon })];
             return Task.CompletedTask;
         }));
+
+    private void Cut() =>
+        Map.Cut(Points(_points), kept =>
+        {
+            _points = [.. kept.Select(point => new GeoPoint { Lat = point.Lat, Lng = point.Lon })];
+            return Task.CompletedTask;
+        });
+
+    private void ShowLine(Boundary line)
+    {
+        _shownLine = _shownLine?.Id == line.Id ? null : line;
+        if (_shownLine is not null && line.Points.Count >= 2)
+            Map.FlyTo(MapFrame.Around(Points(line.Points), padding: 60, maxZoom: 16));
+        Map.Redraw();
+    }
+
+    private Task DeleteLineAsync() => RunAsync(async () =>
+    {
+        await Outreach.DeleteBoundaryAsync(Map.Scope, _deletingLine!.Id);
+        if (_shownLine?.Id == _deletingLine.Id)
+            _shownLine = null;
+        _deletingLine = null;
+    });
 
     private async Task CloseAsync()
     {
