@@ -20,9 +20,9 @@ public static class OutreachDefaults
         ShortOf = 0.9,
         LongOf = 1.25,
         NoJunkMailKeptDays = 730,
-        FollowUpsKeptDays = 90,
         FastestKmh = 9,
         LongestWalkKm = 30,
         DoorknockInPairs = true,
+        PrayerListMonths = 6,
     };
 }

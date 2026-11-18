@@ -48,25 +48,4 @@ public sealed class RulesTests
     [InlineData(DoorOutcomeKind.Hostile, false, "", DoorKeeping.Hostile)]
     internal void ADoorKeepsOnlyWhatItsOutcomeAndConsentAllow(DoorOutcomeKind outcome, bool consent, string contact, DoorKeeping kept) =>
         Assert.Equal(kept, DoorRules.WhatToKeep(new DoorOutcome { Outcome = outcome, Consent = consent, Contact = contact }));
-
-    [Fact]
-    public void WalkersWhoOptedOutAreTotalledAnonymously()
-    {
-        Guid named = Guid.NewGuid();
-        Guid hidden = Guid.NewGuid();
-        List<WalkRecord> walks =
-        [
-            new() { UserId = named, Letterboxes = 10, StartedAt = Now }, new() { UserId = hidden, Letterboxes = 20, StartedAt = Now },
-            new() { Letterboxes = 5, StartedAt = Now },
-        ];
-        Dictionary<Guid, Walker> walkers = new()
-        {
-            [named] = new Walker(named, "Ruth Jones", true), [hidden] = new Walker(hidden, "Sam Smith", false),
-        };
-
-        (List<WalkerTotal> listed, WalkerTotal anonymous) = TotalsRules.Walkers(walks, walkers);
-
-        Assert.Equal(["Ruth J."], listed.Select(total => total.Name));
-        Assert.Equal(25, anonymous.Letterboxes);
-    }
 }

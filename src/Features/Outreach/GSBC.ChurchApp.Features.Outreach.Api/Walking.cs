@@ -16,6 +16,7 @@ internal sealed class Walking(
     TimeProvider time)
 {
     private const int MostCountedPerPiece = 500;
+    private const int MostDrivenPerPiece = 200_000;
     private static readonly TimeSpan UndoWithin = TimeSpan.FromDays(1);
 
     public async Task RecordAsync(Guid install, Guid? user, WalkPiece piece, CancellationToken cancellationToken)
@@ -35,11 +36,17 @@ internal sealed class Walking(
         walk ??= await StartAsync(install, user, walkId, piece, now, cancellationToken);
         OutreachSettings settings = await settingsStore.GetAsync(cancellationToken);
         WalkVerdict verdict = WalkRules.Check(walk, piece, settings, now);
-        db.WalkPieces.Add(new WalkPieceRecord { WalkId = walkId, Seq = piece.Seq, At = piece.At, Metres = piece.Metres, Counted = verdict.Counts });
+        db.WalkPieces.Add(new WalkPieceRecord
+        {
+            WalkId = walkId, Seq = piece.Seq, At = piece.At, Metres = piece.Metres, Counted = verdict.Counts,
+            Region = OutreachRules.Clip(piece.Region, OutreachRules.LongestName), Letterboxing = OutreachRules.IsLetterboxing(piece),
+            DrivenMetres = Math.Clamp(piece.Driven, 0, MostDrivenPerPiece),
+        });
 
         HashSet<string> streets = [];
+        List<Guid> live = await db.Campaigns.Where(campaign => walk.Campaigns.Contains(campaign.Id)).Select(campaign => campaign.Id).ToListAsync(cancellationToken);
         if (verdict.Counts)
-            streets = await CountAsync(walk, piece, cancellationToken);
+            streets = await CountAsync(walk, live, piece, cancellationToken);
         else if (walk.Doubtful.Length == 0)
             walk.Doubtful = verdict.Why;
 
@@ -48,7 +55,7 @@ internal sealed class Walking(
         walk.WithPartner |= piece.WithPartner;
         await db.SaveChangesAsync(cancellationToken);
 
-        foreach (Guid campaign in walk.Campaigns)
+        foreach (Guid campaign in live)
             await publisher.StreetsAsync(campaign, streets, settings, now, cancellationToken);
         publisher.Walk(walk, walk.Doubtful.Length == 0, now);
         await db.SaveChangesAsync(cancellationToken);
@@ -78,6 +85,7 @@ internal sealed class Walking(
             RouteId = Guid.TryParse(piece.RouteId, out Guid route) ? route : null,
             StartedAt = startedAt,
             LastAt = startedAt,
+            Freeform = piece.Freeform,
         };
         db.Walks.Add(walk);
         return walk;
@@ -87,18 +95,22 @@ internal sealed class Walking(
         await db.Days.Where(day => day.Published && campaigns.Contains(day.CampaignId) && day.StartsAt <= at && day.EndsAt > at)
             .OrderBy(day => day.StartsAt).Select(day => (Guid?)day.Id).FirstOrDefaultAsync(cancellationToken);
 
-    private async Task<HashSet<string>> CountAsync(WalkRecord walk, WalkPiece piece, CancellationToken cancellationToken)
+    private async Task<HashSet<string>> CountAsync(WalkRecord walk, List<Guid> live, WalkPiece piece, CancellationToken cancellationToken)
     {
-        List<Stretch> covered = piece.Covered.Where(OutreachRules.IsValid).ToList();
+        bool letterboxing = OutreachRules.IsLetterboxing(piece);
+        List<Stretch> covered = letterboxing ? piece.Covered.Where(OutreachRules.IsValid).ToList() : [];
         List<Stretch> reopened = piece.Uncovered.Concat(piece.Skipped).Where(OutreachRules.IsValid).ToList();
         walk.Metres += piece.Metres;
+        walk.LetterboxingMetres += letterboxing ? piece.Metres : 0;
+        walk.DrivenMetres += Math.Clamp(piece.Driven, 0, MostDrivenPerPiece);
+        walk.Tracts += Math.Clamp(piece.Tracts, 0, MostCountedPerPiece);
         walk.Letterboxes += covered.Sum(stretch => stretch.Letterboxes);
         walk.Doors += Math.Clamp(piece.Doors, 0, MostCountedPerPiece);
         walk.Conversations += Math.Clamp(piece.Conversations, 0, MostCountedPerPiece);
 
         await ReopenAsync(walk, reopened, cancellationToken);
         CoverageSource source = walk.RouteId is null ? CoverageSource.Casual : CoverageSource.DayRoute;
-        foreach (Guid campaign in walk.Campaigns)
+        foreach (Guid campaign in live)
             foreach (Stretch stretch in covered)
                 db.Coverage.Add(new CoverageRecord
                 {
@@ -149,7 +161,7 @@ internal sealed class Walking(
         DateTime until = now + TimeSpan.FromDays(settings.NoJunkMailKeptDays);
         if (await SameAddressAsync(SkipKind.NoJunkMail, mark.Address, cancellationToken) is { } existing)
         {
-            existing.Until = until;
+            (existing.Until, existing.LapsedAt) = (until, null);
             publisher.Skip(existing, now);
         }
         else
@@ -176,13 +188,13 @@ internal sealed class Walking(
     public async Task DoorAsync(Guid install, Guid? user, DoorOutcome outcome, CancellationToken cancellationToken)
     {
         Guid id = IdOf(outcome.Id, "A door needs its id.");
-        if (await db.Doors.AnyAsync(door => door.Id == id, cancellationToken) || await db.FollowUps.AnyAsync(followUp => followUp.Id == id, cancellationToken)
+        if (await db.Doors.AnyAsync(door => door.Id == id, cancellationToken) || await db.Conversations.AnyAsync(conversation => conversation.Id == id, cancellationToken)
             || await db.Skips.AnyAsync(skip => skip.Id == id, cancellationToken))
             return;
         CheckPlace(outcome.Address);
         DateTime now = Now;
         int today = await db.Doors.CountAsync(door => door.InstallId == install && door.At > now - OutreachLimits.Day, cancellationToken)
-                    + await db.FollowUps.CountAsync(followUp => followUp.InstallId == install && followUp.At > now - OutreachLimits.Day, cancellationToken);
+                    + await db.Conversations.CountAsync(conversation => conversation.InstallId == install && conversation.At > now - OutreachLimits.Day, cancellationToken);
         OutreachLimits.Check(today, OutreachLimits.DoorsPerDay, "doors");
         Guid campaign = Guid.TryParse(outcome.Campaign, out Guid chosen) && await db.Campaigns.AnyAsync(found => found.Id == chosen, cancellationToken)
             ? chosen
@@ -199,17 +211,18 @@ internal sealed class Walking(
                 });
                 break;
             case DoorKeeping.FollowUp:
-                FollowUpRecord followUp = new()
+                ConversationRecord followUp = new()
                 {
-                    Id = id, CampaignId = campaign, AddressKey = outcome.Address.AddressKey, Region = outcome.Address.Region, Street = outcome.Address.Street,
-                    Side = outcome.Address.Side, Along = outcome.Address.Along, Lat = outcome.Address.Point.Lat, Lng = outcome.Address.Point.Lng,
-                    Label = OutreachRules.Clip(outcome.Address.Label, OutreachRules.LongestName),
+                    Id = id, CampaignId = campaign, WalkId = walk, At = now, AtADoor = true, AddressKey = outcome.Address.AddressKey, Region = outcome.Address.Region,
+                    Street = outcome.Address.Street, Side = outcome.Address.Side, Along = outcome.Address.Along, Lat = outcome.Address.Point.Lat,
+                    Lng = outcome.Address.Point.Lng, Label = OutreachRules.Clip(outcome.Address.Label, OutreachRules.LongestName),
                     FirstName = OutreachRules.Clip(outcome.FirstName, OutreachRules.LongestFirstName),
-                    Contact = OutreachRules.Clip(outcome.Contact, OutreachRules.LongestContact),
-                    Note = OutreachRules.Clip(outcome.Note, OutreachRules.LongestNote), At = now, InstallId = install, UserId = user,
+                    PrayerPoint = OutreachRules.Clip(outcome.Note, OutreachRules.LongestPrayerPoint), FollowUpWanted = true,
+                    Contact = OutreachRules.Clip(outcome.Contact, OutreachRules.LongestContact), InstallId = install, UserId = user, ChangedAt = now,
                 };
-                db.FollowUps.Add(followUp);
-                await publisher.FollowUpAsync(followUp, now, cancellationToken);
+                db.Conversations.Add(followUp);
+                publisher.Conversation(followUp, now);
+                await publisher.DeskAsync("follow-up", followUp.Id, now, cancellationToken);
                 await db.SaveChangesAsync(cancellationToken);
                 await telling.FollowUpAsync(followUp, cancellationToken);
                 return;
@@ -288,17 +301,6 @@ internal sealed class Walking(
         db.Claims.Remove(claim);
         publisher.ClaimGone(claim.Id, now);
         await publisher.DeskAsync("day", claim.DayId, now, cancellationToken);
-        await db.SaveChangesAsync(cancellationToken);
-    }
-
-    public async Task CountingAsync(Guid user, CountingSave save, CancellationToken cancellationToken)
-    {
-        DateTime now = Now;
-        if (await db.Walkers.FirstOrDefaultAsync(walker => walker.UserId == user, cancellationToken) is { } existing)
-            (existing.ByName, existing.ChangedAt) = (save.ByName, now);
-        else
-            db.Walkers.Add(new WalkerRecord { UserId = user, ByName = save.ByName, ChangedAt = now });
-        publisher.Counting(user, save.ByName, now);
         await db.SaveChangesAsync(cancellationToken);
     }
 

@@ -30,4 +30,19 @@ public interface IOutreachService
 
     [SignedIn]
     ValueTask<Done> CountingAsync(CountingSave request, CallContext context = default);
+
+    [AppInstall]
+    ValueTask<Done> RecordConversationAsync(Conversation request, CallContext context = default);
+
+    [AppInstall]
+    ValueTask<Done> ForgetConversationAsync(MarkRef request, CallContext context = default);
+
+    [AppInstall]
+    ValueTask<Done> MarkPrayerPointAsync(PrayerPointMark request, CallContext context = default);
+
+    [AppInstall]
+    ValueTask<Done> LogOutreachAsync(LoggedOutreach request, CallContext context = default);
+
+    [AppInstall]
+    ValueTask<Done> ForgetLogAsync(MarkRef request, CallContext context = default);
 }

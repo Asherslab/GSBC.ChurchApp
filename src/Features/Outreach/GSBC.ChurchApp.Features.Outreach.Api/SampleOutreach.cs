@@ -29,7 +29,7 @@ internal sealed class SampleOutreach(IServiceScopeFactory scopes, IHostEnvironme
             CampaignRecord carols = new()
             {
                 Id = Carols, Name = "Carols sample", HandedOut = "Invitations to carols", StartsOn = DateOnly.FromDateTime(now.AddDays(-7)),
-                EndsOn = DateOnly.FromDateTime(now.AddDays(30)), Leaderboard = true, CreatedAt = now, ChangedAt = now,
+                EndsOn = DateOnly.FromDateTime(now.AddDays(30)), CreatedAt = now, ChangedAt = now,
             };
             db.Campaigns.Add(carols);
             publisher.Campaign(carols, now);
@@ -42,13 +42,12 @@ internal sealed class SampleOutreach(IServiceScopeFactory scopes, IHostEnvironme
                     Ended = true, Metres = metres, Letterboxes = letterboxes, Conversations = 1,
                 });
             }
-            FollowUpRecord followUp = new()
+            db.Conversations.Add(new ConversationRecord
             {
-                Id = Guid.NewGuid(), CampaignId = OutreachCampaigns.GeneralId, Street = "sample", Label = "Sample St, this side", FirstName = "Sam",
-                Contact = "0400 000 000", Note = "Would like to hear about Sunday services.", At = now.AddDays(-1),
-            };
-            db.FollowUps.Add(followUp);
-            await publisher.FollowUpAsync(followUp, now, stoppingToken);
+                Id = Guid.NewGuid(), CampaignId = OutreachCampaigns.GeneralId, AtADoor = true, Street = "sample", Label = "Sample St, this side", FirstName = "Sam",
+                Happened = [WhatHappened.InvitedToChurch], FollowUpWanted = true, Contact = "0400 000 000", PrayerPoint = "Would like to hear about Sunday services.",
+                At = now.AddDays(-1), ChangedAt = now,
+            });
             db.Reports.Add(new ReportRecord
             {
                 Id = Guid.NewGuid(), Reason = ReportReason.NotAHome, Street = "sample", Label = "Sample Rd, the end of the street",

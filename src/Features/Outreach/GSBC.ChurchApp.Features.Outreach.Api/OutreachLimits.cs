@@ -10,6 +10,8 @@ internal static class OutreachLimits
     public const int DoorsPerDay = 400;
     public const int ReportsPerDay = 20;
     public const int ClaimsPerDay = 20;
+    public const int ConversationsPerDay = 200;
+    public const int LogsPerDay = 50;
 
     public static void Check(int doneToday, int allowed, string what)
     {

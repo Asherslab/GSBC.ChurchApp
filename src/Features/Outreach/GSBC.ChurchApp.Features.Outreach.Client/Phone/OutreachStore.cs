@@ -17,10 +17,9 @@ public sealed record OutreachNow(
     IReadOnlyList<Exclusion> Exclusions,
     IReadOnlyList<StreetCoverage> Coverage,
     IReadOnlyList<OutreachRegion> Regions,
-    IReadOnlyList<YourWalk> Mine,
-    bool CountedByName)
+    IReadOnlyList<YourWalk> Mine)
 {
-    public static OutreachNow Empty { get; } = new(OutreachDefaults.Settings(), [], [], [], [], [], [], [], [], [], true);
+    public static OutreachNow Empty { get; } = new(OutreachDefaults.Settings(), [], [], [], [], [], [], [], [], []);
 
     public Campaign? CampaignOf(string id) => Campaigns.FirstOrDefault(campaign => campaign.Id == id);
 
@@ -46,16 +45,14 @@ public sealed class OutreachStore(ILocalFeeds feeds, IAccess access)
             return OutreachNow.Empty;
         List<OutreachSettings> settings = await ReadAllAsync<OutreachSettings>(OutreachFeeds.Settings, OutreachContractsModel.Instance);
         List<YourWalk> mine = [];
-        bool byName = true;
         if (access.SignedIn)
         {
             foreach (StoredRecord record in await ReadRecordsAsync(OutreachFeeds.Mine))
             {
+                if (!record.Id.StartsWith(WalkPrefix, StringComparison.Ordinal))
+                    continue;
                 using MemoryStream stream = new(record.Payload);
-                if (record.Id.StartsWith(WalkPrefix, StringComparison.Ordinal))
-                    mine.Add(OutreachContractsModel.Instance.Deserialize<YourWalk>(stream));
-                else
-                    byName = OutreachContractsModel.Instance.Deserialize<YourCounting>(stream).ByName;
+                mine.Add(OutreachContractsModel.Instance.Deserialize<YourWalk>(stream));
             }
         }
         return new OutreachNow(
@@ -68,8 +65,7 @@ public sealed class OutreachStore(ILocalFeeds feeds, IAccess access)
             await ReadAllAsync<Exclusion>(OutreachFeeds.Exclusions, OutreachContractsModel.Instance),
             await ReadAllAsync<StreetCoverage>(OutreachFeeds.Coverage, OutreachContractsModel.Instance),
             await ReadAllAsync<OutreachRegion>(OutreachMapsFeeds.Regions, OutreachMapsContractsModel.Instance),
-            [.. mine.OrderByDescending(walk => walk.StartedAt)],
-            byName);
+            [.. mine.OrderByDescending(walk => walk.StartedAt)]);
     }
 
     private async Task<List<T>> ReadAllAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T>(string feed, TypeModel model)

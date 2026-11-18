@@ -9,6 +9,10 @@ public static class OutreachRules
     public const int LongestNote = 1000;
     public const int LongestFirstName = 40;
     public const int LongestContact = 120;
+    public const int LongestPrayerPoint = 300;
+    public const int LongestAnswer = 200;
+    public const int MostTractsAtOnce = 5000;
+    public const int LogDaysBack = 7;
     public const string IsoDate = "yyyy-MM-dd";
 
     public static bool IsValid(Stretch stretch) =>
@@ -20,6 +24,8 @@ public static class OutreachRules
         string trimmed = (text ?? "").Trim();
         return trimmed.Length <= longest ? trimmed : trimmed[..longest];
     }
+
+    public static bool IsLetterboxing(WalkPiece piece) => piece.Letterboxing ?? true;
 
     public static DateOnly? DateOf(string? text) =>
         DateOnly.TryParseExact(text, IsoDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date) ? date : null;

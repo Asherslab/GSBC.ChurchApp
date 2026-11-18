@@ -100,7 +100,7 @@ public sealed class CoverageTests : OutreachHost
     }
 
     [Fact]
-    public async Task ACampaignWithDaysToComeCantBeDeletedAndDeletingOneForgetsItsCoverage()
+    public async Task ACampaignWithDaysToComeCantBeDeletedAndDeletingOneKeepsItsHistory()
     {
         string carols = await CampaignAsync("Carols 2026");
         await WalkAsync(walking => walking.RecordAsync(Phone, null,
@@ -116,9 +116,12 @@ public sealed class CoverageTests : OutreachHost
         await PlanAsync(planning => planning.DeleteCampaignAsync(new ThingRef { Id = carols }, Cancel));
 
         Assert.Empty(await FeedAsync<StreetCoverage>(OutreachFeeds.Coverage));
-        Assert.Empty(await RecordsAsync(db => db.Coverage));
-        Assert.Empty(Assert.Single(await RecordsAsync(db => db.Walks)).Campaigns);
+        Assert.Single(await RecordsAsync(db => db.Coverage));
+        Assert.Equal([Guid.Parse(carols)], Assert.Single(await RecordsAsync(db => db.Walks)).Campaigns);
         await KeepAsync();
         Assert.Equal([General], (await FeedAsync<Campaign>(OutreachFeeds.Campaigns)).Select(campaign => campaign.Id));
+        Assert.Empty(await FeedAsync<StreetCoverage>(OutreachFeeds.Coverage));
+        Totals totals = await ReviewAsync(review => review.TotalsAsync(new TotalsQuery { By = TotalsBy.Campaign }, Cancel));
+        Assert.Equal("Carols 2026, deleted", Assert.Single(totals.Rows).Label);
     }
 }

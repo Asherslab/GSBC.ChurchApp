@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using GSBC.ChurchApp.Features.Outreach.Api.Data;
 using GSBC.ChurchApp.Features.Outreach.Contracts;
+using GSBC.ChurchApp.Features.Outreach.Maps.Contracts;
 using GSBC.ChurchApp.Platform.Api.Locations;
 using GSBC.ChurchApp.Platform.Common;
 using GSBC.ChurchApp.Platform.Contracts.Locations;
@@ -14,8 +15,8 @@ internal sealed class OutreachPlanning(
     OutreachPublisher publisher,
     OutreachSettingsStore settingsStore,
     OutreachMinistries ministries,
-    OutreachLeaderboards leaderboards,
     OutreachTelling telling,
+    IRegionSquares squares,
     TimeProvider time)
 {
     private const string CodeLetters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -59,8 +60,10 @@ internal sealed class OutreachPlanning(
             Areas = (await db.Areas.AsNoTracking().OrderBy(area => area.Name).ToListAsync(cancellationToken)).Select(OutreachViews.Area).ToList(),
             Ministries = (await MinistriesAsync(cancellationToken)).Ministries,
             Totals = await TotalsAsync(cancellationToken),
-            OpenFollowUps = await db.FollowUps.CountAsync(followUp => followUp.DoneAt == null, cancellationToken),
+            OpenFollowUps = await db.Conversations.CountAsync(conversation => conversation.FollowUpWanted && conversation.FollowedUpAt == null, cancellationToken),
             NewReports = await db.Reports.CountAsync(report => report.State == ReportState.New, cancellationToken),
+            Goals = (await db.Goals.AsNoTracking().OrderBy(goal => goal.Name).ToListAsync(cancellationToken)).Select(OutreachViews.Goal).ToList(),
+            Boundaries = (await db.Boundaries.AsNoTracking().OrderBy(boundary => boundary.Name).ToListAsync(cancellationToken)).Select(OutreachViews.Boundary).ToList(),
         };
     }
 
@@ -121,7 +124,9 @@ internal sealed class OutreachPlanning(
         DateTime now = Now;
         DateOnly today = ChurchTime.DayOf(now);
         Guid id = Guid.TryParse(asked.Id, out Guid given) && given != Guid.Empty ? given : Guid.CreateVersion7();
-        CampaignRecord? campaign = await db.Campaigns.FirstOrDefaultAsync(found => found.Id == id, cancellationToken);
+        CampaignRecord? campaign = await db.Campaigns.IgnoreQueryFilters().FirstOrDefaultAsync(found => found.Id == id, cancellationToken);
+        if (campaign?.DeletedAt is not null)
+            throw new RpcException(new Status(StatusCode.NotFound, "That campaign has been deleted."));
         bool isNew = campaign is null;
         if (campaign is null)
         {
@@ -134,10 +139,8 @@ internal sealed class OutreachPlanning(
         if (finished && timingChanged)
             throw Invalid("It's finished, so its dates stay as they were. Move it back to Ongoing to change them.");
 
-        bool leaderboardWas = campaign.Leaderboard;
         campaign.Name = name;
         campaign.HandedOut = OutreachRules.Clip(asked.HandedOut, OutreachRules.LongestName);
-        campaign.Leaderboard = asked.Leaderboard;
         if (!finished)
             campaign.BundleSize = asked.BundleSize;
         campaign.BundlesMade = asked.BundlesMade;
@@ -146,17 +149,13 @@ internal sealed class OutreachPlanning(
             (campaign.StartsOn, campaign.EndsOn, campaign.WrapUpDays) = (starts, ends, wrapUpDays);
             campaign.AreaLats = asked.Area.Select(point => point.Lat).ToList();
             campaign.AreaLngs = asked.Area.Select(point => point.Lng).ToList();
-            campaign.Regions = asked.Regions.Select(region => OutreachRules.Clip(region, OutreachRules.LongestName)).Where(region => region.Length > 0).Distinct().ToList();
+            campaign.Regions = AreaRules.SquaresTouched(asked.Area, await squares.BuiltAsync(cancellationToken));
         }
         if (timingChanged)
             (campaign.Stage, campaign.StageSetOn) = (CampaignStages.Initial(starts, ends, wrapUpDays, today), today);
         campaign.ChangedAt = now;
         bool tell = Tell(campaign, now);
         publisher.Campaign(campaign, now);
-        if (campaign.Leaderboard)
-            await leaderboards.PublishAsync(campaign.Id, now, cancellationToken);
-        else if (leaderboardWas)
-            publisher.LeaderboardGone(campaign.Id, now);
         await publisher.DeskAsync("campaign", campaign.Id, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         if (tell)
@@ -219,15 +218,9 @@ internal sealed class OutreachPlanning(
 
         List<string> streets = await db.Coverage.Where(coverage => coverage.CampaignId == campaign.Id).Select(coverage => coverage.Street).Distinct()
             .ToListAsync(cancellationToken);
-        await db.Coverage.Where(coverage => coverage.CampaignId == campaign.Id).ExecuteDeleteAsync(cancellationToken);
-        await db.Doors.Where(door => door.CampaignId == campaign.Id).ExecuteDeleteAsync(cancellationToken);
-        foreach (DayRecord day in await db.Days.Where(day => day.CampaignId == campaign.Id).ToListAsync(cancellationToken))
-            await RemoveDayAsync(day, now, cancellationToken);
-        foreach (WalkRecord walk in await db.Walks.Where(walk => walk.Campaigns.Contains(campaign.Id)).ToListAsync(cancellationToken))
-            walk.Campaigns = walk.Campaigns.Where(id => id != campaign.Id).ToList();
         foreach (string street in streets)
             publisher.CoverageGone(campaign.Id, street, now);
-        db.Campaigns.Remove(campaign);
+        (campaign.DeletedAt, campaign.ChangedAt) = (now, now);
         publisher.CampaignGone(campaign.Id, now);
         await publisher.DeskAsync("campaign", campaign.Id, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
