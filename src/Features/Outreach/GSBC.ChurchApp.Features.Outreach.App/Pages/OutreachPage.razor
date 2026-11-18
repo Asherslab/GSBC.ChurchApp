@@ -51,6 +51,7 @@
                 <Button Block="true" Icon="footprints" Href="@($"{OutreachLinks.PlanWalk}?{_length.Query}")">Plan my walk</Button>
             </div>
         </Section>
+        <OutreachGoalsCard />
         @if (coming.Count > 0)
         {
             <Section Title="Outreach days">
@@ -64,6 +65,8 @@
         }
         <Section>
             <ListGroup>
+                <PrayingForLink />
+                <OutreachCoverageLink />
                 <ListRow Title="My outreach" Subtitle="Your walks and your totals" Icon="footprints" Chevron="true" Href="@OutreachLinks.Mine" />
                 <ListRow Title="Offline maps" Subtitle="The maps kept on this phone" Icon="map" Chevron="true" Href="@OutreachLinks.OfflineMaps" />
             </ListGroup>
