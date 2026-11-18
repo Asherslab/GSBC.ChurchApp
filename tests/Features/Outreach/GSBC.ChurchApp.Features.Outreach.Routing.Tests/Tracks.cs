@@ -33,6 +33,9 @@ internal static class Tracks
         return Sample(network.Graph, path, style);
     }
 
+    public static List<GpsFix> After(this List<GpsFix> fixes, GpsFix last) =>
+        fixes.Select(fix => fix with { At = fix.At + (last.At - fixes[0].At) + TimeSpan.FromSeconds(1) }).ToList();
+
     public static List<GpsFix> Straight(StreetGraph graph, Flat from, Flat to, TrackStyle style) => Sample(graph, [from, to], style);
 
     private static List<GpsFix> Sample(StreetGraph graph, List<Flat> path, TrackStyle style)

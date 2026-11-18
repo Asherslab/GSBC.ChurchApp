@@ -5,6 +5,8 @@ public readonly record struct CoveredStretch(SideStretch Stretch, DateOnly Walke
 public sealed record CampaignCoverage(string Campaign, IReadOnlyList<CoveredStretch> Covered)
 {
     public IReadOnlySet<uint> Reopened { get; init; } = new HashSet<uint>();
+
+    public IReadOnlyList<GeoPoint> Area { get; init; } = [];
 }
 
 public sealed record OutreachMarks
@@ -138,6 +140,8 @@ public sealed class Openness
         int[] stamp = new int[_state.Length];
         for (int c = 0; c < carried.Count; c++)
         {
+            if (carried[c].Area.Count >= 3)
+                MarkOutside(carried[c].Area, c + 1, coveredBy, stamp);
             foreach (CoveredStretch covered in carried[c].Covered)
             {
                 if (covered.Walked <= since || covered.Stretch.Street < 0 || covered.Stretch.Street >= graph.StreetCount)
@@ -157,6 +161,30 @@ public sealed class Openness
         {
             if (_state[b] == LetterboxState.Open && coveredBy[b] >= carried.Count)
                 _state[b] = LetterboxState.Covered;
+        }
+    }
+
+    private void MarkOutside(IReadOnlyList<GeoPoint> area, int campaign, byte[] coveredBy, int[] stamp)
+    {
+        StreetGraph graph = _network.Graph;
+        Flat[] polygon = area.Select(graph.Projection.ToFlat).ToArray();
+        Flat low = new(polygon.Min(p => p.X), polygon.Min(p => p.Y));
+        Flat high = new(polygon.Max(p => p.X), polygon.Max(p => p.Y));
+        for (int street = 0; street < graph.StreetCount; street++)
+        {
+            for (int side = 0; side < 2; side++)
+            {
+                LetterboxRange range = graph.Letterboxes(street, (Side)side);
+                for (int b = range.Start; b < range.End; b++)
+                {
+                    Flat at = graph.PointAt(street, graph.LetterboxAlong(b));
+                    bool inside = at.X >= low.X && at.X <= high.X && at.Y >= low.Y && at.Y <= high.Y && Geometry.Inside(polygon, at);
+                    if (inside)
+                        continue;
+                    stamp[b] = campaign;
+                    coveredBy[b]++;
+                }
+            }
         }
     }
 

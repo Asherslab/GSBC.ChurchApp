@@ -30,6 +30,7 @@ internal sealed class MapSquares(OutreachMapsDbContext db, AreaBuilder builder)
 
     public async Task LetGoAsync(IReadOnlyCollection<string> squareIds, CancellationToken cancellationToken)
     {
+        await using RegionFilesLock held = await RegionFilesLock.TakeAsync(db, cancellationToken);
         HashSet<string> stillOn = [.. await db.Cells.Where(cell => cell.On && squareIds.Contains(cell.SquareId)).Select(cell => cell.SquareId).Distinct().ToListAsync(cancellationToken)];
         HashSet<string> gone = [.. squareIds.Where(id => !stillOn.Contains(id))];
         await db.Squares.Where(square => gone.Contains(square.Id)).ExecuteUpdateAsync(set => set.SetProperty(square => square.Pending, false).SetProperty(square => square.Empty, false), cancellationToken);
