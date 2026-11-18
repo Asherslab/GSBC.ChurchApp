@@ -1,4 +1,5 @@
 using System.Globalization;
+using GSBC.ChurchApp.Features.Outreach.Contracts;
 
 namespace GSBC.ChurchApp.Features.Outreach.Admin;
 
@@ -34,4 +35,11 @@ public readonly record struct OldMapMonth(int Year, int Month)
 
     public static OldMapMonth? Parse(string value) =>
         DateOnly.TryParseExact($"{value}-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly day) ? Of(day) : null;
+}
+
+public static class OldMapWords
+{
+    public static string Month(string iso) => OutreachRules.DateOf(iso) is { } day ? OldMapMonth.Of(day).Words : "";
+
+    public static string Name(string? mostlyIn, OldMapMonth month) => mostlyIn is { Length: > 0 } place ? $"{place}, {month.Words}" : month.Words;
 }

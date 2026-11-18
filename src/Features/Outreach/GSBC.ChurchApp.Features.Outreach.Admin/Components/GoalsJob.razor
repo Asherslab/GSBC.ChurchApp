@@ -84,10 +84,8 @@
                                     <TextField Label="How many" Type="number" Min="1" @bind-Value="_form.Target" Problem="@_form.TargetProblem" />
                                 </div>
                             }
-                            <div class="ui-pair">
-                                <DateField Label="Counts from" @bind-Value="_form.Starts" Shortcuts="false" Hint="@(IsNew ? "Today unless you choose." : null)" />
-                                <DateField Label="Reach it by" @bind-Value="_form.Ends" Min="@_form.Starts" Shortcuts="false" Hint="Optional." />
-                            </div>
+                            <DateField Label="Counts from" @bind-Value="_form.Starts" Shortcuts="false" Hint="Walks before this day don't count." />
+                            <DateField Label="Reach it by" @bind-Value="_form.Ends" Min="@_form.Starts" Shortcuts="false" Hint="Optional. With a date, it says whether it's on pace." />
                         </div>
                     </ChildContent>
                     <Foot>
