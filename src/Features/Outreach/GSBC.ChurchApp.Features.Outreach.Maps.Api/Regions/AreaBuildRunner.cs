@@ -32,7 +32,7 @@ internal sealed class AreaBuildRunner(IServiceScopeFactory scopes, TimeProvider 
             try
             {
                 await MapAreaSeeding.SeedAsync(scopes, stoppingToken);
-                while (await RunNextAsync(stoppingToken))
+                while (await RunNextAsync(stoppingToken) || await QueueStrandedAsync(stoppingToken))
                 {
                 }
                 await IndexPlacesAsync(stoppingToken);
@@ -123,6 +123,12 @@ internal sealed class AreaBuildRunner(IServiceScopeFactory scopes, TimeProvider 
         {
             await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_unlock({AdvisoryLockKey})", CancellationToken.None);
         }
+    }
+
+    private async Task<bool> QueueStrandedAsync(CancellationToken cancellationToken)
+    {
+        await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<MapSquares>().QueueStrandedAsync(cancellationToken);
     }
 
     private async Task<bool> RunNextAsync(CancellationToken cancellationToken)

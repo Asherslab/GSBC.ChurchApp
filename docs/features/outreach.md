@@ -767,7 +767,8 @@ outreach works on come in **regions**, which the API builds itself, and which ph
   id, and its version carries on from the last one published (phones holding the old files download again).
 - **Switching a region off** deletes its region record (the `outreach.regions` feed marks it deleted, so phones drop it
   and *Offline maps* stops listing it) and its files from the media bucket, at once. Coverage, marks, follow-ups and
-  history are keyed by streets and stay; switch it on and they show again. Refused while the area is building.
+  history are keyed by streets and stay; switch it on and they show again. Allowed while the area builds (see *Shaping
+  an area while it builds*).
 - **Adding builds only what was added.** The job builds the squares waiting to build, a touching group at a time (so
   squares added on opposite edges don't read the whole area between them), reading the sources for the box round each
   group only (the addresses and land use, the slow part, are queried for those squares; the Queensland extract is
@@ -871,7 +872,8 @@ of squares another area has on (2026-11-15) are gone; the shared grid stays.
   have it (`CellEstimate.AlsoIn`). Switching it off in one area, or deleting that area, leaves it for the others; only a
   square no area has on is deleted (files, feed record, addresses), and *What uses a region* lists only those. Each
   area's drawer says where else a square is ("also in Around the church"), and a square switched off here but on
-  elsewhere reads "Switched off here: it's on in Around the church, so phones still get it."
+  elsewhere reads "Off here · Around the church keeps it on phones" (shortened 2026-11-18, #46: the longer sentence
+  wrapped to a word or three a line in the drawer in Safari)
 - **Building:** an area's build builds the squares it has on that are waiting, whichever area asked for them; an area
   waiting only on squares another area built finishes at once. *Rebuild* marks all of the area's squares, shared ones
   included. An area left built while a square it has on still waits (another area asked for it, then switched it off)
@@ -883,6 +885,25 @@ of squares another area has on (2026-11-15) are gone; the shared grid stays.
   and the rest built by the next run; its old regions are deleted (their ids change once). The owner has nothing to do.
 - **The admin map opens on the church**: the regions list now carries the church's location, as a region no longer
   belongs to one area.
+
+### Shaping an area while it builds (2026-11-18, feedback #46)
+
+The owner, shaping *North Brisbane* in UAT: "Can't switch off zones while they're being built... which means I can't
+keep making the rest of the areas without the zones being saved properly". Switching off (and deleting an area) was
+refused while its build ran, because the build reads its list of waiting squares once at the start: a square switched
+off mid-build had its region, files and addresses deleted by the save, and the build then published it again, so it
+came back in the feed and the media bucket while off.
+
+- **Every change is saved at once, whatever the build is doing.** Switching off, on, adding and deleting an area never
+  wait for a build, and several saves in a row work.
+- **The build checks before each region.** A square switched off while waiting is dropped from the run; one whose map
+  is being cut when it's switched off is thrown away before anything is uploaded; one switched off while the area
+  rebuilds stays deleted. A square added joins the queue: the area goes back to waiting and builds it next.
+- **One lock guards region files** (`RegionFilesLock`, a Postgres advisory lock): publishing a region (the still-on
+  check, the uploads and its records), replacing a build's addresses, clearing empty squares and forgetting old files
+  take it, and so does switching off. A save waits at most for one region's upload.
+- **No area is left built while it has squares waiting.** A save that lands as a build finishes can leave its new
+  squares waiting in a built area; the build job puts such an area back to waiting before it sleeps.
 
 ### The map's look (2026-11-15)
 

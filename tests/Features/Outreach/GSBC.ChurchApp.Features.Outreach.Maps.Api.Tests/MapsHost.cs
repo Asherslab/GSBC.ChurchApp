@@ -1,4 +1,5 @@
 using Amazon.S3;
+using Amazon.S3.Model;
 using GSBC.ChurchApp.Features.Outreach.Maps.Api.Addresses;
 using GSBC.ChurchApp.Features.Outreach.Maps.Api.Data;
 using GSBC.ChurchApp.Features.Outreach.Maps.Api.National;
@@ -20,9 +21,11 @@ internal sealed class MapsHost : IAsyncDisposable
 {
     private readonly TestDatabase _database;
     private readonly ServiceProvider _services;
+    private readonly string _publicBucket;
 
-    private MapsHost(TestDatabase database, ServiceProvider services, TestClock clock, FakeSources sources, FakeUses uses, FakeLocationUses locationUses)
+    private MapsHost(TestDatabase database, ServiceProvider services, string publicBucket, TestClock clock, FakeSources sources, FakeUses uses, FakeLocationUses locationUses)
     {
+        _publicBucket = publicBucket;
         LocationUses = locationUses;
         _database = database;
         _services = services;
@@ -84,7 +87,7 @@ internal sealed class MapsHost : IAsyncDisposable
         await using AsyncServiceScope scope = services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<SyncDbContext>().Database.MigrateAsync();
         await scope.ServiceProvider.GetRequiredService<OutreachMapsDbContext>().Database.MigrateAsync();
-        return new MapsHost(database, services, clock, sources, uses, locationUses);
+        return new MapsHost(database, services, buckets.Public, clock, sources, uses, locationUses);
     }
 
     public async Task<T> WithServiceAsync<T>(Func<IOutreachMapsService, ValueTask<T>> call)
@@ -128,7 +131,19 @@ internal sealed class MapsHost : IAsyncDisposable
         Clock.Advance(TimeSpan.FromHours(1));
         await using AsyncServiceScope scope = _services.CreateAsyncScope();
         OutreachMapsDbContext db = scope.ServiceProvider.GetRequiredService<OutreachMapsDbContext>();
-        await scope.ServiceProvider.GetRequiredService<AreaBuilder>().BuildAsync(await db.Areas.SingleAsync(area => area.Id == areaId), TestContext.Current.CancellationToken);
+        MapAreaRecord area = await db.Areas.SingleAsync(found => found.Id == areaId);
+        area.State = MapAreaStates.Building;
+        await db.SaveChangesAsync();
+        await scope.ServiceProvider.GetRequiredService<AreaBuilder>().BuildAsync(area, TestContext.Current.CancellationToken);
+    }
+
+    public async Task<List<string>> FilesNotInUseAsync()
+    {
+        await using AsyncServiceScope scope = _services.CreateAsyncScope();
+        ListObjectsV2Response stored = await scope.ServiceProvider.GetRequiredService<IAmazonS3>()
+            .ListObjectsV2Async(new ListObjectsV2Request { BucketName = _publicBucket }, TestContext.Current.CancellationToken);
+        HashSet<string> kept = [.. await scope.ServiceProvider.GetRequiredService<OutreachMapsDbContext>().Files.Select(file => file.Key).ToListAsync()];
+        return [.. (stored.S3Objects ?? []).Select(found => found.Key).Where(key => !kept.Contains(key))];
     }
 
     public Task<List<RegionRecord>> RegionsAsync(string areaId) =>
