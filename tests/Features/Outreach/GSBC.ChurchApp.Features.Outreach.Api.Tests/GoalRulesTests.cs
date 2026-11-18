@@ -50,10 +50,10 @@ public sealed class GoalRulesTests
     [Fact]
     public void AGoalIsAnAreaANumberOrBoth()
     {
-        Assert.NotNull(GoalRules.WhyNot(new Goal { Name = "Nothing", Counts = GoalCounts.Nothing }, Start, null));
-        Assert.NotNull(GoalRules.WhyNot(new Goal { Name = "No target", Counts = GoalCounts.Tracts }, Start, null));
-        Assert.Null(GoalRules.WhyNot(new Goal { Name = "Tracts", Counts = GoalCounts.Tracts, Target = 5000 }, Start, null));
-        Assert.NotNull(GoalRules.WhyNot(new Goal { Name = "Backwards", Counts = GoalCounts.Tracts, Target = 5, TargetOn = "2026-10-01" }, Start, new DateOnly(2026, 10, 1)));
+        Assert.NotNull(GoalChecks.WhyNot(new Goal { Name = "Nothing", Counts = GoalCounts.Nothing }, Start, null));
+        Assert.NotNull(GoalChecks.WhyNot(new Goal { Name = "No target", Counts = GoalCounts.Tracts }, Start, null));
+        Assert.Null(GoalChecks.WhyNot(new Goal { Name = "Tracts", Counts = GoalCounts.Tracts, Target = 5000 }, Start, null));
+        Assert.NotNull(GoalChecks.WhyNot(new Goal { Name = "Backwards", Counts = GoalCounts.Tracts, Target = 5, TargetOn = "2026-10-01" }, Start, new DateOnly(2026, 10, 1)));
     }
 
     [Fact]
