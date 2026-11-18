@@ -8,6 +8,7 @@ const snapPixels = 12;
 const savedLinePixels = 8;
 const samePointPixels = 10;
 const nameRoomPixels = 120;
+const lineRoomPixels = 70;
 const litReachPixels = 60;
 const snapLayers = /^(minor|major|service|paths|waterways|water)(-\d+)?$/;
 const spacingPixels = 4;
@@ -269,7 +270,7 @@ function insideRing(ring, [x, y]) {
   return inside;
 }
 
-function nameSpot(map, points, ring, taken) {
+function nameSpot(map, points, ring, taken, others) {
   const steps = 24;
   let run = [], best = [];
   for (let i = 0; i + 1 < points.length; i++) {
@@ -285,10 +286,12 @@ function nameSpot(map, points, ring, taken) {
   }
   if (run.length > best.length) best = run;
   if (best.length < 2) return null;
-  const clearOf = (spot) => Math.min(Infinity, ...taken.map((p) => Math.hypot(p.x - spot.x, p.y - spot.y)));
-  const middle = [0.5, 0.35, 0.65, 0.25, 0.75, 0.15, 0.85].map((f) => best[Math.floor((best.length - 1) * f)])
-    .map((c) => ({ ...c, clear: clearOf(map.project(c.at)) }))
-    .reduce((chosen, c) => (chosen.clear >= nameRoomPixels || c.clear <= chosen.clear ? chosen : c));
+  const offLines = (spot) => Math.min(Infinity, ...others.flatMap((line) =>
+    line.slice(1).map((b, i) => nearestOnSegment(spot, line[i], b).off)));
+  const clearness = (spot) => Math.min(1, ...taken.map((p) => Math.hypot(p.x - spot.x, p.y - spot.y) / nameRoomPixels), offLines(spot) / lineRoomPixels);
+  const middle = [0.5, 0.35, 0.65, 0.25, 0.75, 0.15, 0.85, 0.08, 0.92].map((f) => best[Math.floor((best.length - 1) * f)])
+    .map((c) => ({ ...c, clear: clearness(map.project(c.at)) }))
+    .reduce((chosen, c) => (chosen.clear >= 1 || c.clear <= chosen.clear ? chosen : c));
   taken.push(map.project(middle.at));
   return middle.at;
 }
@@ -368,7 +371,8 @@ export function attach(handle, receiver) {
         for (const line of savedLines) {
           const lit = line.id === nearSaved;
           features.push({ type: "Feature", properties: { role: lit ? "saved-lit" : "saved" }, geometry: { type: "LineString", coordinates: line.points } });
-          const name = nameSpot(map, line.points, area, taken);
+          const others = savedLines.filter((other) => other !== line).map((other) => other.points.map((c) => map.project(c)));
+          const name = nameSpot(map, line.points, area, taken, others);
           if (name) features.push({ type: "Feature", properties: { role: lit ? "saved-name-lit" : "saved-name", name: line.name }, geometry: { type: "Point", coordinates: name } });
         }
         if (snapped) {
