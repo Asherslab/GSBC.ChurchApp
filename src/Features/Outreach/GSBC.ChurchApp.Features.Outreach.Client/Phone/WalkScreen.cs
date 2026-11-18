@@ -31,7 +31,7 @@ public sealed class WalkScreen(WalkSession walk, OutreachStore store, RegionMaps
         if (state is null)
             return new WalkView(null, null, null, [], [], null, null, "", false, 50);
         OutreachNow now = await store.LoadAsync();
-        OutreachRegion? region = now.Regions.FirstOrDefault(candidate => candidate.Id == state.RegionId);
+        OutreachRegion? region = now.Regions.FirstOrDefault(candidate => candidate.Id == state.CurrentRegionId);
         MapSource? source = region is null ? null : regions.SourceFor(await regions.OnPhoneAsync(region));
         WalkProgress? progress = walk.Progress;
         List<MapLine> lines = [.. walk.Graph is { } graph ? OutreachNearby.WalkedLines(now, graph, state.Campaigns) : [], .. state.Steps.Select((step, index) => new MapLine(
@@ -65,6 +65,8 @@ public sealed class WalkScreen(WalkSession walk, OutreachStore store, RegionMaps
         IEnumerable<MapPoint> Line(SavedStep? step) => step?.Line.Select(point => new MapPoint(point[0], point[1])) ?? [];
         if (you is not null && progress?.Now is { } now)
             return MapFrame.Around([you.Point, .. Line(now.Step), .. Line(progress.Next?.Step)], StreetPadding, StreetZoom);
+        if (you is not null && state.Freeform)
+            return MapFrame.Around([you.Point], StreetPadding, StreetZoom);
         List<MapPoint> route = [.. state.Steps.SelectMany(step => Line(step))];
         return MapFrame.Around(you is null ? route : [.. route, you.Point], RoutePadding);
     }
