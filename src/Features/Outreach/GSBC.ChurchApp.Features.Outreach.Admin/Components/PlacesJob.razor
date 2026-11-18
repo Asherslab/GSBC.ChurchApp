@@ -505,7 +505,7 @@
         zone.Area.Count >= 3 && OutreachRules.Contains(zone.Area, new GeoPoint { Lat = point.Lat, Lng = point.Lon });
 
     private bool SameArea(ExclusionZone zone) =>
-        _area is { } area && area.Count == zone.Area.Count && area.Zip(zone.Area).All(pair => pair.First.Lat == pair.Second.Lat && pair.First.Lon == pair.Second.Lng);
+        _area is { } area && area.Count == zone.Area.Count && area.Zip(zone.Area).All(pair => pair.First.Lat.Equals(pair.Second.Lat) && pair.First.Lon.Equals(pair.Second.Lng));
 
     private static MapPoint? PointOf(AddressPoint place) => place.Point is { Lat: not 0 } point ? new MapPoint(point.Lat, point.Lng) : null;
 

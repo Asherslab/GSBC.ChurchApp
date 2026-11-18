@@ -63,7 +63,7 @@ public static class GoalWords
         return $"{what} · {campaign} · from {Day(goal.StartsOn)}{(goal.TargetOn.Length > 0 ? $" to {Day(goal.TargetOn)}" : "")}";
     }
 
-    public static string Counted(GoalCounts counts, int howMany) => counts switch
+    private static string Counted(GoalCounts counts, int howMany) => counts switch
     {
         GoalCounts.Letterboxes => howMany == 1 ? "letterbox" : "letterboxes",
         GoalCounts.Tracts => howMany == 1 ? "tract handed out" : "tracts handed out",

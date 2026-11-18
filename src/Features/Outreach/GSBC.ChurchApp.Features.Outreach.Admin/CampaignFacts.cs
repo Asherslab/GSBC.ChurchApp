@@ -30,7 +30,7 @@ public static class CampaignFacts
         _ => "Walkers carry it now.",
     };
 
-    public static string Countdown(Campaign campaign, CampaignStage stage, DateOnly today)
+    private static string Countdown(Campaign campaign, CampaignStage stage, DateOnly today)
     {
         DateOnly? starts = OutreachRules.DateOf(campaign.StartsOn);
         DateOnly? ends = OutreachRules.DateOf(campaign.EndsOn);
