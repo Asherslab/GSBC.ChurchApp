@@ -542,6 +542,37 @@ Production is the same against its namespace once it exists. Keep the password i
 Metabase runs there), connect it to database `churchapp` as `reporting_reader`, and choose the `reporting` schema.
 `ALTER ROLE reporting_reader NOLOGIN;` turns it off again.
 
+### Admin map v2 (built 2026-11-18, slice G)
+
+The admin side of #39, #47 and #48 on the Map tab. *Claude's default* unless marked.
+
+- **Interview (owner, 2026-11-18):** the old paper maps are entered **in one sitting from a pile, each dated to a
+  month** ("March 2025"); goals run **a few at a time**, and the Goals job is opened mostly **to see how each is going**;
+  campaign areas are **mostly drawn fresh** (so drawing leads, a saved area or a goal's area is the fallback).
+- **Cut along a line everywhere an area is drawn:** a saved area, an area outreach skips, an area round a walker's
+  report, a goal's area, a campaign's area (each from its card's ⋯ or beside its drawing), and a day's area in the
+  planner (its chip's ⋯). The kept side replaces the area; nothing that reads areas changes.
+- **Saving a line:** after cutting along a line you drew (not a saved one), the card offers *Save the line you cut
+  along* with a name (`Boundary`); *Not now* drops it. Saved lines are listed under **Saved areas → Lines that cut
+  areas**; choosing one shows it on the map, and its ⋯ has *Delete this line…* (areas cut along it stay as they are).
+  No rename: delete and save again.
+- **A campaign's area:** its record (Campaigns) says *Where it's for* ("Anywhere: no area is drawn…" or "Its own area,
+  over 2 map regions…") with *Draw its area on the map*, which opens the Map tab's hidden *A campaign's area* job
+  (`?job=campaign-area&campaign=…`): draw it, cut it, or use a saved area or a goal's area; *Clear the area* makes it a
+  campaign for anywhere. Save writes the campaign (its regions are worked out by the server); Cancel goes back to the
+  campaign. General outreach has no area.
+- **Goals:** a *Goals* job in the dock (`outreach.plan`), listing goals by campaign, reached ones last. A goal's card is
+  its record: name, campaign (or any), *An area · A number · Both*, what a number counts and how many, *Counts from*
+  (today by default) and *Reach it by* (optional); its area drawn, cut or taken from a saved area; Delete in its ⋯. The
+  campaign's record lists its goals with their progress, each opening on the map, and *Add a goal on the map*. The goal
+  check is one rule shared by the panel and the server (`GoalChecks`).
+- **Old maps dated to a month:** the map's month is stored as the 15th (or today, for this month), so the rest period
+  and a later timelapse both read a real date; the batch keeps it, and coverage rows are never merged. Each street
+  chosen is sent as both its whole sides with homes, once however many regions it's in (`OldMapStreets`). The default
+  name is the region most of its streets are in and the month ("Albany Creek, March 2025").
+- **Decided on the decision page** (`.impeccable/mocks/outreach-v2-admin-map/`, questions 6 admin half and 9): how a
+  goal's progress reads, and where old maps are entered. *Waiting for the owner's pick.*
+
 ## What it is
 
 A church member asked for a way to make outreach seamless: put in an address and how far you want to
