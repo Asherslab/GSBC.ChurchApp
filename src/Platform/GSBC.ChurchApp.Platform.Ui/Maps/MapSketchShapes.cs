@@ -12,6 +12,7 @@ public enum MapSketchTool
     Line,
     Brush,
     Pin,
+    Cut,
 }
 
 public sealed record MapSketchStroke(MapSketchTool Tool, IReadOnlyList<MapPoint> Points);
@@ -34,6 +35,7 @@ public static class MapSketchTools
         MapSketchTool.Line => "line",
         MapSketchTool.Brush => "brush",
         MapSketchTool.Pin => "pin",
+        MapSketchTool.Cut => "cut",
         _ => "none",
     };
 
@@ -44,6 +46,7 @@ public static class MapSketchTools
         "line" => MapSketchTool.Line,
         "brush" => MapSketchTool.Brush,
         "pin" => MapSketchTool.Pin,
+        "cut" => MapSketchTool.Cut,
         _ => MapSketchTool.None,
     };
 }
@@ -100,6 +103,57 @@ public static class MapSketchJson
         }
         json.WriteEndArray();
     });
+
+    public static string SavedLines(IEnumerable<MapSavedLine> lines) => Write(json =>
+    {
+        json.WriteStartArray();
+        foreach (MapSavedLine line in lines)
+        {
+            json.WriteStartObject();
+            json.WriteString("id", line.Id);
+            json.WriteString("name", line.Name);
+            json.WritePropertyName("points");
+            Points(json, line.Points);
+            json.WriteEndObject();
+        }
+        json.WriteEndArray();
+    });
+
+    public static string Cutting(MapCutting cutting) => Write(json =>
+    {
+        json.WriteStartObject();
+        if (cutting.Pieces is { } pieces)
+        {
+            json.WritePropertyName("pieces");
+            json.WriteStartArray();
+            foreach (IReadOnlyList<MapPoint> piece in pieces.Cuts ? pieces.Pieces : [])
+                Points(json, piece);
+            json.WriteEndArray();
+            json.WritePropertyName("line");
+            Points(json, pieces.Line);
+            json.WritePropertyName("carried");
+            json.WriteStartArray();
+            json.WriteBooleanValue(pieces.CarriedFromStart);
+            json.WriteBooleanValue(pieces.CarriedToEnd);
+            json.WriteEndArray();
+            if (cutting.Lit is { } lit)
+                json.WriteNumber("lit", lit);
+        }
+        else
+        {
+            json.WritePropertyName("points");
+            Points(json, cutting.Drawn);
+        }
+        json.WriteEndObject();
+    });
+
+    private static void Points(Utf8JsonWriter json, IEnumerable<MapPoint> points)
+    {
+        json.WriteStartArray();
+        foreach (MapPoint point in points)
+            Point(json, point);
+        json.WriteEndArray();
+    }
 
     private static void Point(Utf8JsonWriter json, MapPoint point)
     {

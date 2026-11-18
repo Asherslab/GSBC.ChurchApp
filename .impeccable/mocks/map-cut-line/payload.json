@@ -1,0 +1,100 @@
+{
+  "title": "Cut along a line: drawing it, snapping, saved lines, choosing the side",
+  "question": "Feedback #48: every area drawn on the admin map (a goal's, a campaign's, a saved area, a skip area, a day's) gets Cut along a line. Your answers today: click points along the line; each click snaps onto a nearby street or the river's edge, straight between clicks; a line that stops short is carried on straight to the edge (dashed); one piece is kept. Lines can be saved and reused (\"South Pine River\" drawn once cuts every area after). Each sketch shows the moment you choose the side, big, and how the line is drawn and snaps (the inset). Which way should it work? Pick the one to build.",
+  "options": [
+    {
+      "id": "card",
+      "kind": "assigned",
+      "kicker": "THE ROLL",
+      "label": "A card beside the map",
+      "thesis": "Cut along a line opens a card top right with the steps: 1, the line (Draw a new line, or a saved line from a list, the ones crossing this area first); 2, the side to keep (click it on the map; the other side is hatched and says Goes). Cut the area is the card's button. The navy bar on the map says only what to click now. Drawing a new line, a point that will snap shows an aqua ring and Snaps to the river.",
+      "palette": ["#2a3d5e", "#18233a", "#00776d", "#b9d8dc", "#f7f4ee"],
+      "materials": ["a step card, top right", "saved lines as a list in the card", "the kept side filled, the other hatched with Goes"],
+      "viewport": "Outreach, Map tab, a new goal 'Albany Creek north of the river': the area drawn across the South Pine River; the line along the river with its six clicks, dashed where it's carried on to the edge; the north side filled navy with Keep this side under the pointer, the south hatched with Goes; the card with South Pine River chosen; the inset shows a point snapping while drawing.",
+      "risk": "Today a card is hidden while drawing (it covers the map); this card stays and takes 340px of map, so a big area has to be zoomed out to see both sides.",
+      "html": ".impeccable/mocks/map-cut-line/card.html",
+      "comp": ".impeccable/mocks/decision/map-cut-card.webp"
+    },
+    {
+      "id": "bar",
+      "kind": "dealt",
+      "label": "Everything in the drawing bar",
+      "thesis": "The navy drawing bar does it all, as it does for drawing an area now: Click along the line, with Saved lines ⌄ (a menu of saved lines), Undo, Cancel and Finish line. Then the bar changes to Click the side to keep, with Back to the line and Cancel; pointing at a side fills it and hatches the other with Goes, and one click cuts. Nothing covers the map but the bar.",
+      "palette": ["#2a3d5e", "#18233a", "#00776d", "#b9d8dc", "#f7f4ee"],
+      "materials": ["the existing navy drawing bar, two steps", "saved lines in a menu from the bar", "the side under the pointer filled, the other hatched"],
+      "viewport": "Same goal: the bar top centre reads Click the side to keep · Back to the line · Cancel; the north side is lit under the pointer, the south hatched with Goes. The inset shows the step before: the bar with Saved lines open (South Pine River, Gympie Rd, Railway line) and a point snapping to the river.",
+      "risk": "Saved lines are named in a menu only, so you don't see where a line runs until you pick it (then it's drawn and you can go back).",
+      "html": ".impeccable/mocks/map-cut-line/bar.html",
+      "comp": ".impeccable/mocks/decision/map-cut-bar.webp"
+    },
+    {
+      "id": "chips",
+      "kind": "dealt",
+      "label": "A choice on each side, saved lines on the map",
+      "thesis": "While cutting, saved lines are drawn on the map, dotted purple with their names, so you click the one you want where it runs, or draw a new one. Once the line is there, each side carries a Keep this side button on the map; pointing at one fills that side. While drawing, the stretch of street or river a click will snap to lights up in aqua.",
+      "palette": ["#2a3d5e", "#18233a", "#00776d", "#7b5ea7", "#f7f4ee"],
+      "materials": ["Keep this side on each piece", "saved lines drawn on the map with names", "the snap target lit in aqua"],
+      "viewport": "Same goal: two Keep this side buttons, one on each side of the river (the north one lit under the pointer); the Railway line drawn dotted purple across the top with its name; the inset shows the river lit where the next click snaps.",
+      "risk": "Many saved lines would clutter the map while cutting; a winding line can make pieces whose buttons sit close together.",
+      "html": ".impeccable/mocks/map-cut-line/chips.html",
+      "comp": ".impeccable/mocks/decision/map-cut-chips.webp"
+    },
+    {
+      "id": "challenger-ticket-wallet",
+      "kind": "challenger",
+      "catalogId": "vernacular-ephemera-jet-age-ticket-wallet",
+      "label": "Jet-age ticket wallet",
+      "verdict": "declined",
+      "case": "Coupons and baggage tags would bring a second palette into the admin map.",
+      "kept": "A route map torn along a perforation: the side that goes reads as torn away (the hatch)."
+    },
+    {
+      "id": "challenger-acetate-manual",
+      "kind": "challenger",
+      "catalogId": "rw-manual-acetate-tab-board",
+      "label": "Acetate manual",
+      "verdict": "declined",
+      "case": "Layers of acetate over a board is a metaphor; the map already is the board.",
+      "kept": "The cut line sits on its own layer above the map, white-edged so it reads over any street."
+    },
+    {
+      "id": "challenger-vertical-feed",
+      "kind": "challenger",
+      "catalogId": "pop-culture-shelf-vertical-video-feed-surface",
+      "label": "Vertical feed",
+      "verdict": "declined",
+      "case": "One item per screen doesn't fit a tool used on a wide map at a desk.",
+      "kept": "The next step is always one click away."
+    },
+    {
+      "id": "challenger-crouwel",
+      "kind": "challenger",
+      "catalogId": "crouwel-grid-specimen",
+      "label": "Crouwel grid",
+      "verdict": "declined",
+      "case": "A construction grid would compete with the streets.",
+      "kept": "Points sit exactly on what they snap to, never near it."
+    },
+    {
+      "id": "challenger-labanotation",
+      "kind": "challenger",
+      "catalogId": "notation-diagram-systems-labanotation",
+      "label": "Labanotation",
+      "verdict": "declined",
+      "case": "A notation to learn is the opposite of a tool used a few times a year.",
+      "kept": "Each click is a mark you can take back in order (Undo)."
+    },
+    {
+      "id": "challenger-variable-font",
+      "kind": "challenger",
+      "catalogId": "variable-font-specimen",
+      "label": "Variable font specimen",
+      "verdict": "declined",
+      "case": "Nothing to morph here.",
+      "kept": "The result shows live as you point, before you commit."
+    }
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "steer": true,
+  "buildPath": {"value": "code", "toggle": true}
+}

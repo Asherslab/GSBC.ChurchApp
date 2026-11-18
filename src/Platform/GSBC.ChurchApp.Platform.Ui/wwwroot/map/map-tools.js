@@ -4,6 +4,10 @@ const figuresFromZoom = 14;
 const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const colourOf = (value) => (value?.startsWith("--") ? token(value) : value);
 const closeEnoughPixels = 12;
+const snapPixels = 12;
+const savedLinePixels = 8;
+const litReachPixels = 60;
+const snapLayers = /^(minor|major|service|paths|waterways|water)(-\d+)?$/;
 const spacingPixels = 4;
 const drawingEveryMs = 80;
 const hoverEveryMs = 60;
@@ -128,20 +132,34 @@ const addLayer = (map, layer) => {
 function layers(map) {
   if (map.getLayer("tools-disc-numbers")) return;
   const accent = token("--accent"), surface = token("--surface");
-  for (const id of ["tools-sketch", "tools-labels"]) {
+  for (const id of ["tools-sketch", "tools-labels", "tools-cut"]) {
     if (!map.getSource(id)) map.addSource(id, { type: "geojson", data: empty });
   }
-  for (const id of ["tools-sketch-fill", "tools-sketch-edge", "tools-sketch-points"]) {
+  const cutWhere = (role) => ["==", ["get", "role"], role];
+  addLayer(map, { id: "tools-cut-piece", type: "fill", source: "tools-cut", filter: cutWhere("lit"), paint: { "fill-color": token("--primary"), "fill-opacity": 0.18 } });
+  addLayer(map, { id: "tools-cut-saved", type: "line", source: "tools-cut", filter: ["any", cutWhere("saved"), cutWhere("saved-lit")],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": token("--map-saved-line"), "line-width": ["case", cutWhere("saved-lit"), 5, 3.5], "line-dasharray": [0, 2] } });
+  addLayer(map, { id: "tools-cut-saved-names", type: "symbol", source: "tools-cut", filter: ["any", cutWhere("saved"), cutWhere("saved-lit")],
+    layout: { "symbol-placement": "line", "text-field": ["get", "name"], "text-font": ["montserrat-semibold"], "text-size": 12, "text-offset": [0, -1.1], "symbol-spacing": 400 },
+    paint: { "text-color": token("--map-saved-line"), "text-halo-color": surface, "text-halo-width": 2 } });
+  addLayer(map, { id: "tools-cut-snap", type: "line", source: "tools-cut", filter: cutWhere("snap"),
+    layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": accent, "line-width": 6, "line-opacity": 0.45 } });
+  addLayer(map, { id: "tools-cut-snap-ring", type: "circle", source: "tools-cut", filter: cutWhere("snap-point"),
+    paint: { "circle-radius": 9, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": accent, "circle-stroke-width": 3 } });
+  for (const id of ["tools-sketch-fill", "tools-sketch-casing", "tools-sketch-edge", "tools-sketch-points"]) {
     if (map.getLayer(id)) map.removeLayer(id);
   }
   addLayer(map, { id: "tools-sketch-fill", type: "fill", source: "tools-sketch", filter: ["==", ["geometry-type"], "Polygon"],
     paint: { "fill-color": accent, "fill-opacity": 0.1 } });
+  addLayer(map, { id: "tools-sketch-casing", type: "line", source: "tools-sketch", filter: ["==", ["get", "cased"], true],
+    layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": surface, "line-width": 6 } });
   addLayer(map, { id: "tools-sketch-edge", type: "line", source: "tools-sketch", filter: ["!=", ["geometry-type"], "Point"],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": ["coalesce", ["get", "colour"], accent], "line-width": ["coalesce", ["get", "width"], 2.5],
       "line-dasharray": ["case", ["==", ["get", "dashed"], true], ["literal", [2, 1.5]], ["literal", [1, 0]]] } });
   addLayer(map, { id: "tools-sketch-points", type: "circle", source: "tools-sketch", filter: ["==", ["geometry-type"], "Point"],
-    paint: { "circle-radius": 5, "circle-color": surface, "circle-stroke-color": accent, "circle-stroke-width": 2 } });
+    paint: { "circle-radius": 5, "circle-color": surface, "circle-stroke-color": ["coalesce", ["get", "colour"], accent], "circle-stroke-width": 2 } });
   const labelLayout = (overlap) => ({
     "icon-image": ["get", "image"], "icon-text-fit": "both", "icon-text-fit-padding": [3, 9, 3, 9], "icon-allow-overlap": overlap, "text-allow-overlap": overlap, "symbol-z-order": "source",
     "text-field": ["step", ["zoom"], ["get", "short"], fullLabelsFrom, ["get", "text"]], "text-font": ["montserrat-semibold"], "text-size": 12, "text-max-width": 24, "symbol-sort-key": ["get", "order"],
@@ -161,6 +179,68 @@ function layers(map) {
 
 const pointOf = (e) => [e.lngLat.lng, e.lngLat.lat];
 
+function nearestOnSegment(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, length = dx * dx + dy * dy;
+  const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / length));
+  const x = a.x + dx * t, y = a.y + dy * t;
+  return { x, y, off: Math.hypot(p.x - x, p.y - y) };
+}
+
+function linesOf(geometry) {
+  switch (geometry.type) {
+    case "LineString": return [geometry.coordinates];
+    case "MultiLineString": case "Polygon": return geometry.coordinates;
+    case "MultiPolygon": return geometry.coordinates.flat();
+    default: return [];
+  }
+}
+
+function snapTo(map, at) {
+  const layers = map.getStyle().layers.map((l) => l.id).filter((id) => snapLayers.test(id));
+  if (layers.length === 0) return null;
+  const box = [[at.x - snapPixels, at.y - snapPixels], [at.x + snapPixels, at.y + snapPixels]];
+  let best = null;
+  for (const feature of map.queryRenderedFeatures(box, { layers })) {
+    for (const line of linesOf(feature.geometry)) {
+      const projected = line.map((c) => map.project(c));
+      for (let i = 0; i + 1 < projected.length; i++) {
+        const near = nearestOnSegment(at, projected[i], projected[i + 1]);
+        if (near.off <= snapPixels && (!best || near.off < best.off)) best = { ...near, line: projected };
+      }
+    }
+  }
+  if (!best) return null;
+  const lit = [];
+  let run = [];
+  for (const p of best.line) {
+    if (Math.hypot(p.x - best.x, p.y - best.y) <= litReachPixels) run.push(map.unproject(p).toArray());
+    else if (run.length) { if (run.length > 1) lit.push(run); run = []; }
+  }
+  if (run.length > 1) lit.push(run);
+  return { point: map.unproject([best.x, best.y]).toArray(), lit };
+}
+
+function insideRing(ring, [x, y]) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function savedLineNear(map, lines, at) {
+  let best = null;
+  for (const line of lines) {
+    const projected = line.points.map((c) => map.project(c));
+    for (let i = 0; i + 1 < projected.length; i++) {
+      const near = nearestOnSegment(at, projected[i], projected[i + 1]);
+      if (near.off <= savedLinePixels && (!best || near.off < best.off)) best = { id: line.id, off: near.off };
+    }
+  }
+  return best?.id ?? null;
+}
+
 export function attach(handle, receiver) {
   if (handle.gone) return null;
   const map = handle.map;
@@ -172,6 +252,11 @@ export function attach(handle, receiver) {
   let lastHover = 0;
   let labels = empty;
   let shownLabels = [];
+  let savedLines = [];
+  let cut = null;
+  let snapped = null;
+  let nearSaved = null;
+  let lastSnap = 0;
   const labelFeatures = () => {
     const loud = shownLabels.filter((l) => !l.quiet);
     const moved = placeLabels(map, loud);
@@ -207,9 +292,51 @@ export function attach(handle, receiver) {
   handle.ready().then(ensure);
   ensure();
 
+  const cutSource = () => map.getSource("tools-cut");
+  const drawCut = () => {
+    const features = [];
+    if (tool === "cut") {
+      if (!cut) {
+        for (const line of savedLines) {
+          features.push({ type: "Feature", properties: { role: line.id === nearSaved ? "saved-lit" : "saved", name: line.name },
+            geometry: { type: "LineString", coordinates: line.points } });
+        }
+        if (snapped) {
+          for (const run of snapped.lit) features.push({ type: "Feature", properties: { role: "snap" }, geometry: { type: "LineString", coordinates: run } });
+          features.push({ type: "Feature", properties: { role: "snap-point" }, geometry: { type: "Point", coordinates: snapped.point } });
+        }
+      } else {
+        cut.pieces.forEach((ring, i) => {
+          if (i === cut.lit) features.push({ type: "Feature", properties: { role: "lit" }, geometry: { type: "Polygon", coordinates: [[...ring, ring[0]]] } });
+        });
+      }
+    }
+    cutSource()?.setData({ type: "FeatureCollection", features });
+  };
+
+  const ink = () => token("--ink");
+  const drawCutLine = (hover) => {
+    if (cut) {
+      const line = cut.line, features = [];
+      const solid = line.slice(cut.carried[0] ? 1 : 0, cut.carried[1] ? line.length - 1 : line.length);
+      if (cut.carried[0]) features.push({ type: "Feature", properties: { dashed: true, colour: ink() }, geometry: { type: "LineString", coordinates: line.slice(0, 2) } });
+      if (cut.carried[1]) features.push({ type: "Feature", properties: { dashed: true, colour: ink() }, geometry: { type: "LineString", coordinates: line.slice(-2) } });
+      if (solid.length >= 2) features.push({ type: "Feature", properties: { cased: true, colour: ink(), width: 3 }, geometry: { type: "LineString", coordinates: solid } });
+      for (const p of solid) features.push({ type: "Feature", properties: { colour: ink() }, geometry: { type: "Point", coordinates: p } });
+      return sketch(features);
+    }
+    const features = [];
+    if (points.length >= 2) features.push({ type: "Feature", properties: { cased: true, colour: ink(), width: 3 }, geometry: { type: "LineString", coordinates: points } });
+    if (hover && points.length >= 1) features.push({ type: "Feature", properties: { dashed: true, colour: ink() }, geometry: { type: "LineString", coordinates: [points[points.length - 1], hover] } });
+    for (const p of points) features.push({ type: "Feature", properties: { colour: ink() }, geometry: { type: "Point", coordinates: p } });
+    sketch(features);
+  };
+
   const reset = () => {
     points = [];
     pressed = false;
+    snapped = null;
+    nearSaved = null;
     sketch([]);
   };
 
@@ -240,7 +367,61 @@ export function attach(handle, receiver) {
     return Math.hypot(first.x - e.point.x, first.y - e.point.y) <= closeEnoughPixels;
   };
 
+  const cutPoint = (e) => snapTo(map, e.point)?.point ?? pointOf(e);
+
+  const apart = (a, b) => {
+    const p = map.project(a), q = map.project(b);
+    return Math.hypot(p.x - q.x, p.y - q.y) > 3;
+  };
+
+  const placedCut = () => receiver.invokeMethodAsync("OnDrawing", "cut", JSON.stringify(points));
+
+  const finishCut = () => {
+    const line = points.filter((p, i) => i === 0 || apart(p, points[i - 1]));
+    if (line.length < 2) return;
+    points = [];
+    snapped = null;
+    drawCut();
+    receiver.invokeMethodAsync("OnDrawn", "cut", JSON.stringify(line));
+  };
+
+  const onCutClick = (e) => {
+    if (cut) {
+      if (cut.lit != null) receiver.invokeMethodAsync("OnCutChosen", cut.lit);
+      return;
+    }
+    if (points.length === 0 && nearSaved) return receiver.invokeMethodAsync("OnCutPicked", nearSaved);
+    points.push(cutPoint(e));
+    snapped = null;
+    drawCutLine();
+    drawCut();
+    placedCut();
+  };
+
+  const onCutMove = (e) => {
+    if (cut) {
+      const at = pointOf(e);
+      const lit = cut.pieces.findIndex((ring) => insideRing(ring, at));
+      const next = lit < 0 ? null : lit;
+      if (next === cut.lit) return;
+      cut.lit = next;
+      canvas.dataset.over = next == null ? "" : "piece";
+      drawCut();
+      receiver.invokeMethodAsync("OnCutLit", next ?? -1);
+      return;
+    }
+    const now = performance.now();
+    if (now - lastSnap < hoverEveryMs / 2) return;
+    lastSnap = now;
+    nearSaved = points.length === 0 ? savedLineNear(map, savedLines, e.point) : null;
+    snapped = nearSaved ? null : snapTo(map, e.point);
+    canvas.dataset.over = nearSaved ? "saved" : "";
+    drawCut();
+    drawCutLine(snapped ? snapped.point : pointOf(e));
+  };
+
   const onClick = (e) => {
+    if (tool === "cut") return onCutClick(e);
     if (tool === "pin") return finish("pin", [pointOf(e)]);
     if (tool !== "polygon") return;
     if (nearFirst(e)) return finish("polygon", points);
@@ -252,6 +433,11 @@ export function attach(handle, receiver) {
   const placed = () => receiver.invokeMethodAsync("OnDrawing", "polygon", JSON.stringify(points));
 
   const undoPoint = () => {
+    if (tool === "cut" && !cut && points.length > 0) {
+      points.pop();
+      drawCutLine();
+      return placedCut();
+    }
     if (tool !== "polygon" || points.length === 0) return;
     points.pop();
     drawPolygon();
@@ -259,10 +445,16 @@ export function attach(handle, receiver) {
   };
 
   const finishPolygon = () => {
+    if (tool === "cut" && !cut) return finishCut();
     if (tool === "polygon" && points.length >= 3) finish("polygon", points);
   };
 
   const onDoubleClick = (e) => {
+    if (tool === "cut") {
+      e.preventDefault();
+      if (!cut) finishCut();
+      return;
+    }
     if (tool !== "polygon") return;
     e.preventDefault();
     if (points.length >= 3) finish("polygon", points);
@@ -283,6 +475,7 @@ export function attach(handle, receiver) {
       receiver.invokeMethodAsync("OnHover", e.lngLat.lat, e.lngLat.lng);
       return;
     }
+    if (tool === "cut") return onCutMove(e);
     if (tool === "polygon" && points.length > 0) return drawPolygon(pointOf(e));
     if (!pressed) return;
     const last = map.project(points[points.length - 1]);
@@ -304,6 +497,11 @@ export function attach(handle, receiver) {
 
   const onLeave = () => {
     if (tool === "none") receiver.invokeMethodAsync("OnHoverEnded");
+    if (tool === "cut" && !cut && (snapped || nearSaved)) {
+      snapped = nearSaved = null;
+      drawCut();
+      drawCutLine();
+    }
   };
 
   const onKey = (e) => {
@@ -312,7 +510,7 @@ export function attach(handle, receiver) {
       e.stopPropagation();
       reset();
       receiver.invokeMethodAsync("OnCancelled");
-    } else if (e.key === "Backspace" && tool === "polygon" && points.length > 0) {
+    } else if (e.key === "Backspace" && (tool === "polygon" || tool === "cut") && points.length > 0) {
       e.preventDefault();
       undoPoint();
     } else if (e.key === "Enter") {
@@ -334,11 +532,37 @@ export function attach(handle, receiver) {
   return {
     setTool: (next) => {
       tool = next;
+      cut = null;
       reset();
+      drawCut();
       const drags = ["lasso", "line", "brush"].includes(next);
       if (drags) map.dragPan.disable(); else map.dragPan.enable();
-      if (next === "polygon") map.doubleClickZoom.disable(); else map.doubleClickZoom.enable();
+      if (next === "polygon" || next === "cut") map.doubleClickZoom.disable(); else map.doubleClickZoom.enable();
       canvas.dataset.tool = next;
+      canvas.dataset.over = "";
+    },
+    setCutLines: (json) => {
+      savedLines = JSON.parse(json);
+      drawCut();
+    },
+    setCut: (json) => {
+      const next = JSON.parse(json);
+      snapped = nearSaved = null;
+      if (next.pieces) {
+        cut = { ...next, lit: next.lit ?? null };
+        points = [];
+      } else {
+        cut = null;
+        points = next.points ?? [];
+      }
+      canvas.dataset.over = "";
+      drawCut();
+      drawCutLine();
+    },
+    lightPiece: (index) => {
+      if (!cut || cut.lit === index) return;
+      cut.lit = index;
+      drawCut();
     },
     setBrushColour: (colour) => { handle.brushColour = colour; },
     undoPoint,

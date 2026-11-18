@@ -97,6 +97,12 @@
                     </MapPin>
                 </div>
             </div>)
+        @Item("Cut an area along a line: MapCutBar", "In any area's drawing on the map, Cut along a line: click along a river or a road (each click snaps onto a street or the water's edge close by), or click a saved line drawn dotted in purple with its name; a line that stops short carries on straight to the edge, dashed. Then each side has a Keep this side button; pointing at one fills that side. The kept side comes back as an ordinary area. MapSketch draws it; the screen passes the area and its saved lines in a MapCutting.",
+            @<div class="gallery__frame gallery__frame--short">
+                <div class="gallery__map-stand-in gallery__map-stand-in--cut" role="img" aria-label="Where the map goes">
+                    <MapCutBar Cutting="SampleCutting" Sketch="null" OnCancel="() => { }" />
+                </div>
+            </div>)
         @Item("The heading of a record: PaneHead", "Title, one line under it, and the record's own actions in its More menu (Delete is always there, last and red).",
             @<PaneHead Title="Jordan Example" Lead="jordan@example.com · joined Sun 1 Nov" Actions="RecordActions" OnClose="() => { }" OnOpen="() => { }" />)
         @Item("Settings in groups: Section, Grouped", "A card on the admin panel, an inset group on the phone. A Foot says what the group does or holds its Save.",
@@ -579,6 +585,8 @@
 
     private static readonly IReadOnlyList<TabOption<string>> Tabs = [new("about", "About"), new("news", "News", 2), new("people", "People"), new("settings", "Settings")];
     private static readonly IReadOnlyList<Crumb> Trail = [new("Library", "library", "folder"), new("Events", "events"), new("2026", "2026")];
+    private readonly MapCutting SampleCutting = MapCutting.Sample();
+
     private static readonly IReadOnlyList<MapWorkspaceJob> SampleJobs =
     [
         new("coverage", "Coverage", AppIcons.Coverage), new("places", "Places", AppIcons.PlacesSkipped), new("reports", "Reports", AppIcons.WalkersReports, 3),

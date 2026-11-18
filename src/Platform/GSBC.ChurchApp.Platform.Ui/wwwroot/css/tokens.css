@@ -23,6 +23,7 @@
   --surface: #ffffff;
   --map-land: #f7f4ee;
   --map-veil: rgba(98, 106, 121, 0.3);
+  --map-saved-line: #7b5ea7;
   --sand: #f4efe7;
   --sand-strong: #e9e1d4;
   --segment-on: var(--surface);
@@ -134,6 +135,7 @@
   --surface: #1d2840;
   --map-land: #141d31;
   --map-veil: rgba(98, 106, 121, 0.25);
+  --map-saved-line: #c0a6ea;
   --sand: #1d2840;
   --sand-strong: #26334f;
   --segment-on: #34446a;
