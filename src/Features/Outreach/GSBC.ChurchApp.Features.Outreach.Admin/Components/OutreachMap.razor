@@ -73,7 +73,7 @@
                 @if (CanPlan)
                 {
                     <SavedAreasJob />
-                    <GoalsJob Campaign="@Campaign" />
+                    <GoalsJob Campaign="@Campaign" Open="@Goal" New="NewGoal" />
                     <PlanJob />
                     @if (Campaign is { Length: > 0 } campaign)
                     {
@@ -107,6 +107,8 @@
     [Parameter] public string? Report { get; set; }
     [Parameter] public string? Area { get; set; }
     [Parameter] public string? Campaign { get; set; }
+    [Parameter] public string? Goal { get; set; }
+    [Parameter] public bool NewGoal { get; set; }
 
     private OutreachMapContext? _context;
     private OutreachDesk? _desk;

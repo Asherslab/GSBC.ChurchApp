@@ -52,6 +52,10 @@ public static class OutreachMapJobs
 
     public static string CampaignAreaHref(string campaignId) => $"outreach/map?job=campaign-area&campaign={Uri.EscapeDataString(campaignId)}";
 
+    public static string GoalHref(string goalId) => $"outreach/map?job=goals&goal={Uri.EscapeDataString(goalId)}";
+
+    public static string NewGoalHref(string campaignId) => $"outreach/map?job=goals&campaign={Uri.EscapeDataString(campaignId)}&new=1";
+
     public static string PlanHref(string dayId) => $"outreach/map?day={Uri.EscapeDataString(dayId)}";
 
     public static string Name(OutreachLayer layer) => layer switch

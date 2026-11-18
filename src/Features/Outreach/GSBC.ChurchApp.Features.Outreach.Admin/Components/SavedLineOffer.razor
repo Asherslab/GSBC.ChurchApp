@@ -4,6 +4,8 @@
 @inject OutreachDeskClient Outreach
 @inject IAccess Access
 
+<UnsavedGuard Changed="() => Map.LineToSave is not null && _name.Trim().Length > 0" What="the line's name" Save="SaveBeforeLeavingAsync" />
+
 @if (Map.LineToSave is { } line && Access.Can(OutreachPermissions.Plan, Map.MinistryScope))
 {
     <div class="outreach-line-offer" role="group" aria-label="Save the line">
@@ -21,6 +23,14 @@
     private string _name = "";
     private bool _busy;
     private string? _problem;
+
+    private async Task<bool> SaveBeforeLeavingAsync()
+    {
+        if (Map.LineToSave is not { } line)
+            return true;
+        await SaveAsync(line);
+        return _problem is null;
+    }
 
     private async Task SaveAsync(IReadOnlyList<MapPoint> line)
     {

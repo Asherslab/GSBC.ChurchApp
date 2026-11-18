@@ -251,6 +251,27 @@
                     <TextField Label="Bundles made" Type="number" Unit="bundles" Min="0" @bind-Value="_form.BundlesMade" Disabled="readOnly" Problem="@_form.BundlesMadeProblem"
                                Hint="@BundlesMadeHint(desk, editing)" />
                 </div>
+                @if (!IsNew)
+                {
+                    <div class="field campaign-record__goals">
+                        <span class="field__label">Goals</span>
+                        @foreach (Goal goal in desk.Goals.Where(goal => goal.Campaign == editing.Id))
+                        {
+                            <a class="campaign-record__goal" href="@OutreachMapJobs.GoalHref(goal.Id)">
+                                <span class="campaign-record__goal-name">@goal.Name</span>
+                                <GoalProgress Goal="goal" Today="today" />
+                            </a>
+                        }
+                        @if (desk.Goals.All(goal => goal.Campaign != editing.Id))
+                        {
+                            <span class="field__hint">No goals for it yet.</span>
+                        }
+                        @if (!readOnly)
+                        {
+                            <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.Goals" Href="@OutreachMapJobs.NewGoalHref(editing.Id)">Add a goal on the map</Button>
+                        }
+                    </div>
+                }
                 <div class="field campaign-record__area">
                     <span class="field__label">Where it's for</span>
                     <span class="field__hint">@CampaignFacts.AreaSentence(editing)</span>

@@ -140,6 +140,10 @@
     private string? _problem;
 
     [Parameter] public string? Campaign { get; set; }
+    [Parameter] public string? Open { get; set; }
+    [Parameter] public bool New { get; set; }
+
+    private bool _asked;
 
     public override OutreachMapJob Job => OutreachMapJob.Goals;
 
@@ -183,6 +187,14 @@
                 Edit(fresh);
                 _saved = saved;
             }
+        }
+        if (!_asked && IsOpen)
+        {
+            _asked = true;
+            if (Open is { Length: > 0 } asked && desk.Goals.FirstOrDefault(goal => goal.Id == asked) is { } goal)
+                await OpenAsync(goal, fly: true);
+            else if (New)
+                await NewAsync(desk);
         }
         Map.Redraw();
         return desk;
