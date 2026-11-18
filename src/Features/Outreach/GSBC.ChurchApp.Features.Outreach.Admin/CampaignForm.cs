@@ -15,7 +15,6 @@ public sealed class CampaignForm
     public string Ends { get; set; } = "";
     public string WrapUpDays { get; set; } = "";
     public string BundlesMade { get; set; } = "";
-    public bool Leaderboard { get; set; }
 
     public static CampaignForm Of(Campaign campaign, OutreachSettings settings) => new()
     {
@@ -26,12 +25,11 @@ public sealed class CampaignForm
         Ends = campaign.EndsOn,
         WrapUpDays = Whole(CampaignStages.WrapUpDaysOf(campaign)),
         BundlesMade = campaign.BundlesMade > 0 ? Whole(campaign.BundlesMade) : "",
-        Leaderboard = campaign.Leaderboard,
     };
 
     public bool Same(CampaignForm other) =>
-        (Name, HandedOut, BundleSize.Trim(), Starts, Ends, WrapUpDays.Trim(), BundlesMade.Trim(), Leaderboard)
-        == (other.Name, other.HandedOut, other.BundleSize.Trim(), other.Starts, other.Ends, other.WrapUpDays.Trim(), other.BundlesMade.Trim(), other.Leaderboard);
+        (Name, HandedOut, BundleSize.Trim(), Starts, Ends, WrapUpDays.Trim(), BundlesMade.Trim())
+        == (other.Name, other.HandedOut, other.BundleSize.Trim(), other.Starts, other.Ends, other.WrapUpDays.Trim(), other.BundlesMade.Trim());
 
     public string? BundleSizeProblem => BundleSize.Trim().Length > 0 && Int(BundleSize) is not (>= 1 and <= LargestBundle) ? $"Give a number from 1 to {LargestBundle:N0}." : null;
 
@@ -51,7 +49,7 @@ public sealed class CampaignForm
 
     public Campaign Into(Campaign from, string id) => new()
     {
-        Id = id, Name = Name.Trim(), HandedOut = HandedOut.Trim(), StartsOn = Starts, EndsOn = Ends, Leaderboard = Leaderboard, General = from.General,
+        Id = id, Name = Name.Trim(), HandedOut = HandedOut.Trim(), StartsOn = Starts, EndsOn = Ends, General = from.General,
         Area = from.Area, Regions = from.Regions, Stage = from.Stage, StageSetOn = from.StageSetOn, ToldEndingOn = from.ToldEndingOn,
         BundleSize = Int(BundleSize) ?? 0, WrapUpDays = Int(WrapUpDays) ?? CampaignStages.DefaultWrapUpDays, BundlesMade = Int(BundlesMade) ?? 0,
     };

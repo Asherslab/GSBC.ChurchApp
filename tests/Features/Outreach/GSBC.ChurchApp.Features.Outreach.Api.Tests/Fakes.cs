@@ -1,3 +1,4 @@
+using GSBC.ChurchApp.Features.Outreach.Maps.Contracts;
 using GSBC.ChurchApp.Platform.Api.Media;
 using GSBC.ChurchApp.Platform.Api.Ministries;
 using GSBC.ChurchApp.Platform.Api.Notifications;
@@ -76,4 +77,15 @@ internal sealed class NoMedia : IMediaReferences, IMediaSystemFolders
     public Task ForgetAsync(MediaSystemArea area, IReadOnlyCollection<string> mediaIds, CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task ForgetUnusedAsync(MediaSystemArea area, DateTime uploadedBefore, CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
+internal sealed class BuiltSquares : IRegionSquares
+{
+    public List<RegionSquare> Built { get; } = [];
+
+    public Dictionary<string, byte[]> Streets { get; } = [];
+
+    public Task<IReadOnlyList<RegionSquare>> BuiltAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<RegionSquare>>(Built);
+
+    public Task<byte[]?> StreetsAsync(string regionId, CancellationToken cancellationToken) => Task.FromResult(Streets.GetValueOrDefault(regionId));
 }

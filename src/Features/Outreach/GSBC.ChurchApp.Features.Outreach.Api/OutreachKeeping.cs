@@ -1,6 +1,7 @@
 using GSBC.ChurchApp.Features.Outreach.Api.Data;
 using GSBC.ChurchApp.Features.Outreach.Contracts;
 using GSBC.ChurchApp.Platform.Common;
+using GSBC.ChurchApp.Platform.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace GSBC.ChurchApp.Features.Outreach.Api;
@@ -10,13 +11,11 @@ internal sealed class OutreachKeeping(
     OutreachPublisher publisher,
     OutreachSettingsStore settingsStore,
     OutreachMinistries ministries,
-    OutreachLeaderboards leaderboards,
+    OutreachNames names,
+    OutreachGoals goals,
     OutreachTelling telling,
     TimeProvider time)
 {
-    private static readonly TimeSpan OpenFollowUpsKeptFor = TimeSpan.FromDays(365);
-    private static readonly TimeSpan ResolvedReportsKeptFor = TimeSpan.FromDays(90);
-
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         DateTime now = time.GetUtcNow().UtcDateTime;
@@ -26,8 +25,11 @@ internal sealed class OutreachKeeping(
         await CampaignsAsync(now, cancellationToken);
         await CoverageAsync(settings, now, cancellationToken);
         await DaysAsync(now, cancellationToken);
-        await ForgetAsync(settings, now, cancellationToken);
-        await leaderboards.PublishAllAsync(now, cancellationToken);
+        await LapseAsync(now, cancellationToken);
+        await PrayerAsync(settings, now, cancellationToken);
+        await RetireFeedsAsync(now, cancellationToken);
+        await names.KeepAsync(now, cancellationToken);
+        await goals.KeepAsync(now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         foreach (CampaignRecord campaign in endingSoon)
             await telling.EndingSoonAsync(campaign, cancellationToken);
@@ -84,7 +86,6 @@ internal sealed class OutreachKeeping(
             .Select(change => change.RecordId).ToListAsync(cancellationToken);
         foreach (IGrouping<Guid, (Guid Campaign, string Street)> campaign in stale.Select(Split).Where(key => key.Campaign != Guid.Empty).GroupBy(key => key.Campaign))
             await publisher.StreetsAsync(campaign.Key, campaign.Select(key => key.Street), settings, now, cancellationToken);
-        await db.Coverage.Where(coverage => coverage.At < now - CoverageRules.KeptFor).ExecuteDeleteAsync(cancellationToken);
     }
 
     private static (Guid Campaign, string Street) Split(string recordId)
@@ -104,33 +105,52 @@ internal sealed class OutreachKeeping(
             publisher.Day(day, await db.Routes.Where(route => route.DayId == day.Id).ToListAsync(cancellationToken), now);
 
         List<Guid> ended = await db.Days.Where(day => day.EndsAt <= now).Select(day => day.Id).ToListAsync(cancellationToken);
-        foreach (ClaimRecord claim in await db.Claims.Where(claim => ended.Contains(claim.DayId)).ToListAsync(cancellationToken))
+        foreach (ClaimRecord claim in await db.Claims.Where(claim => !claim.Ended && ended.Contains(claim.DayId)).ToListAsync(cancellationToken))
         {
-            db.Claims.Remove(claim);
+            claim.Ended = true;
             publisher.ClaimGone(claim.Id, now);
         }
     }
 
-    private async Task ForgetAsync(OutreachSettings settings, DateTime now, CancellationToken cancellationToken)
+    private async Task LapseAsync(DateTime now, CancellationToken cancellationToken)
     {
-        foreach (SkipRecord skip in await db.Skips.Where(skip => skip.Until != null && skip.Until <= now).ToListAsync(cancellationToken))
+        foreach (SkipRecord skip in await db.Skips.Where(skip => skip.LapsedAt == null && skip.Until != null && skip.Until <= now).ToListAsync(cancellationToken))
         {
-            db.Skips.Remove(skip);
+            skip.LapsedAt = now;
             publisher.SkipGone(skip.Id, now);
         }
-        DateTime doorsSince = CoverageRules.RestStarts(now, settings.RestDays);
-        await db.Doors.Where(door => door.At < doorsSince).ExecuteDeleteAsync(cancellationToken);
-
-        DateTime doneBefore = now - TimeSpan.FromDays(settings.FollowUpsKeptDays);
-        DateTime openBefore = now - OpenFollowUpsKeptFor;
-        foreach (FollowUpRecord followUp in await db.FollowUps.Where(followUp => followUp.DoneAt < doneBefore || followUp.At < openBefore).ToListAsync(cancellationToken))
-        {
-            db.FollowUps.Remove(followUp);
-            await publisher.FollowUpGoneAsync(followUp.Id, now, cancellationToken);
-        }
-        DateTime resolvedBefore = now - ResolvedReportsKeptFor;
-        await db.Reports.Where(report => report.State != ReportState.New && report.ResolvedAt < resolvedBefore).ExecuteDeleteAsync(cancellationToken);
     }
+
+    private async Task PrayerAsync(OutreachSettings settings, DateTime now, CancellationToken cancellationToken)
+    {
+        HashSet<Guid> shown = (await LiveRowsAsync(OutreachFeeds.Prayer, "", cancellationToken))
+            .Select(row => OutreachPublisher.PrayerConversation(row.RecordId)).OfType<Guid>().ToHashSet();
+        List<ConversationRecord> points = await db.Conversations.AsNoTracking().Where(conversation => conversation.PrayerPoint != "").ToListAsync(cancellationToken);
+        List<ConversationRecord> changed = points.Where(point => ConversationRules.OnPrayerList(point, now, settings.PrayerListMonths) != shown.Contains(point.Id)).ToList();
+        IReadOnlyDictionary<Guid, string> known = await names.OfAsync(changed.Select(point => point.UserId), cancellationToken);
+        foreach (ConversationRecord point in changed)
+            await publisher.PrayerAsync(point,
+                ConversationRules.OnPrayerList(point, now, settings.PrayerListMonths) ? OutreachViews.Prayer(point, OutreachNames.Short(point.UserId, known)) : null, now,
+                cancellationToken);
+        HashSet<Guid> kept = points.Select(point => point.Id).ToHashSet();
+        foreach (Guid gone in shown.Where(id => !kept.Contains(id)))
+            await publisher.PrayerAsync(new ConversationRecord { Id = gone }, null, now, cancellationToken);
+    }
+
+    private async Task RetireFeedsAsync(DateTime now, CancellationToken cancellationToken)
+    {
+        foreach (string feed in OutreachFeeds.Retired)
+            foreach (FeedChangeRecord row in await LiveRowsAsync(feed, "", cancellationToken))
+                publisher.Retire(row, now);
+        foreach (FeedChangeRecord row in await LiveRowsAsync(OutreachFeeds.Mine, OutreachPublisher.CountingPrefix, cancellationToken))
+            publisher.Retire(row, now);
+    }
+
+    private async Task<List<FeedChangeRecord>> LiveRowsAsync(string feed, string prefix, CancellationToken cancellationToken) =>
+        await db.FeedChanges.AsNoTracking()
+            .Where(change => change.Feed == feed && !change.Deleted && change.RecordId.StartsWith(prefix)
+                             && !db.FeedChanges.Any(newer => newer.Feed == change.Feed && newer.RecordId == change.RecordId && newer.Cursor > change.Cursor))
+            .ToListAsync(cancellationToken);
 
     private async Task<byte[]?> LatestAsync(string feed, string recordId, CancellationToken cancellationToken) =>
         await db.FeedChanges.AsNoTracking().Where(change => change.Feed == feed && change.RecordId == recordId)

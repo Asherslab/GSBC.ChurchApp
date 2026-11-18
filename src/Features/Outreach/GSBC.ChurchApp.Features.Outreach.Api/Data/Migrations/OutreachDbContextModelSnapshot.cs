@@ -60,6 +60,88 @@ namespace GSBC.ChurchApp.Features.Outreach.Api.Data.Migrations
                     b.ToTable("areas", "outreach");
                 });
 
+            modelBuilder.Entity("GSBC.ChurchApp.Features.Outreach.Api.Data.BatchRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.PrimitiveCollection<List<double>>("AreaLats")
+                        .IsRequired()
+                        .HasColumnType("double precision[]")
+                        .HasColumnName("area_lats");
+
+                    b.PrimitiveCollection<List<double>>("AreaLngs")
+                        .IsRequired()
+                        .HasColumnType("double precision[]")
+                        .HasColumnName("area_lngs");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("campaign_id");
+
+                    b.Property<DateTime>("EnteredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("entered_at");
+
+                    b.Property<Guid?>("EnteredBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entered_by");
+
+                    b.Property<int>("Letterboxes")
+                        .HasColumnType("integer")
+                        .HasColumnName("letterboxes");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<DateOnly>("On")
+                        .HasColumnType("date")
+                        .HasColumnName("on");
+
+                    b.Property<int>("Stretches")
+                        .HasColumnType("integer")
+                        .HasColumnName("stretches");
+
+                    b.HasKey("Id")
+                        .HasName("pk_batches");
+
+                    b.ToTable("batches", "outreach");
+                });
+
+            modelBuilder.Entity("GSBC.ChurchApp.Features.Outreach.Api.Data.BoundaryRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.PrimitiveCollection<List<double>>("Lats")
+                        .IsRequired()
+                        .HasColumnType("double precision[]")
+                        .HasColumnName("lats");
+
+                    b.PrimitiveCollection<List<double>>("Lngs")
+                        .IsRequired()
+                        .HasColumnType("double precision[]")
+                        .HasColumnName("lngs");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_boundaries");
+
+                    b.ToTable("boundaries", "outreach");
+                });
+
             modelBuilder.Entity("GSBC.ChurchApp.Features.Outreach.Api.Data.CampaignRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -92,6 +174,10 @@ namespace GSBC.ChurchApp.Features.Outreach.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<DateOnly?>("EndsOn")
                         .HasColumnType("date")
                         .HasColumnName("ends_on");
@@ -104,10 +190,6 @@ namespace GSBC.ChurchApp.Features.Outreach.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("handed_out");
-
-                    b.Property<bool>("Leaderboard")
-                        .HasColumnType("boolean")
-                        .HasColumnName("leaderboard");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -159,6 +241,10 @@ namespace GSBC.ChurchApp.Features.Outreach.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("day_id");
 
+                    b.Property<bool>("Ended")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ended");
+
                     b.Property<string>("FirstName")
                         .IsRequired()
                         .HasColumnType("text")
@@ -194,6 +280,142 @@ namespace GSBC.ChurchApp.Features.Outreach.Api.Data.Migrations
                     b.ToTable("claims", "outreach");
                 });
 
+            modelBuilder.Entity("GSBC.ChurchApp.Features.Outreach.Api.Data.ConversationRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("AddressKey")
+                        .HasColumnType("bigint")
+                        .HasColumnName("address_key");
+
+                    b.Property<int>("Along")
+                        .HasColumnType("integer")
+                        .HasColumnName("along");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("answer");
+
+                    b.Property<DateTime?>("AnsweredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("answered_at");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<bool>("AtADoor")
+                        .HasColumnType("boolean")
+                        .HasColumnName("at_a_door");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("campaign_id");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<string>("Contact")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("contact");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("first_name");
+
+                    b.Property<bool>("FollowUpWanted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("follow_up_wanted");
+
+                    b.Property<DateTime?>("FollowedUpAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("followed_up_at");
+
+                    b.PrimitiveCollection<int[]>("Happened")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("happened");
+
+                    b.Property<Guid?>("InstallId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("install_id");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("label");
+
+                    b.Property<double>("Lat")
+                        .HasColumnType("double precision")
+                        .HasColumnName("lat");
+
+                    b.Property<double>("Lng")
+                        .HasColumnType("double precision")
+                        .HasColumnName("lng");
+
+                    b.Property<Guid?>("LogId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("log_id");
+
+                    b.Property<string>("PrayerPoint")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("prayer_point");
+
+                    b.Property<string>("Region")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("region");
+
+                    b.Property<DateTime?>("RetiredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retired_at");
+
+                    b.Property<Guid?>("RetiredBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("retired_by");
+
+                    b.Property<int>("Side")
+                        .HasColumnType("integer")
+                        .HasColumnName("side");
+
+                    b.Property<string>("Street")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("street");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid?>("WalkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("walk_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_conversations");
+
+                    b.HasIndex("LogId")
+                        .HasDatabaseName("ix_conversations_log_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_conversations_user_id");
+
+                    b.HasIndex("WalkId")
+                        .HasDatabaseName("ix_conversations_walk_id");
+
+                    b.HasIndex("InstallId", "At")
+                        .HasDatabaseName("ix_conversations_install_id_at");
+
+                    b.ToTable("conversations", "outreach");
+                });
+
             modelBuilder.Entity("GSBC.ChurchApp.Features.Outreach.Api.Data.CoverageRecord", b =>
                 {
                     b.Property<long>("Id")
@@ -206,6 +428,10 @@ namespace GSBC.ChurchApp.Features.Outreach.Api.Data.Migrations
                     b.Property<DateTime>("At")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("at");
+
+                    b.Property<Guid?>("BatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("batch_id");
 
                     b.Property<Guid>("CampaignId")
                         .HasColumnType("uuid")
@@ -274,6 +500,9 @@ namespace GSBC.ChurchApp.Features.Outreach.Api.Data.Migrations
 
                     b.HasIndex("At")
                         .HasDatabaseName("ix_coverage_at");
+
+                    b.HasIndex("BatchId")
+                        .HasDatabaseName("ix_coverage_batch_id");
 
                     b.HasIndex("WalkId")
                         .HasDatabaseName("ix_coverage_walk_id");
@@ -522,19 +751,99 @@ namespace GSBC.ChurchApp.Features.Outreach.Api.Data.Migrations
                     b.ToTable("exclusion_zones", "outreach");
                 });
 
-            modelBuilder.Entity("GSBC.ChurchApp.Features.Outreach.Api.Data.FollowUpRecord", b =>
+            modelBuilder.Entity("GSBC.ChurchApp.Features.Outreach.Api.Data.GoalRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<long>("AddressKey")
-                        .HasColumnType("bigint")
-                        .HasColumnName("address_key");
+                    b.PrimitiveCollection<List<double>>("AreaLats")
+                        .IsRequired()
+                        .HasColumnType("double precision[]")
+                        .HasColumnName("area_lats");
 
-                    b.Property<int>("Along")
+                    b.Property<int>("AreaLetterboxes")
                         .HasColumnType("integer")
-                        .HasColumnName("along");
+                        .HasColumnName("area_letterboxes");
+
+                    b.Property<int>("AreaLetterboxesDone")
+                        .HasColumnType("integer")
+                        .HasColumnName("area_letterboxes_done");
+
+                    b.PrimitiveCollection<List<double>>("AreaLngs")
+                        .IsRequired()
+                        .HasColumnType("double precision[]")
+                        .HasColumnName("area_lngs");
+
+                    b.Property<Guid?>("CampaignId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("campaign_id");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<int>("Counted")
+                        .HasColumnType("integer")
+                        .HasColumnName("counted");
+
+                    b.Property<int>("Counts")
+                        .HasColumnType("integer")
+                        .HasColumnName("counts");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<DateOnly?>("OnPaceFor")
+                        .HasColumnType("date")
+                        .HasColumnName("on_pace_for");
+
+                    b.Property<DateOnly?>("ReachedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("reached_on");
+
+                    b.PrimitiveCollection<List<string>>("Regions")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("regions");
+
+                    b.Property<double>("Share")
+                        .HasColumnType("double precision")
+                        .HasColumnName("share");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("starts_on");
+
+                    b.Property<int>("Target")
+                        .HasColumnType("integer")
+                        .HasColumnName("target");
+
+                    b.Property<DateOnly?>("TargetOn")
+                        .HasColumnType("date")
+                        .HasColumnName("target_on");
+
+                    b.Property<DateTime?>("WorkedOutAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("worked_out_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_goals");
+
+                    b.ToTable("goals", "outreach");
+                });
+
+            modelBuilder.Entity("GSBC.ChurchApp.Features.Outreach.Api.Data.LogRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<DateTime>("At")
                         .HasColumnType("timestamp with time zone")
@@ -544,70 +853,57 @@ namespace GSBC.ChurchApp.Features.Outreach.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("campaign_id");
 
-                    b.Property<string>("Contact")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("contact");
-
-                    b.Property<DateTime?>("DoneAt")
+                    b.Property<DateTime>("ChangedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("done_at");
-
-                    b.Property<string>("FirstName")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("first_name");
+                        .HasColumnName("changed_at");
 
                     b.Property<Guid?>("InstallId")
                         .HasColumnType("uuid")
                         .HasColumnName("install_id");
 
-                    b.Property<string>("Label")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("label");
+                    b.Property<DateOnly>("On")
+                        .HasColumnType("date")
+                        .HasColumnName("on");
 
-                    b.Property<double>("Lat")
-                        .HasColumnType("double precision")
-                        .HasColumnName("lat");
-
-                    b.Property<double>("Lng")
-                        .HasColumnType("double precision")
-                        .HasColumnName("lng");
-
-                    b.Property<string>("Note")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("note");
-
-                    b.Property<string>("Region")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("region");
-
-                    b.Property<int>("Side")
+                    b.Property<int>("Tracts")
                         .HasColumnType("integer")
-                        .HasColumnName("side");
-
-                    b.Property<string>("Street")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("street");
+                        .HasColumnName("tracts");
 
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
                     b.HasKey("Id")
-                        .HasName("pk_follow_ups");
+                        .HasName("pk_logs");
 
                     b.HasIndex("UserId")
-                        .HasDatabaseName("ix_follow_ups_user_id");
+                        .HasDatabaseName("ix_logs_user_id");
 
                     b.HasIndex("InstallId", "At")
-                        .HasDatabaseName("ix_follow_ups_install_id_at");
+                        .HasDatabaseName("ix_logs_install_id_at");
 
-                    b.ToTable("follow_ups", "outreach");
+                    b.ToTable("logs", "outreach");
+                });
+
+            modelBuilder.Entity("GSBC.ChurchApp.Features.Outreach.Api.Data.PersonNameRecord", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_names");
+
+                    b.ToTable("names", "outreach");
                 });
 
             modelBuilder.Entity("GSBC.ChurchApp.Features.Outreach.Api.Data.ReportRecord", b =>
@@ -797,6 +1093,10 @@ namespace GSBC.ChurchApp.Features.Outreach.Api.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("label");
 
+                    b.Property<DateTime?>("LapsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lapsed_at");
+
                     b.Property<double>("Lat")
                         .HasColumnType("double precision")
                         .HasColumnName("lat");
@@ -857,9 +1157,22 @@ namespace GSBC.ChurchApp.Features.Outreach.Api.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("counted");
 
+                    b.Property<int>("DrivenMetres")
+                        .HasColumnType("integer")
+                        .HasColumnName("driven_metres");
+
+                    b.Property<bool>("Letterboxing")
+                        .HasColumnType("boolean")
+                        .HasColumnName("letterboxing");
+
                     b.Property<int>("Metres")
                         .HasColumnType("integer")
                         .HasColumnName("metres");
+
+                    b.Property<string>("Region")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("region");
 
                     b.HasKey("WalkId", "Seq")
                         .HasName("pk_walk_pieces");
@@ -895,9 +1208,17 @@ namespace GSBC.ChurchApp.Features.Outreach.Api.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("doubtful");
 
+                    b.Property<int>("DrivenMetres")
+                        .HasColumnType("integer")
+                        .HasColumnName("driven_metres");
+
                     b.Property<bool>("Ended")
                         .HasColumnType("boolean")
                         .HasColumnName("ended");
+
+                    b.Property<bool>("Freeform")
+                        .HasColumnType("boolean")
+                        .HasColumnName("freeform");
 
                     b.Property<Guid?>("InstallId")
                         .HasColumnType("uuid")
@@ -910,6 +1231,10 @@ namespace GSBC.ChurchApp.Features.Outreach.Api.Data.Migrations
                     b.Property<int>("Letterboxes")
                         .HasColumnType("integer")
                         .HasColumnName("letterboxes");
+
+                    b.Property<int>("LetterboxingMetres")
+                        .HasColumnType("integer")
+                        .HasColumnName("letterboxing_metres");
 
                     b.Property<int>("Metres")
                         .HasColumnType("integer")
@@ -926,6 +1251,10 @@ namespace GSBC.ChurchApp.Features.Outreach.Api.Data.Migrations
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at");
+
+                    b.Property<int>("Tracts")
+                        .HasColumnType("integer")
+                        .HasColumnName("tracts");
 
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uuid")
@@ -948,26 +1277,6 @@ namespace GSBC.ChurchApp.Features.Outreach.Api.Data.Migrations
                         .HasDatabaseName("ix_walks_install_id_started_at");
 
                     b.ToTable("walks", "outreach");
-                });
-
-            modelBuilder.Entity("GSBC.ChurchApp.Features.Outreach.Api.Data.WalkerRecord", b =>
-                {
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("user_id");
-
-                    b.Property<bool>("ByName")
-                        .HasColumnType("boolean")
-                        .HasColumnName("by_name");
-
-                    b.Property<DateTime>("ChangedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("changed_at");
-
-                    b.HasKey("UserId")
-                        .HasName("pk_walkers");
-
-                    b.ToTable("walkers", "outreach");
                 });
 
             modelBuilder.Entity("GSBC.ChurchApp.Platform.Data.FeedChangeRecord", b =>

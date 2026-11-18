@@ -98,6 +98,39 @@ public interface IOutreachAdminService
     ValueTask<Done> DeleteFollowUpAsync(ThingRef request, CallContext context = default);
 
     [Requires(OutreachPermissions.ReviewNode)]
+    ValueTask<Done> DeleteConversationAsync(ThingRef request, CallContext context = default);
+
+    [Requires(OutreachPermissions.PrayerViewNode)]
+    ValueTask<PrayerList> PrayerListAsync(MinistryRef request, CallContext context = default);
+
+    [Requires(OutreachPermissions.ReviewNode)]
+    ValueTask<PrayerList> RetiredPrayerAsync(MinistryRef request, CallContext context = default);
+
+    [Requires(OutreachPermissions.ReviewNode)]
+    ValueTask<Done> ChangePrayerPointAsync(PrayerPointChange request, CallContext context = default);
+
+    [Requires(OutreachPermissions.PlanNode)]
+    ValueTask<Done> SaveGoalAsync(GoalSave request, CallContext context = default);
+
+    [Requires(OutreachPermissions.PlanNode)]
+    ValueTask<Done> DeleteGoalAsync(ThingRef request, CallContext context = default);
+
+    [Requires(OutreachPermissions.PlanNode)]
+    ValueTask<Done> SaveBoundaryAsync(BoundarySave request, CallContext context = default);
+
+    [Requires(OutreachPermissions.PlanNode)]
+    ValueTask<Done> DeleteBoundaryAsync(ThingRef request, CallContext context = default);
+
+    [Requires(OutreachPermissions.ExpireNode)]
+    ValueTask<OldRecordBatch> MarkOldRecordsAsync(OldRecordsMark request, CallContext context = default);
+
+    [Requires(OutreachPermissions.ExpireNode)]
+    ValueTask<OldRecordBatches> OldRecordBatchesAsync(MinistryRef request, CallContext context = default);
+
+    [Requires(OutreachPermissions.ExpireNode)]
+    ValueTask<Done> DeleteOldRecordsAsync(ThingRef request, CallContext context = default);
+
+    [Requires(OutreachPermissions.ReviewNode)]
     ValueTask<SkipLines> SkipsAsync(MinistryRef request, CallContext context = default);
 
     [Requires(OutreachPermissions.ReviewNode)]

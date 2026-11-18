@@ -1,47 +1,39 @@
-using GSBC.ChurchApp.Features.Outreach.Api.Data;
 using GSBC.ChurchApp.Features.Outreach.Contracts;
 using GSBC.ChurchApp.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GSBC.ChurchApp.Features.Outreach.Api.Tests;
 
-[Integration("A walker's history, their choice to be counted by name, and forgetting a deleted account across walks, claims and feeds")]
+[Integration("A walker's history and what they told us, and forgetting a deleted account across walks, conversations, logs, claims and feeds")]
 public sealed class PeopleTests : OutreachHost
 {
     private static readonly Guid Walker = Guid.CreateVersion7();
 
     [Fact]
-    public async Task AWalkerWhoOptsOutIsCountedAnonymouslyOnTheLeaderboard()
+    public async Task DeletingAnAccountKeepsWhatTheyDidAndForgetsWhoDidIt()
     {
         People.Names[Walker] = "Sam Smith";
-        string campaign = Guid.CreateVersion7().ToString();
-        await PlanAsync(planning => planning.SaveCampaignAsync(new CampaignSave { Campaign = new Campaign { Id = campaign, Name = "Carols", Leaderboard = true } }, Cancel));
-        await WalkAsync(walking => walking.RecordAsync(Phone, Walker,
-            Piece(Guid.NewGuid().ToString(), 0, [Side("1/2/3", letterboxes: 30)], 300, TimeSpan.FromMinutes(10), campaign), Cancel));
-        await KeepAsync();
-        Assert.Equal(["Sam S."], (await FeedAsync<Leaderboard>(OutreachFeeds.Leaderboards)).Single().Walkers.Select(walker => walker.Name));
-
-        await WalkAsync(walking => walking.CountingAsync(Walker, new CountingSave { ByName = false }, Cancel));
-        await KeepAsync();
-
-        Leaderboard board = Assert.Single(await FeedAsync<Leaderboard>(OutreachFeeds.Leaderboards));
-        Assert.Empty(board.Walkers);
-        Assert.Equal(30, board.Everyone.Letterboxes);
-    }
-
-    [Fact]
-    public async Task DeletingAnAccountKeepsTheCoverageAndForgetsWhoWalked()
-    {
         await WalkAsync(walking => walking.RecordAsync(Phone, Walker,
             Piece(Guid.NewGuid().ToString(), 0, [Side("1/2/3")], 300, TimeSpan.FromMinutes(10)), Cancel));
-        await WalkAsync(walking => walking.CountingAsync(Walker, new CountingSave { ByName = true }, Cancel));
-        Assert.Equal(2, (await LiveRowsAsync(OutreachFeeds.Mine)).Count);
+        string talk = Guid.NewGuid().ToString();
+        await TalkAsync(conversations => conversations.RecordAsync(Phone, Walker,
+            new Conversation { Id = talk, Campaign = General, FirstName = "Jo", PrayerPoint = "Her new job" }, Cancel));
+        await WithAsync(provider => provider.GetRequiredService<OutreachLogs>().RecordAsync(Phone, Walker,
+            new LoggedOutreach { Id = Guid.NewGuid().ToString(), Campaign = General, On = "2026-11-14", Tracts = 6 }, Cancel));
+        await KeepAsync();
+        Assert.Equal(3, (await LiveRowsAsync(OutreachFeeds.Mine)).Count);
+        Assert.Equal("Sam S.", Assert.Single(await FeedAsync<PrayerPoint>(OutreachFeeds.Prayer)).WrittenBy);
+        Assert.Single(await RecordsAsync(db => db.Names));
 
         await WithAsync(provider => provider.GetRequiredService<OutreachPersonData>().ForgetAsync(Walker, Cancel));
 
         Assert.Empty(await LiveRowsAsync(OutreachFeeds.Mine));
         Assert.Null(Assert.Single(await RecordsAsync(db => db.Walks)).UserId);
-        Assert.Empty(await RecordsAsync(db => db.Walkers));
+        Assert.Null(Assert.Single(await RecordsAsync(db => db.Conversations)).UserId);
+        Assert.Equal(6, Assert.Single(await RecordsAsync(db => db.Logs)).Tracts);
+        Assert.Empty(await RecordsAsync(db => db.Names));
+        PrayerPoint point = Assert.Single(await FeedAsync<PrayerPoint>(OutreachFeeds.Prayer));
+        Assert.Equal(("Her new job", ""), (point.Point, point.WrittenBy));
         Assert.Single(await FeedAsync<StreetCoverage>(OutreachFeeds.Coverage));
     }
 

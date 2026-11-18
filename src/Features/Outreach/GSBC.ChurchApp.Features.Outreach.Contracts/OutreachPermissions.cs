@@ -9,6 +9,7 @@ public static class OutreachPermissions
     public const string ReviewNode = "outreach.review";
     public const string SettingsNode = "outreach.settings.change";
     public const string ExpireNode = "outreach.coverage.expire";
+    public const string PrayerViewNode = "outreach.prayer.view";
 
     public const string ManagerRole = "outreach-manager";
 
@@ -28,9 +29,16 @@ public static class OutreachPermissions
         new(SettingsNode, ScopeKind.Ministry, "Change outreach's settings, and the places and addresses outreach never goes to", area: "Outreach");
 
     public static readonly Permission Expire =
-        new(ExpireNode, ScopeKind.Ministry, "Mark streets as not done, so walkers are sent there again before the rest period ends", area: "Outreach");
+        new(ExpireNode, ScopeKind.Ministry,
+            "Change what's done: mark streets as not done, so walkers are sent there again, or as done on a date from old records", area: "Outreach");
 
-    public static readonly IReadOnlyList<Permission> All = [Plan, Reports, Review, Settings, Expire];
+    public static readonly Permission PrayerView =
+        new(PrayerViewNode, ScopeKind.Ministry, "See who outreach is praying for: the first names and prayer points walkers wrote down, never contacts or addresses",
+            area: "Outreach");
 
-    public static readonly IReadOnlyList<string> LeaderNodes = [PlanNode, ReportsNode, ReviewNode, SettingsNode, ExpireNode];
+    public static readonly IReadOnlyList<Permission> All = [Plan, Reports, Review, Settings, Expire, PrayerView];
+
+    public static readonly IReadOnlyList<string> LeaderNodes = [PlanNode, ReportsNode, ReviewNode, SettingsNode, ExpireNode, PrayerViewNode];
+
+    public static readonly IReadOnlyList<string> TeamNodes = [ReportsNode, PrayerViewNode];
 }

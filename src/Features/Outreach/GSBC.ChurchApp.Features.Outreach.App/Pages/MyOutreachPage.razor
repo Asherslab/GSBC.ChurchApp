@@ -42,20 +42,6 @@
                 </ListGroup>
             </Section>
         }
-        <Section Title="Being counted" Grouped="true">
-            <ChildContent>
-                @if (view.SignedIn)
-                {
-                    <ToggleRow Title="Count me by name" Description="Your totals show with your name where the church thanks people who walk a lot. Off, you're counted with everyone else, without your name. Nobody else ever sees which streets you walked."
-                               Checked="view.CountedByName" CheckedChanged="Mine.CountByNameAsync" />
-                }
-                else
-                {
-                    <p class="outreach-note">You're not signed in, so your walks count for the church without your name. They're kept on this phone.</p>
-                }
-            </ChildContent>
-            <Foot>@(view.SignedIn ? "This changes straight away." : "")</Foot>
-        </Section>
     </LiveData>
 </Page>
 

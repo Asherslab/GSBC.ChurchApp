@@ -19,7 +19,6 @@ public sealed class SettingsForm
 
     public string RestDays { get; set; } = "";
     public string NoJunkMailKeptDays { get; set; } = "";
-    public string FollowUpsKeptDays { get; set; } = "";
     public string WalkingKmh { get; set; } = "";
     public string BundleSize { get; set; } = "";
     public string SparePercent { get; set; } = "";
@@ -44,7 +43,6 @@ public sealed class SettingsForm
     {
         RestDays = Whole(settings.RestDays),
         NoJunkMailKeptDays = Whole(settings.NoJunkMailKeptDays),
-        FollowUpsKeptDays = Whole(settings.FollowUpsKeptDays),
         WalkingKmh = Decimal(settings.WalkingKmh),
         BundleSize = Whole(settings.BundleSize),
         SparePercent = Whole((int)Math.Round(settings.SpareShare * 100)),
@@ -68,7 +66,7 @@ public sealed class SettingsForm
 
     public OutreachSettings? Settings(OutreachSettings basis)
     {
-        if (!(Int(RestDays) is { } rest && Int(NoJunkMailKeptDays) is { } noJunk && Int(FollowUpsKeptDays) is { } followUps && Double(WalkingKmh) is { } pace
+        if (!(Int(RestDays) is { } rest && Int(NoJunkMailKeptDays) is { } noJunk && Double(WalkingKmh) is { } pace
               && Int(BundleSize) is { } bundle && Int(SparePercent) is { } spare && Int(HouseSeconds) is { } house && Int(UnitSeconds) is { } unit && Int(DoorSeconds) is { } door
               && Int(UnitDoorSeconds) is { } unitDoor
               && Int(MaxApproachMetres) is { } approach && Int(MaxConnectorLegMetres) is { } leg && Int(MaxConnectorTotalMetres) is { } total
@@ -76,7 +74,7 @@ public sealed class SettingsForm
               && Double(FastestKmh) is { } fastest && Int(LongestWalkKm) is { } longest))
             return null;
         OutreachSettings settings = OutreachPayloadCopy.Of(basis);
-        (settings.RestDays, settings.NoJunkMailKeptDays, settings.FollowUpsKeptDays) = (rest, noJunk, followUps);
+        (settings.RestDays, settings.NoJunkMailKeptDays) = (rest, noJunk);
         (settings.WalkingKmh, settings.BundleSize, settings.HouseSeconds, settings.UnitSeconds) = (pace, bundle, house, unit);
         settings.SpareShare = spare / 100.0;
         (settings.DoorSeconds, settings.UnitDoorSeconds) = (door, unitDoor);
@@ -93,7 +91,7 @@ public sealed class SettingsForm
 
     public bool Same(SettingsGroup group, SettingsForm other) => group switch
     {
-        SettingsGroup.Keeping => (RestDays, NoJunkMailKeptDays, FollowUpsKeptDays) == (other.RestDays, other.NoJunkMailKeptDays, other.FollowUpsKeptDays),
+        SettingsGroup.Keeping => (RestDays, NoJunkMailKeptDays) == (other.RestDays, other.NoJunkMailKeptDays),
         SettingsGroup.Times => (WalkingKmh, BundleSize, SparePercent, HouseSeconds, UnitSeconds, DoorSeconds, UnitDoorSeconds)
                                == (other.WalkingKmh, other.BundleSize, other.SparePercent, other.HouseSeconds, other.UnitSeconds, other.DoorSeconds, other.UnitDoorSeconds),
         SettingsGroup.Doorknocking => DoorknockInPairs == other.DoorknockInPairs,
@@ -108,7 +106,7 @@ public sealed class SettingsForm
         switch (group)
         {
             case SettingsGroup.Keeping:
-                (RestDays, NoJunkMailKeptDays, FollowUpsKeptDays) = (from.RestDays, from.NoJunkMailKeptDays, from.FollowUpsKeptDays);
+                (RestDays, NoJunkMailKeptDays) = (from.RestDays, from.NoJunkMailKeptDays);
                 break;
             case SettingsGroup.Times:
                 (WalkingKmh, BundleSize, SparePercent, HouseSeconds) = (from.WalkingKmh, from.BundleSize, from.SparePercent, from.HouseSeconds);

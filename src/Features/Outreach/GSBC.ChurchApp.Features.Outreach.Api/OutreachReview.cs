@@ -1,7 +1,6 @@
 using Grpc.Core;
 using GSBC.ChurchApp.Features.Outreach.Api.Data;
 using GSBC.ChurchApp.Features.Outreach.Contracts;
-using GSBC.ChurchApp.Platform.Api.People;
 using GSBC.ChurchApp.Platform.Common;
 using GSBC.ChurchApp.Platform.Contracts.Media;
 using Microsoft.EntityFrameworkCore;
@@ -13,10 +12,9 @@ internal sealed class OutreachReview(
     OutreachPublisher publisher,
     OutreachSettingsStore settingsStore,
     OutreachMinistries ministries,
-    OutreachLeaderboards leaderboards,
+    OutreachNames names,
     OutreachMedia media,
     OutreachTelling telling,
-    IPeopleIndex people,
     TimeProvider time)
 {
     private static readonly TimeSpan ResolvedReportsShownFor = TimeSpan.FromDays(90);
@@ -28,8 +26,8 @@ internal sealed class OutreachReview(
         DateTime since = Now - ResolvedReportsShownFor;
         List<ReportRecord> reports = await db.Reports.AsNoTracking().Where(report => report.State == ReportState.New || report.ResolvedAt > since)
             .OrderByDescending(report => report.At).ToListAsync(cancellationToken);
-        IReadOnlyDictionary<Guid, string> names = await NamesAsync(reports.Select(report => report.UserId), cancellationToken);
-        return new Reports { Lines = reports.Select(report => OutreachViews.Report(report, ShortName(report.UserId, names))).ToList() };
+        IReadOnlyDictionary<Guid, string> known = await names.OfAsync(reports.Select(report => report.UserId), cancellationToken);
+        return new Reports { Lines = reports.Select(report => OutreachViews.Report(report, OutreachNames.Short(report.UserId, known))).ToList() };
     }
 
     public async Task ResolveReportAsync(Guid by, ReportResolve resolve, CancellationToken cancellationToken)
@@ -64,11 +62,9 @@ internal sealed class OutreachReview(
             db.ExclusionAddresses.Add(excluded);
             publisher.Address(excluded, now);
         }
-        MediaRef? photo = report.Photo is { } bytes ? OutreachPayloads.Decode<MediaRef>(bytes) : null;
-        (report.State, report.ResolvedAt, report.ResolvedBy, report.Photo) = (resolve.Outcome, now, by, null);
+        (report.State, report.ResolvedAt, report.ResolvedBy) = (resolve.Outcome, now, by);
         await publisher.DeskAsync("report", id, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
-        await media.ForgetAsync(id, photo, cancellationToken);
         await telling.SettleReportAsync(id, cancellationToken);
     }
 
@@ -87,39 +83,6 @@ internal sealed class OutreachReview(
         await db.SaveChangesAsync(cancellationToken);
         await media.ForgetAsync(report.Id, report.Photo is { } bytes ? OutreachPayloads.Decode<MediaRef>(bytes) : null, cancellationToken);
         await telling.SettleReportAsync(report.Id, cancellationToken);
-    }
-
-    public async Task<FollowUps> FollowUpsAsync(string ministryId, CancellationToken cancellationToken)
-    {
-        await ministries.CheckAsync(ministryId, cancellationToken);
-        List<FollowUpRecord> followUps = await db.FollowUps.AsNoTracking().OrderBy(followUp => followUp.DoneAt != null).ThenByDescending(followUp => followUp.At)
-            .ToListAsync(cancellationToken);
-        IReadOnlyDictionary<Guid, string> names = await NamesAsync(followUps.Select(followUp => followUp.UserId), cancellationToken);
-        return new FollowUps { Lines = followUps.Select(followUp => OutreachViews.FollowUp(followUp, ShortName(followUp.UserId, names))).ToList() };
-    }
-
-    public async Task FollowUpDoneAsync(FollowUpDone done, CancellationToken cancellationToken)
-    {
-        await ministries.CheckAsync(done.MinistryId, cancellationToken);
-        if (!Guid.TryParse(done.Id, out Guid id) || await db.FollowUps.FirstOrDefaultAsync(found => found.Id == id, cancellationToken) is not { } followUp)
-            return;
-        DateTime now = Now;
-        followUp.DoneAt = done.Done ? followUp.DoneAt ?? now : null;
-        await publisher.FollowUpAsync(followUp, now, cancellationToken);
-        await db.SaveChangesAsync(cancellationToken);
-        if (done.Done)
-            await telling.SettleFollowUpAsync(id, cancellationToken);
-    }
-
-    public async Task DeleteFollowUpAsync(ThingRef thing, CancellationToken cancellationToken)
-    {
-        await ministries.CheckAsync(thing.MinistryId, cancellationToken);
-        if (!Guid.TryParse(thing.Id, out Guid id) || await db.FollowUps.FirstOrDefaultAsync(found => found.Id == id, cancellationToken) is not { } followUp)
-            return;
-        db.FollowUps.Remove(followUp);
-        await publisher.FollowUpGoneAsync(id, Now, cancellationToken);
-        await db.SaveChangesAsync(cancellationToken);
-        await telling.SettleFollowUpAsync(id, cancellationToken);
     }
 
     public async Task<SkipLines> SkipsAsync(string ministryId, CancellationToken cancellationToken)
@@ -235,7 +198,7 @@ internal sealed class OutreachReview(
     {
         await ministries.CheckAsync(query.MinistryId, cancellationToken);
         Guid campaign = Guid.TryParse(query.Campaign, out Guid chosen) ? chosen : OutreachCampaigns.GeneralId;
-        DateTime since = Now - CoverageRules.KeptFor;
+        DateTime since = Now - CoverageRules.ShownFor;
         List<CoverageRecord> rows = await db.Coverage.AsNoTracking()
             .Where(coverage => coverage.CampaignId == campaign && coverage.ExpiredAt == null && coverage.At > since
                                && (query.Region.Length == 0 || coverage.Region == query.Region))
@@ -296,24 +259,40 @@ internal sealed class OutreachReview(
         await ministries.CheckAsync(query.MinistryId, cancellationToken);
         DateTime from = DateTime.SpecifyKind(query.From, DateTimeKind.Utc);
         DateTime to = query.To == default ? DateTime.MaxValue : DateTime.SpecifyKind(query.To, DateTimeKind.Utc);
+        DateOnly fromDay = ChurchTime.DayOf(from);
+        DateOnly toDay = to == DateTime.MaxValue ? DateOnly.MaxValue : ChurchTime.DayOf(to);
         Guid? campaign = Guid.TryParse(query.Campaign, out Guid chosen) ? chosen : null;
         List<WalkRecord> walks = await db.Walks.AsNoTracking()
             .Where(walk => walk.StartedAt >= from && walk.StartedAt < to && walk.Doubtful == "" && (campaign == null || walk.Campaigns.Contains(campaign.Value)))
             .ToListAsync(cancellationToken);
-        Dictionary<Guid, string> campaignNames = await db.Campaigns.AsNoTracking().ToDictionaryAsync(found => found.Id, found => found.Name, cancellationToken);
-        (List<WalkerTotal> named, WalkerTotal anonymous) = TotalsRules.Walkers(walks, await leaderboards.WalkersAsync(walks, cancellationToken));
+        List<LogRecord> logs = await db.Logs.AsNoTracking()
+            .Where(log => log.On >= fromDay && log.On < toDay && (campaign == null || log.CampaignId == campaign)).ToListAsync(cancellationToken);
+        List<ConversationRecord> loose = await db.Conversations.AsNoTracking()
+            .Where(conversation => conversation.WalkId == null && conversation.At >= from && conversation.At < to && (campaign == null || conversation.CampaignId == campaign))
+            .ToListAsync(cancellationToken);
+        Dictionary<Guid, string> campaignNames = await CampaignNamesAsync(cancellationToken);
+        OutreachDone done = new(walks, logs, loose);
+        IReadOnlyDictionary<Guid, string> walkers = await names.OfAsync(done.People, cancellationToken);
+        (List<WalkerTotal> named, WalkerTotal anonymous) = TotalsRules.Walkers(done, walkers);
         return new Totals
         {
             Rows = query.By switch
             {
-                TotalsBy.Campaign => TotalsRules.ByCampaign(walks, campaignNames),
+                TotalsBy.Campaign => TotalsRules.ByCampaign(done, campaignNames),
                 TotalsBy.OutreachDay => TotalsRules.ByOutreachDay(walks, await DaysOfAsync(walks, cancellationToken), campaignNames),
-                _ => TotalsRules.Rows(walks, query.By),
+                _ => TotalsRules.Rows(done, query.By),
             },
             Walkers = named,
             Anonymous = anonymous,
+            OldRecordLetterboxes = await db.Batches.AsNoTracking()
+                .Where(batch => batch.On >= fromDay && batch.On < toDay && (campaign == null || batch.CampaignId == campaign))
+                .SumAsync(batch => batch.Letterboxes, cancellationToken),
         };
     }
+
+    private async Task<Dictionary<Guid, string>> CampaignNamesAsync(CancellationToken cancellationToken) =>
+        await db.Campaigns.IgnoreQueryFilters().AsNoTracking()
+            .ToDictionaryAsync(found => found.Id, found => found.DeletedAt is null ? found.Name : $"{found.Name}, deleted", cancellationToken);
 
     public async Task<DayBoard> BoardAsync(BoardQuery query, CancellationToken cancellationToken)
     {
@@ -345,15 +324,6 @@ internal sealed class OutreachReview(
         List<Guid> ids = walks.Where(walk => walk.DayId is not null).Select(walk => walk.DayId!.Value).Distinct().ToList();
         return await db.Days.AsNoTracking().Where(day => ids.Contains(day.Id)).ToDictionaryAsync(day => day.Id, cancellationToken);
     }
-
-    private async Task<IReadOnlyDictionary<Guid, string>> NamesAsync(IEnumerable<Guid?> users, CancellationToken cancellationToken)
-    {
-        HashSet<Guid> known = users.Where(user => user is not null).Select(user => user!.Value).ToHashSet();
-        return known.Count == 0 ? new Dictionary<Guid, string>() : await people.NamesAsync(known, cancellationToken);
-    }
-
-    private static string ShortName(Guid? user, IReadOnlyDictionary<Guid, string> names) =>
-        user is { } id && names.TryGetValue(id, out string? name) ? PersonNames.Short(name) : "";
 
     private DateTime Now => time.GetUtcNow().UtcDateTime;
 

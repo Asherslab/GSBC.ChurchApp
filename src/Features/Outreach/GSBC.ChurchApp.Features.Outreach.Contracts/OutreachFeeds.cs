@@ -14,8 +14,12 @@ public static class OutreachFeeds
     public const string Mine = "outreach.mine";
     public const string FollowUps = "outreach.follow-ups";
     public const string Desk = "outreach.desk";
+    public const string Prayer = "outreach.prayer";
+    public const string Goals = "outreach.goals";
 
-    public static readonly IReadOnlyList<string> Public = [Settings, Campaigns, Coverage, Days, Routes, Claims, Skips, Exclusions, Leaderboards];
+    public static readonly IReadOnlyList<string> Public = [Settings, Campaigns, Coverage, Days, Routes, Claims, Skips, Exclusions, Goals];
 
-    public static readonly IReadOnlyList<string> Private = [Mine, FollowUps];
+    public static readonly IReadOnlyList<string> Private = [Mine, Prayer];
+
+    public static readonly IReadOnlyList<string> Retired = [Leaderboards, FollowUps];
 }

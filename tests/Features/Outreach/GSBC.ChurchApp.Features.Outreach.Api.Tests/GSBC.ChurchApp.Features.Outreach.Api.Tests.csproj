@@ -7,6 +7,9 @@
     <ProjectReference Include="..\..\..\..\src\Features\Outreach\GSBC.ChurchApp.Features.Outreach.Api\GSBC.ChurchApp.Features.Outreach.Api.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\GSBC.ChurchApp.Features.Outreach.Routing.Tests\Fixtures\albany-creek.streets" Link="Fixtures\albany-creek.streets" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

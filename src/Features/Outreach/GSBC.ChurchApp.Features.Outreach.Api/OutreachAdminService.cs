@@ -6,7 +6,13 @@ using ProtoBuf.Grpc;
 
 namespace GSBC.ChurchApp.Features.Outreach.Api;
 
-internal sealed class OutreachAdminService(OutreachPlanning planning, OutreachReview review, IAddressSearch addresses) : IOutreachAdminService
+internal sealed class OutreachAdminService(
+    OutreachPlanning planning,
+    OutreachReview review,
+    OutreachConversations conversations,
+    OutreachGoals goals,
+    OutreachOldRecords oldRecords,
+    IAddressSearch addresses) : IOutreachAdminService
 {
     public async ValueTask<AddressMatches> FindAddressesAsync(AddressSearch request, CallContext context = default) => new()
     {
@@ -137,17 +143,71 @@ internal sealed class OutreachAdminService(OutreachPlanning planning, OutreachRe
     }
 
     public async ValueTask<FollowUps> FollowUpsAsync(MinistryRef request, CallContext context = default) =>
-        await review.FollowUpsAsync(request.MinistryId, context.CancellationToken);
+        await conversations.FollowUpsAsync(request.MinistryId, context.CancellationToken);
 
     public async ValueTask<Done> FollowUpDoneAsync(FollowUpDone request, CallContext context = default)
     {
-        await review.FollowUpDoneAsync(request, context.CancellationToken);
+        await conversations.FollowUpDoneAsync(request, context.CancellationToken);
         return new Done();
     }
 
     public async ValueTask<Done> DeleteFollowUpAsync(ThingRef request, CallContext context = default)
     {
-        await review.DeleteFollowUpAsync(request, context.CancellationToken);
+        await conversations.DeleteAsync(request, context.CancellationToken);
+        return new Done();
+    }
+
+    public async ValueTask<Done> DeleteConversationAsync(ThingRef request, CallContext context = default)
+    {
+        await conversations.DeleteAsync(request, context.CancellationToken);
+        return new Done();
+    }
+
+    public async ValueTask<PrayerList> PrayerListAsync(MinistryRef request, CallContext context = default) =>
+        await conversations.PrayerListAsync(request.MinistryId, context.CancellationToken);
+
+    public async ValueTask<PrayerList> RetiredPrayerAsync(MinistryRef request, CallContext context = default) =>
+        await conversations.RetiredAsync(request.MinistryId, context.CancellationToken);
+
+    public async ValueTask<Done> ChangePrayerPointAsync(PrayerPointChange request, CallContext context = default)
+    {
+        await conversations.ChangeAsync(StaffId(context), request, context.CancellationToken);
+        return new Done();
+    }
+
+    public async ValueTask<Done> SaveGoalAsync(GoalSave request, CallContext context = default)
+    {
+        await goals.SaveGoalAsync(request, context.CancellationToken);
+        return new Done();
+    }
+
+    public async ValueTask<Done> DeleteGoalAsync(ThingRef request, CallContext context = default)
+    {
+        await goals.DeleteGoalAsync(request, context.CancellationToken);
+        return new Done();
+    }
+
+    public async ValueTask<Done> SaveBoundaryAsync(BoundarySave request, CallContext context = default)
+    {
+        await goals.SaveBoundaryAsync(request, context.CancellationToken);
+        return new Done();
+    }
+
+    public async ValueTask<Done> DeleteBoundaryAsync(ThingRef request, CallContext context = default)
+    {
+        await goals.DeleteBoundaryAsync(request, context.CancellationToken);
+        return new Done();
+    }
+
+    public async ValueTask<OldRecordBatch> MarkOldRecordsAsync(OldRecordsMark request, CallContext context = default) =>
+        await oldRecords.MarkAsync(StaffId(context), request, context.CancellationToken);
+
+    public async ValueTask<OldRecordBatches> OldRecordBatchesAsync(MinistryRef request, CallContext context = default) =>
+        await oldRecords.BatchesAsync(request.MinistryId, context.CancellationToken);
+
+    public async ValueTask<Done> DeleteOldRecordsAsync(ThingRef request, CallContext context = default)
+    {
+        await oldRecords.DeleteAsync(request, context.CancellationToken);
         return new Done();
     }
 

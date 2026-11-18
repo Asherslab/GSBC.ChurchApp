@@ -17,7 +17,6 @@ internal static class OutreachViews
         EndsOn = campaign.EndsOn is { } ends ? OutreachRules.Format(ends) : "",
         Area = Polygon(campaign.AreaLats, campaign.AreaLngs),
         Regions = [.. campaign.Regions],
-        Leaderboard = campaign.Leaderboard,
         General = campaign.General,
         Stage = campaign.General ? CampaignStage.Ongoing : campaign.Stage,
         StageSetOn = OutreachRules.Format(campaign.StageSetOn),
@@ -79,19 +78,108 @@ internal static class OutreachViews
         Campaigns = walk.Campaigns.Select(campaign => campaign.ToString()).ToList(),
         Mode = walk.Mode,
         Counted = counted,
+        Tracts = walk.Tracts,
+        Freeform = walk.Freeform,
+        Driven = walk.DrivenMetres,
     };
 
-    public static FollowUp FollowUp(FollowUpRecord followUp, string walkedBy) => new()
+    public static FollowUp FollowUp(ConversationRecord conversation, string walkedBy) => new()
     {
-        Id = followUp.Id.ToString(),
-        Campaign = followUp.CampaignId.ToString(),
-        Address = Address(followUp.AddressKey, followUp.Region, followUp.Street, followUp.Side, followUp.Along, followUp.Lat, followUp.Lng, followUp.Label),
-        FirstName = followUp.FirstName,
-        Contact = followUp.Contact,
-        Note = followUp.Note,
-        At = followUp.At,
-        DoneAt = followUp.DoneAt,
+        Id = conversation.Id.ToString(),
+        Campaign = conversation.CampaignId.ToString(),
+        Address = conversation.AtADoor ? AddressOf(conversation) : new AddressPoint(),
+        FirstName = conversation.FirstName,
+        Contact = conversation.Contact,
+        Note = conversation.PrayerPoint,
+        At = conversation.At,
+        DoneAt = conversation.FollowedUpAt,
         WalkedBy = walkedBy,
+        Happened = [.. conversation.Happened],
+        AtADoor = conversation.AtADoor,
+    };
+
+    public static Conversation Yours(ConversationRecord conversation) => new()
+    {
+        Id = conversation.Id.ToString(),
+        At = conversation.At,
+        Campaign = conversation.CampaignId.ToString(),
+        WalkId = conversation.WalkId?.ToString() ?? "",
+        LogId = conversation.LogId?.ToString() ?? "",
+        Address = conversation.AtADoor ? AddressOf(conversation) : null,
+        Happened = [.. conversation.Happened],
+        FirstName = conversation.FirstName,
+        PrayerPoint = conversation.PrayerPoint,
+        FollowUpWanted = conversation.FollowUpWanted,
+        Consent = conversation.FollowUpWanted && conversation.Contact.Length > 0,
+        RetiredAt = conversation.RetiredAt,
+        AnsweredAt = conversation.AnsweredAt,
+        Answer = conversation.Answer,
+        FollowedUpAt = conversation.FollowedUpAt,
+    };
+
+    public static PrayerPoint Prayer(ConversationRecord conversation, string writtenBy) => new()
+    {
+        Id = conversation.Id.ToString(),
+        At = conversation.At,
+        Campaign = conversation.CampaignId.ToString(),
+        Happened = [.. conversation.Happened],
+        FirstName = conversation.FirstName,
+        Point = conversation.PrayerPoint,
+        WrittenBy = writtenBy,
+        AnsweredAt = conversation.AnsweredAt,
+        Answer = conversation.Answer,
+        RetiredAt = conversation.RetiredAt,
+    };
+
+    private static AddressPoint AddressOf(ConversationRecord conversation) =>
+        Address(conversation.AddressKey, conversation.Region, conversation.Street, conversation.Side, conversation.Along, conversation.Lat, conversation.Lng, conversation.Label);
+
+    public static LoggedOutreach Log(LogRecord log) => new()
+    {
+        Id = log.Id.ToString(), Campaign = log.CampaignId.ToString(), On = OutreachRules.Format(log.On), Tracts = log.Tracts, At = log.At,
+    };
+
+    public static Goal Goal(GoalRecord goal) => new()
+    {
+        Id = goal.Id.ToString(),
+        Name = goal.Name,
+        Campaign = goal.CampaignId?.ToString() ?? "",
+        Area = Polygon(goal.AreaLats, goal.AreaLngs),
+        Counts = goal.Counts,
+        Target = goal.Target,
+        StartsOn = OutreachRules.Format(goal.StartsOn),
+        TargetOn = goal.TargetOn is { } on ? OutreachRules.Format(on) : "",
+        Regions = [.. goal.Regions],
+        Standing = goal.WorkedOutAt is { } worked
+            ? new GoalStanding
+            {
+                AreaLetterboxes = goal.AreaLetterboxes,
+                AreaLetterboxesDone = goal.AreaLetterboxesDone,
+                Counted = goal.Counted,
+                Share = goal.Share,
+                ReachedOn = goal.ReachedOn is { } reached ? OutreachRules.Format(reached) : "",
+                OnPaceFor = goal.OnPaceFor is { } pace ? OutreachRules.Format(pace) : "",
+                WorkedOutAt = worked,
+            }
+            : null,
+    };
+
+    public static Boundary Boundary(BoundaryRecord boundary) => new()
+    {
+        Id = boundary.Id.ToString(), Name = boundary.Name, Points = Polygon(boundary.Lats, boundary.Lngs),
+    };
+
+    public static OldRecordBatch Batch(BatchRecord batch, string enteredBy) => new()
+    {
+        Id = batch.Id.ToString(),
+        Name = batch.Name,
+        Campaign = batch.CampaignId.ToString(),
+        On = OutreachRules.Format(batch.On),
+        Stretches = batch.Stretches,
+        Letterboxes = batch.Letterboxes,
+        EnteredBy = enteredBy,
+        EnteredAt = batch.EnteredAt,
+        Area = Polygon(batch.AreaLats, batch.AreaLngs),
     };
 
     public static ReportLine Report(ReportRecord report, string from) => new()

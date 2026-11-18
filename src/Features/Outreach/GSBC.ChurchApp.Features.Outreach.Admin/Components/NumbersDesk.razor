@@ -48,12 +48,12 @@
             </div>
             <div>
                 <Section Title="Walkers">
-                    <RankedList Title="Counted by name" Explanation="@WalkersExplanation(numbers)" Empty="Nobody counted by name has walked in this time."
+                    <RankedList Title="By name" Explanation="Everyone signed in is counted by name." Empty="Nobody signed in has walked in this time."
                                 Items="@numbers.Current.Walkers.Select(walker => new RankedItem(walker.Name, WalkerLine(walker))).ToList()" />
                     @if (numbers.Current.Anonymous.Walks > 0)
                     {
                         <p class="outreach-numbers__quiet">
-                            And @OutreachWords.Plural(numbers.Current.Anonymous.Walks, "walk", "walks") by people counted without a name, or not signed in:
+                            And @OutreachWords.Plural(numbers.Current.Anonymous.Walks, "walk", "walks") by people not signed in:
                             @WalkerLine(numbers.Current.Anonymous).
                         </p>
                     }
@@ -64,7 +64,7 @@
 </LiveData>
 
 @code {
-    private static readonly IReadOnlyList<string> Feeds = [OutreachFeeds.Desk, OutreachFeeds.Coverage, OutreachFeeds.Leaderboards];
+    private static readonly IReadOnlyList<string> Feeds = [OutreachFeeds.Desk, OutreachFeeds.Coverage];
 
     private static readonly IReadOnlyList<FilterOption<NumbersSpan>> Spans =
         [new(NumbersSpan.ThirteenWeeks, "Last 13 weeks"), new(NumbersSpan.ThisYear, "This year"), new(NumbersSpan.TwelveMonths, "Last 12 months")];
@@ -121,13 +121,6 @@
     {
         int onDays = numbers.Days.Rows.Sum(row => row.Walks);
         return onDays == 0 ? null : $"{OutreachWords.Count(onDays)} on outreach days";
-    }
-
-    private string WalkersExplanation(Numbers numbers)
-    {
-        List<string> boards = numbers.Desk.Campaigns.Where(campaign => campaign.Leaderboard).Select(campaign => campaign.Name).ToList();
-        string shown = boards.Count == 0 ? "No campaign shows a leaderboard in the app." : $"The app shows a leaderboard for {string.Join(" and ", boards)}.";
-        return $"Walkers who are signed in count by name unless they've turned it off. {shown}";
     }
 
     private static string WalkerLine(WalkerTotal walker) =>

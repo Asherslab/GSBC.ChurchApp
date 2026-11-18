@@ -38,15 +38,14 @@ public sealed class DoorTests : OutreachHost
         {
             Id = Guid.NewGuid().ToString(), Address = Door(1), Outcome = DoorOutcomeKind.FollowUp, Consent = false, FirstName = "Sam", Contact = "0400 000 000",
         }, Cancel));
-        Assert.Empty(await RecordsAsync(db => db.FollowUps));
+        Assert.Empty(await RecordsAsync(db => db.Conversations));
         Assert.Empty(Told.Raised);
 
         await WalkAsync(walking => walking.DoorAsync(Phone, null, new DoorOutcome
         {
             Id = Guid.NewGuid().ToString(), Address = Door(2), Outcome = DoorOutcomeKind.FollowUp, Consent = true, FirstName = "Sam", Contact = "0400 000 000",
         }, Cancel));
-        Assert.Equal("Sam", Assert.Single(await RecordsAsync(db => db.FollowUps)).FirstName);
+        Assert.Equal("Sam", Assert.Single(await RecordsAsync(db => db.Conversations)).FirstName);
         Assert.Equal(OutreachNotifications.FollowUpWanted, Assert.Single(Told.Raised).Kind);
-        Assert.Single(await FeedAsync<FollowUp>(OutreachFeeds.FollowUps));
     }
 }

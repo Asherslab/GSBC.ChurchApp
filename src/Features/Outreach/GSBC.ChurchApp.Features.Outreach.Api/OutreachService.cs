@@ -6,7 +6,7 @@ using ProtoBuf.Grpc;
 
 namespace GSBC.ChurchApp.Features.Outreach.Api;
 
-internal sealed class OutreachService(Walking walking) : IOutreachService
+internal sealed class OutreachService(Walking walking, OutreachConversations conversations, OutreachLogs logs) : IOutreachService
 {
     public async ValueTask<Done> RecordWalkAsync(WalkPiece request, CallContext context = default)
     {
@@ -50,10 +50,35 @@ internal sealed class OutreachService(Walking walking) : IOutreachService
         return new Done();
     }
 
-    public async ValueTask<Done> CountingAsync(CountingSave request, CallContext context = default)
+    public ValueTask<Done> CountingAsync(CountingSave request, CallContext context = default) => ValueTask.FromResult(new Done());
+
+    public async ValueTask<Done> RecordConversationAsync(Conversation request, CallContext context = default)
     {
-        Guid user = CallerId(context) ?? throw new RpcException(new Status(StatusCode.Unauthenticated, "Sign in first."));
-        await walking.CountingAsync(user, request, context.CancellationToken);
+        await conversations.RecordAsync(CallingInstall.Of(context), CallerId(context), request, context.CancellationToken);
+        return new Done();
+    }
+
+    public async ValueTask<Done> ForgetConversationAsync(MarkRef request, CallContext context = default)
+    {
+        await conversations.ForgetAsync(CallingInstall.Of(context), CallerId(context), request, context.CancellationToken);
+        return new Done();
+    }
+
+    public async ValueTask<Done> MarkPrayerPointAsync(PrayerPointMark request, CallContext context = default)
+    {
+        await conversations.MarkOwnAsync(CallingInstall.Of(context), CallerId(context), request, context.CancellationToken);
+        return new Done();
+    }
+
+    public async ValueTask<Done> LogOutreachAsync(LoggedOutreach request, CallContext context = default)
+    {
+        await logs.RecordAsync(CallingInstall.Of(context), CallerId(context), request, context.CancellationToken);
+        return new Done();
+    }
+
+    public async ValueTask<Done> ForgetLogAsync(MarkRef request, CallContext context = default)
+    {
+        await logs.ForgetAsync(CallingInstall.Of(context), CallerId(context), request, context.CancellationToken);
         return new Done();
     }
 

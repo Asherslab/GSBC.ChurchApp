@@ -42,6 +42,7 @@ public static class OutreachMapsApiExtensions
         services.AddScoped<PlaceIndex>();
         services.AddScoped<AddressIndex>();
         services.AddScoped<IAddressSearch>(provider => provider.GetRequiredService<AddressIndex>());
+        services.AddScoped<IRegionSquares, RegionSquares>();
         services.AddScoped<RegionEstimates>();
         services.AddScoped<OverviewMap>();
         services.AddSingleton<AreaBuildRunner>();

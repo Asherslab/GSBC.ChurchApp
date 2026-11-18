@@ -25,6 +25,7 @@ public enum CoverageSource
     Casual = 0,
     DayRoute = 1,
     Area = 2,
+    OldRecords = 3,
 }
 
 public enum DoorOutcomeKind
@@ -130,13 +131,13 @@ public sealed class OutreachSettings
     [ProtoMember(13)] public double ShortOf { get; set; }
     [ProtoMember(14)] public double LongOf { get; set; }
     [ProtoMember(17)] public int NoJunkMailKeptDays { get; set; }
-    [ProtoMember(18)] public int FollowUpsKeptDays { get; set; }
     [ProtoMember(19)] public double FastestKmh { get; set; }
     [ProtoMember(20)] public int LongestWalkKm { get; set; }
     [ProtoMember(21)] public bool DoorknockInPairs { get; set; }
     [ProtoMember(22)] public List<string> MinistryIds { get; set; } = [];
     [ProtoMember(23)] public DateTime ChangedAt { get; set; }
     [ProtoMember(24)] public int MaxApproachMetres { get; set; }
+    [ProtoMember(25)] public int PrayerListMonths { get; set; }
 }
 
 [ProtoContract]
@@ -164,7 +165,6 @@ public sealed class Campaign
     [ProtoMember(5)] public string EndsOn { get; set; } = "";
     [ProtoMember(6)] public List<GeoPoint> Area { get; set; } = [];
     [ProtoMember(7)] public List<string> Regions { get; set; } = [];
-    [ProtoMember(8)] public bool Leaderboard { get; set; }
     [ProtoMember(9)] public bool General { get; set; }
     [ProtoMember(10)] public CampaignStage Stage { get; set; }
     [ProtoMember(11)] public string StageSetOn { get; set; } = "";
@@ -248,6 +248,11 @@ public sealed class WalkPiece
     [ProtoMember(14)] public int Conversations { get; set; }
     [ProtoMember(15)] public bool Ended { get; set; }
     [ProtoMember(16)] public bool WithPartner { get; set; }
+    [ProtoMember(17)] public bool? Letterboxing { get; set; }
+    [ProtoMember(18)] public int Tracts { get; set; }
+    [ProtoMember(19)] public string Region { get; set; } = "";
+    [ProtoMember(20)] public bool Freeform { get; set; }
+    [ProtoMember(21)] public int Driven { get; set; }
 }
 
 [ProtoContract]
@@ -505,6 +510,8 @@ public sealed class FollowUp
     [ProtoMember(7)] public DateTime At { get; set; }
     [ProtoMember(8)] public DateTime? DoneAt { get; set; }
     [ProtoMember(9)] public string WalkedBy { get; set; } = "";
+    [ProtoMember(10)] public List<WhatHappened> Happened { get; set; } = [];
+    [ProtoMember(11)] public bool AtADoor { get; set; }
 }
 
 [ProtoContract]
@@ -601,6 +608,7 @@ public sealed class TotalsRow
     [ProtoMember(6)] public int Doors { get; set; }
     [ProtoMember(7)] public int Conversations { get; set; }
     [ProtoMember(8)] public int Walkers { get; set; }
+    [ProtoMember(9)] public int Tracts { get; set; }
 }
 
 [ProtoContract]
@@ -611,6 +619,8 @@ public sealed class WalkerTotal
     [ProtoMember(3)] public int Metres { get; set; }
     [ProtoMember(4)] public int Letterboxes { get; set; }
     [ProtoMember(5)] public int Doors { get; set; }
+    [ProtoMember(6)] public int Tracts { get; set; }
+    [ProtoMember(7)] public int Conversations { get; set; }
 }
 
 [ProtoContract]
@@ -619,14 +629,7 @@ public sealed class Totals
     [ProtoMember(1)] public List<TotalsRow> Rows { get; set; } = [];
     [ProtoMember(2)] public List<WalkerTotal> Walkers { get; set; } = [];
     [ProtoMember(3, IsRequired = true)] public WalkerTotal Anonymous { get; set; } = new();
-}
-
-[ProtoContract]
-public sealed class Leaderboard
-{
-    [ProtoMember(1)] public string Campaign { get; set; } = "";
-    [ProtoMember(2)] public List<WalkerTotal> Walkers { get; set; } = [];
-    [ProtoMember(3, IsRequired = true)] public WalkerTotal Everyone { get; set; } = new();
+    [ProtoMember(4)] public int OldRecordLetterboxes { get; set; }
 }
 
 [ProtoContract]
@@ -643,12 +646,9 @@ public sealed class YourWalk
     [ProtoMember(9)] public List<string> Campaigns { get; set; } = [];
     [ProtoMember(10)] public WalkMode Mode { get; set; }
     [ProtoMember(11)] public bool Counted { get; set; }
-}
-
-[ProtoContract]
-public sealed class YourCounting
-{
-    [ProtoMember(1)] public bool ByName { get; set; }
+    [ProtoMember(12)] public int Tracts { get; set; }
+    [ProtoMember(13)] public bool Freeform { get; set; }
+    [ProtoMember(14)] public int Driven { get; set; }
 }
 
 [ProtoContract]
@@ -690,6 +690,8 @@ public sealed class OutreachDesk
     [ProtoMember(7)] public int OpenFollowUps { get; set; }
     [ProtoMember(8)] public int NewReports { get; set; }
     [ProtoMember(9)] public List<DayFacts> DayFacts { get; set; } = [];
+    [ProtoMember(10)] public List<Goal> Goals { get; set; } = [];
+    [ProtoMember(11)] public List<Boundary> Boundaries { get; set; } = [];
 }
 
 [ProtoContract]

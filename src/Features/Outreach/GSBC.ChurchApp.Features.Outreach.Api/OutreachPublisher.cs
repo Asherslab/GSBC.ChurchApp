@@ -17,11 +17,7 @@ internal sealed class OutreachPublisher(OutreachDbContext db, OutreachMinistries
     public void Campaign(CampaignRecord campaign, DateTime now) =>
         db.FeedChanges.Add(Row(OutreachFeeds.Campaigns, campaign.Id.ToString(), now, OutreachViews.Campaign(campaign)));
 
-    public void CampaignGone(Guid campaign, DateTime now)
-    {
-        db.FeedChanges.Add(Gone(OutreachFeeds.Campaigns, campaign.ToString(), now));
-        db.FeedChanges.Add(Gone(OutreachFeeds.Leaderboards, campaign.ToString(), now));
-    }
+    public void CampaignGone(Guid campaign, DateTime now) => db.FeedChanges.Add(Gone(OutreachFeeds.Campaigns, campaign.ToString(), now));
 
     public async Task StreetsAsync(Guid campaign, IEnumerable<string> streets, OutreachSettings settings, DateTime now, CancellationToken cancellationToken)
     {
@@ -124,59 +120,64 @@ internal sealed class OutreachPublisher(OutreachDbContext db, OutreachMinistries
 
     public void AddressGone(Guid address, DateTime now) => db.FeedChanges.Add(Gone(OutreachFeeds.Exclusions, AddressId(address), now));
 
-    public void Leaderboard(Leaderboard board, DateTime now) => db.FeedChanges.Add(Row(OutreachFeeds.Leaderboards, board.Campaign, now, board));
-
-    public void LeaderboardGone(Guid campaign, DateTime now) => db.FeedChanges.Add(Gone(OutreachFeeds.Leaderboards, campaign.ToString(), now));
-
     public void Walk(WalkRecord walk, bool counted, DateTime now)
     {
-        if (walk.UserId is not { } owner)
-            return;
-        FeedChangeRecord row = Row(OutreachFeeds.Mine, $"walk/{walk.Id}", now, OutreachViews.Yours(walk, counted));
-        row.ScopeId = owner.ToString();
-        row.SortKey = walk.StartedAt.ToString("O");
-        db.FeedChanges.Add(row);
+        if (walk.UserId is { } owner)
+            Yours(owner, $"walk/{walk.Id}", walk.StartedAt, OutreachViews.Yours(walk, counted), now);
     }
 
-    public void WalkGone(Guid walk, Guid owner, DateTime now) =>
-        db.FeedChanges.Add(new FeedChangeRecord
-            { Feed = OutreachFeeds.Mine, RecordId = $"walk/{walk}", ScopeId = owner.ToString(), Version = now.Ticks, Deleted = true });
+    public void WalkGone(Guid walk, Guid owner, DateTime now) => db.FeedChanges.Add(YoursGone(owner, $"walk/{walk}", now));
 
-    public void Counting(Guid owner, bool byName, DateTime now)
+    public void Conversation(ConversationRecord conversation, DateTime now)
     {
-        FeedChangeRecord row = Row(OutreachFeeds.Mine, CountingId(owner), now, new YourCounting { ByName = byName });
-        row.ScopeId = owner.ToString();
-        db.FeedChanges.Add(row);
+        if (conversation.UserId is { } owner)
+            Yours(owner, ConversationId(conversation.Id), conversation.At, OutreachViews.Yours(conversation), now);
     }
 
-    public void CountingGone(Guid owner, DateTime now) =>
-        db.FeedChanges.Add(new FeedChangeRecord { Feed = OutreachFeeds.Mine, RecordId = CountingId(owner), ScopeId = owner.ToString(), Version = now.Ticks, Deleted = true });
+    public void ConversationGone(Guid conversation, Guid? owner, DateTime now)
+    {
+        if (owner is { } user)
+            db.FeedChanges.Add(YoursGone(user, ConversationId(conversation), now));
+    }
 
-    public async Task FollowUpAsync(FollowUpRecord followUp, DateTime now, CancellationToken cancellationToken)
+    public void Log(LogRecord log, DateTime now)
+    {
+        if (log.UserId is { } owner)
+            Yours(owner, LogId(log.Id), log.At, OutreachViews.Log(log), now);
+    }
+
+    public void LogGone(Guid log, Guid? owner, DateTime now)
+    {
+        if (owner is { } user)
+            db.FeedChanges.Add(YoursGone(user, LogId(log), now));
+    }
+
+    public async Task PrayerAsync(ConversationRecord conversation, PrayerPoint? point, DateTime now, CancellationToken cancellationToken)
     {
         foreach (string? scope in await ministries.ScopesAsync(cancellationToken))
         {
-            string id = $"{scope ?? "church"}/{followUp.Id}";
-            if (followUp.DoneAt is not null)
+            string id = PrayerId(scope, conversation.Id);
+            if (point is null)
             {
-                db.FeedChanges.Add(new FeedChangeRecord { Feed = OutreachFeeds.FollowUps, RecordId = id, ScopeId = scope, Version = now.Ticks, Deleted = true });
+                db.FeedChanges.Add(new FeedChangeRecord { Feed = OutreachFeeds.Prayer, RecordId = id, ScopeId = scope, Version = now.Ticks, Deleted = true });
                 continue;
             }
-            FeedChangeRecord row = Row(OutreachFeeds.FollowUps, id, now, OutreachViews.FollowUp(followUp, ""));
+            FeedChangeRecord row = Row(OutreachFeeds.Prayer, id, now, point);
             row.ScopeId = scope;
-            row.SortKey = followUp.At.ToString("O");
+            row.SortKey = conversation.At.ToString("O");
             db.FeedChanges.Add(row);
         }
-        await DeskAsync("follow-up", followUp.Id, now, cancellationToken);
     }
 
-    public async Task FollowUpGoneAsync(Guid followUp, DateTime now, CancellationToken cancellationToken)
-    {
-        foreach (string? scope in await ministries.ScopesAsync(cancellationToken))
-            db.FeedChanges.Add(new FeedChangeRecord
-                { Feed = OutreachFeeds.FollowUps, RecordId = $"{scope ?? "church"}/{followUp}", ScopeId = scope, Version = now.Ticks, Deleted = true });
-        await DeskAsync("follow-up", followUp, now, cancellationToken);
-    }
+    public static Guid? PrayerConversation(string recordId) =>
+        recordId.LastIndexOf('/') is var slash and >= 0 && Guid.TryParse(recordId[(slash + 1)..], out Guid id) ? id : null;
+
+    public void Goal(GoalRecord goal, DateTime now) => db.FeedChanges.Add(Row(OutreachFeeds.Goals, goal.Id.ToString(), now, OutreachViews.Goal(goal)));
+
+    public void GoalGone(Guid goal, DateTime now) => db.FeedChanges.Add(Gone(OutreachFeeds.Goals, goal.ToString(), now));
+
+    public void Retire(FeedChangeRecord live, DateTime now) =>
+        db.FeedChanges.Add(new FeedChangeRecord { Feed = live.Feed, RecordId = live.RecordId, ScopeId = live.ScopeId, Version = now.Ticks, Deleted = true });
 
     public async Task DeskAsync(string kind, Guid id, DateTime now, CancellationToken cancellationToken)
     {
@@ -192,7 +193,24 @@ internal sealed class OutreachPublisher(OutreachDbContext db, OutreachMinistries
 
     private static string AddressId(Guid address) => $"address/{address}";
 
-    private static string CountingId(Guid owner) => $"counting/{owner}";
+    public const string CountingPrefix = "counting/";
+
+    private static string ConversationId(Guid conversation) => $"conversation/{conversation}";
+
+    private static string LogId(Guid log) => $"log/{log}";
+
+    private static string PrayerId(string? scope, Guid conversation) => $"{scope ?? "church"}/{conversation}";
+
+    private void Yours<T>(Guid owner, string id, DateTime sortedBy, T payload, DateTime now)
+    {
+        FeedChangeRecord row = Row(OutreachFeeds.Mine, id, now, payload);
+        row.ScopeId = owner.ToString();
+        row.SortKey = sortedBy.ToString("O");
+        db.FeedChanges.Add(row);
+    }
+
+    private static FeedChangeRecord YoursGone(Guid owner, string id, DateTime now) =>
+        new() { Feed = OutreachFeeds.Mine, RecordId = id, ScopeId = owner.ToString(), Version = now.Ticks, Deleted = true };
 
     private static FeedChangeRecord Row<T>(string feed, string id, DateTime now, T payload) =>
         new() { Feed = feed, RecordId = id, Version = now.Ticks, Payload = OutreachPayloads.Encode(payload) };
