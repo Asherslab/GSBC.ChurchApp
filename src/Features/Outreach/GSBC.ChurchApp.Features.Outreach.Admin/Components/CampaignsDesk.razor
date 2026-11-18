@@ -1,3 +1,5 @@
+@using GSBC.ChurchApp.Features.Outreach.Admin.Map
+@using GSBC.ChurchApp.Platform.Icons
 @inject OutreachDeskClient Outreach
 @inject UnsavedChanges Unsaved
 @inject IAccess Access
@@ -248,6 +250,20 @@
                                Hint="@(finished ? null : WrapUpHint())" />
                     <TextField Label="Bundles made" Type="number" Unit="bundles" Min="0" @bind-Value="_form.BundlesMade" Disabled="readOnly" Problem="@_form.BundlesMadeProblem"
                                Hint="@BundlesMadeHint(desk, editing)" />
+                </div>
+                <div class="field campaign-record__area">
+                    <span class="field__label">Where it's for</span>
+                    <span class="field__hint">@CampaignFacts.AreaSentence(editing)</span>
+                    @if (IsNew)
+                    {
+                        <span class="field__hint">Add the campaign first, then draw its area on the map.</span>
+                    }
+                    else if (!readOnly)
+                    {
+                        <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.DrawArea" Href="@OutreachMapJobs.CampaignAreaHref(editing.Id)">
+                            @(editing.Area.Count >= 3 ? "Change its area on the map" : "Draw its area on the map")
+                        </Button>
+                    }
                 </div>
             }
             @if (!readOnly)

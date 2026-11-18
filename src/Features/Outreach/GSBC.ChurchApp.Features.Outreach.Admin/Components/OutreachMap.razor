@@ -74,6 +74,10 @@
                 {
                     <SavedAreasJob />
                     <PlanJob />
+                    @if (Campaign is { Length: > 0 } campaign)
+                    {
+                        <CampaignAreaJob CampaignId="@campaign" />
+                    }
                 }
                 @if (CanReview)
                 {
@@ -101,6 +105,7 @@
     [Parameter] public string? Day { get; set; }
     [Parameter] public string? Report { get; set; }
     [Parameter] public string? Area { get; set; }
+    [Parameter] public string? Campaign { get; set; }
 
     private OutreachMapContext? _context;
     private OutreachDesk? _desk;
@@ -207,7 +212,8 @@
     private bool Allowed(OutreachMapJob job) => job switch
     {
         OutreachMapJob.Places => CanSeePlaces,
-        OutreachMapJob.SavedAreas or OutreachMapJob.Plan => CanPlan,
+        OutreachMapJob.SavedAreas or OutreachMapJob.Plan or OutreachMapJob.Goals => CanPlan,
+        OutreachMapJob.CampaignArea => CanPlan && Campaign is { Length: > 0 },
         OutreachMapJob.Reports => CanReview,
         OutreachMapJob.MapAreas => CanManageMaps,
         _ => true,
@@ -284,6 +290,8 @@
         OutreachMapJob.Reports => "Walkers' reports",
         OutreachMapJob.MapAreas => "Map areas",
         OutreachMapJob.Plan => "Plan an outreach day",
+        OutreachMapJob.Goals => "Goals",
+        OutreachMapJob.CampaignArea => "A campaign's area",
         _ => "Coverage",
     };
 

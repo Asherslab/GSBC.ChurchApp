@@ -102,6 +102,11 @@ public static class CampaignFacts
         : campaign.Area.Count > 0 ? "Area drawn"
         : "No area yet";
 
+    public static string AreaSentence(Campaign campaign) =>
+        campaign.Area.Count < 3 ? "Anywhere: no area is drawn, so walkers carry it wherever they choose."
+        : campaign.Regions.Count > 0 ? $"Its own area, over {OutreachWords.Plural(campaign.Regions.Count, "map region", "map regions")}. Walkers inside it are offered it."
+        : "Its own area. Walkers inside it are offered it.";
+
     public static string Told(Campaign campaign) =>
         OutreachRules.DateOf(campaign.ToldEndingOn) is { } told ? $"Told the church it ends soon, {Short(told)}" : "";
 

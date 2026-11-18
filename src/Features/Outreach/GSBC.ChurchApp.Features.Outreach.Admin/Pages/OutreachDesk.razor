@@ -20,7 +20,7 @@
                 <DaysDesk Scope="@scope" Open="@Day" />
                 break;
             case OutreachTab.Map:
-                <OutreachMap Scope="@scope" Job="@(OutreachMapJobs.Of(Job) ?? OutreachMapJobs.Of(Slug))" Day="@Day" Report="@Report" Area="@Area" />
+                <OutreachMap Scope="@scope" Job="@(OutreachMapJobs.Of(Job) ?? OutreachMapJobs.Of(Slug))" Day="@Day" Report="@Report" Area="@Area" Campaign="@Campaign" />
                 break;
             case OutreachTab.Numbers:
                 <NumbersDesk Scope="@scope" />
@@ -50,6 +50,8 @@
     [SupplyParameterFromQuery(Name = "report")] public string? Report { get; set; }
 
     [SupplyParameterFromQuery(Name = "area")] public string? Area { get; set; }
+
+    [SupplyParameterFromQuery(Name = "campaign")] public string? Campaign { get; set; }
 
     private OutreachTab Tab => OutreachTabs.Of(Slug);
 

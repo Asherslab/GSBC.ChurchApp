@@ -8,6 +8,8 @@ public enum OutreachMapJob
     Reports,
     MapAreas,
     Plan,
+    Goals,
+    CampaignArea,
 }
 
 public enum OutreachLayer
@@ -29,6 +31,8 @@ public static class OutreachMapJobs
         "reports" => OutreachMapJob.Reports,
         "map-areas" => OutreachMapJob.MapAreas,
         "plan" => OutreachMapJob.Plan,
+        "goals" => OutreachMapJob.Goals,
+        "campaign-area" => OutreachMapJob.CampaignArea,
         _ => null,
     };
 
@@ -39,10 +43,14 @@ public static class OutreachMapJobs
         OutreachMapJob.Reports => "reports",
         OutreachMapJob.MapAreas => "map-areas",
         OutreachMapJob.Plan => "plan",
+        OutreachMapJob.Goals => "goals",
+        OutreachMapJob.CampaignArea => "campaign-area",
         _ => "coverage",
     };
 
     public static string Href(OutreachMapJob job) => $"outreach/map?job={Slug(job)}";
+
+    public static string CampaignAreaHref(string campaignId) => $"outreach/map?job=campaign-area&campaign={Uri.EscapeDataString(campaignId)}";
 
     public static string PlanHref(string dayId) => $"outreach/map?day={Uri.EscapeDataString(dayId)}";
 

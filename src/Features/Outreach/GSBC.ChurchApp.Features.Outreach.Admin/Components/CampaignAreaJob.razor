@@ -1,0 +1,194 @@
+@using GSBC.ChurchApp.Features.Outreach.Admin.Map
+@using GSBC.ChurchApp.Platform.Icons
+@using GSBC.ChurchApp.Platform.Ui.Maps
+@using MapAreaShape = GSBC.ChurchApp.Platform.Ui.Maps.MapArea
+@inherits OutreachMapLayer
+@inject OutreachDeskClient Outreach
+@inject NavigationManager Navigation
+
+<UnsavedGuard Changed="() => Changed" What="the campaign's area" Save="SaveBeforeLeavingAsync" />
+
+<LiveData @ref="_live" TValue="OutreachDesk" Feeds="Feeds" Load="LoadAsync" Remember="@($"outreach.map.campaign-area.{Map.Scope}")" FailedTitle="Can't load the campaign right now">
+    <ChildContent>
+        @if (IsOpen)
+        {
+            <StableSection SectionName="@OutreachMap.DrawerSection">
+                @if (_campaign is not { } campaign)
+                {
+                    <PaneHead Title="A campaign's area" />
+                    <EmptyState Icon="@AppIcons.DrawArea" Title="That campaign isn't here any more" Body="It may have been deleted. Open a campaign from the Campaigns tab to draw its area." />
+                }
+                else
+                {
+                    <PaneHead Title="@($"Where {campaign.Name} is for")"
+                              Lead="Inside its area, walkers are offered it, Walk now prefers its open streets, and its coverage and goals are counted over it. Outside, it can still be carried." />
+                    <div class="outreach-map__stack">
+                        <p class="outreach-campaign-area__now">@Now()</p>
+                        <div class="outreach-map__foot-actions">
+                            <Button Variant="ButtonVariant.Quiet" Icon="@AppIcons.DrawArea" OnClick="Draw">@(_points.Count >= 3 ? "Draw it again" : "Draw its area")</Button>
+                            @if (_points.Count >= 3)
+                            {
+                                <Button Variant="ButtonVariant.Quiet" Icon="@AppIcons.CutAlongALine" OnClick="Cut">Cut along a line</Button>
+                            }
+                        </div>
+                        <SavedLineOffer />
+                        @if (Shapes(context.Value) is { Count: > 0 } shapes)
+                        {
+                            <SelectField Label="Or use an area already drawn" Options="shapes" Value="" ValueChanged="Use" />
+                        }
+                        @if (_points.Count >= 3)
+                        {
+                            <Button Variant="ButtonVariant.Link" OnClick="ClearArea">Take the area away, so it's for anywhere</Button>
+                        }
+                    </div>
+                }
+            </StableSection>
+            <StableSection SectionName="@OutreachMap.FootSection">
+                @if (_campaign is not null)
+                {
+                    <Notice Tone="NoticeTone.Warning" Text="@_problem" />
+                    <SaveBar Label="Save the area" Busy="_busy" OnSave="SaveAsync" OnCancel="BackAsync" CancelLabel="Back to the campaign" State="SaveBar.For(Changed, _saved)" />
+                }
+            </StableSection>
+        }
+    </ChildContent>
+    <Loading>
+        @if (IsOpen)
+        {
+            <StableSection SectionName="@OutreachMap.DrawerSection">
+                <PaneHead Title="A campaign's area" />
+                <Skeleton />
+            </StableSection>
+        }
+    </Loading>
+</LiveData>
+
+@code {
+    private static readonly IReadOnlyList<string> Feeds = [OutreachFeeds.Desk];
+    private const string GoalPrefix = "goal:";
+
+    private LiveData<OutreachDesk>? _live;
+    private Campaign? _campaign;
+    private OutreachDesk? _desk;
+    private IReadOnlyList<GeoPoint> _points = [];
+    private bool _busy, _saved, _framed;
+    private string? _problem;
+
+    [Parameter, EditorRequired] public required string CampaignId { get; set; }
+
+    public override OutreachMapJob Job => OutreachMapJob.CampaignArea;
+
+    public override IReadOnlyList<MapAreaShape> Areas => IsOpen && _points.Count >= 3 ? [new MapAreaShape(Points(_points), "--accent", "campaign-area")] : [];
+
+    private bool Changed => _campaign is { } campaign && !SameShape(_points, campaign.Area);
+
+    private async Task<OutreachDesk> LoadAsync()
+    {
+        OutreachDesk desk = _desk = await Outreach.DeskAsync(Map.Scope);
+        Campaign? found = desk.Campaigns.FirstOrDefault(campaign => campaign.Id == CampaignId && !campaign.General);
+        if (found?.Id != _campaign?.Id || (found is not null && !Changed))
+            (_campaign, _points) = (found, found?.Area ?? []);
+        else
+            _campaign = found;
+        if (!_framed && _points.Count >= 3)
+        {
+            _framed = true;
+            Map.FlyBesideCard(Points(_points));
+        }
+        Map.Redraw();
+        return desk;
+    }
+
+    private string Now() => _points.Count >= 3
+        ? _campaign!.Regions.Count > 0 ? $"An area is drawn, over {OutreachWords.Plural(_campaign.Regions.Count, "map region", "map regions")}." : "An area is drawn."
+        : "No area: it's for anywhere.";
+
+    private void Draw() =>
+        Map.Draw(new OutreachMapDrawing(MapSketchTool.Polygon, "The campaign's area: click each corner", points =>
+        {
+            if (points.Count >= 3)
+                Take(points);
+            return Task.CompletedTask;
+        }));
+
+    private void Cut() => Map.Cut(Points(_points), kept =>
+    {
+        Take(kept);
+        return Task.CompletedTask;
+    });
+
+    private void Take(IReadOnlyList<MapPoint> points)
+    {
+        (_points, _saved) = ([.. points.Select(point => new GeoPoint { Lat = point.Lat, Lng = point.Lon })], false);
+        Map.Redraw();
+    }
+
+    private static IReadOnlyList<FieldOption> Shapes(OutreachDesk desk) =>
+        desk.Areas.Any(area => area.Area.Count >= 3) || desk.Goals.Any(goal => goal.Area.Count >= 3) ? [new FieldOption("", "Choose one…"), .. ShapeChoices(desk)] : [];
+
+    private static IEnumerable<FieldOption> ShapeChoices(OutreachDesk desk) =>
+    [
+        .. desk.Areas.Where(area => area.Area.Count >= 3).Select(area => new FieldOption(area.Id, area.Name)),
+        .. desk.Goals.Where(goal => goal.Area.Count >= 3).Select(goal => new FieldOption(GoalPrefix + goal.Id, $"{goal.Name} (a goal)")),
+    ];
+
+    private void Use(string id)
+    {
+        OutreachDesk? desk = _desk;
+        IReadOnlyList<GeoPoint>? shape = id.StartsWith(GoalPrefix, StringComparison.Ordinal)
+            ? desk?.Goals.FirstOrDefault(goal => goal.Id == id[GoalPrefix.Length..])?.Area
+            : desk?.Areas.FirstOrDefault(area => area.Id == id)?.Area;
+        if (shape is not { Count: >= 3 })
+            return;
+        (_points, _saved) = (shape, false);
+        Map.FlyBesideCard(Points(_points));
+        Map.Redraw();
+    }
+
+    private void ClearArea()
+    {
+        (_points, _saved) = ([], false);
+        Map.Redraw();
+    }
+
+    private async Task BackAsync()
+    {
+        Map.StopDrawing();
+        Map.StopCutting();
+        Navigation.NavigateTo($"outreach?campaign={Uri.EscapeDataString(CampaignId)}");
+        await Task.CompletedTask;
+    }
+
+    private async Task<bool> SaveBeforeLeavingAsync()
+    {
+        await SaveAsync();
+        return _problem is null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_campaign is not { } campaign)
+            return;
+        (_busy, _problem) = (true, null);
+        try
+        {
+            await Outreach.SaveCampaignAsync(Map.Scope, CampaignForm.WithArea(campaign, _points));
+            _saved = true;
+            if (_live is not null)
+                await _live.ReloadAsync();
+        }
+        catch (RpcException exception)
+        {
+            _problem = exception.Status.Detail;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static IReadOnlyList<MapPoint> Points(IEnumerable<GeoPoint> points) => [.. points.Select(point => new MapPoint(point.Lat, point.Lng))];
+
+    private static bool SameShape(IReadOnlyList<GeoPoint> a, IReadOnlyList<GeoPoint> b) =>
+        a.Select(point => (point.Lat, point.Lng)).SequenceEqual(b.Select(point => (point.Lat, point.Lng)));
+}

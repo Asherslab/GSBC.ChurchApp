@@ -54,6 +54,13 @@ public sealed class CampaignForm
         BundleSize = Int(BundleSize) ?? 0, WrapUpDays = Int(WrapUpDays) ?? CampaignStages.DefaultWrapUpDays, BundlesMade = Int(BundlesMade) ?? 0,
     };
 
+    public static Campaign WithArea(Campaign from, IEnumerable<GeoPoint> area) => new()
+    {
+        Id = from.Id, Name = from.Name, HandedOut = from.HandedOut, StartsOn = from.StartsOn, EndsOn = from.EndsOn, General = from.General,
+        Area = [.. area], Regions = from.Regions, Stage = from.Stage, StageSetOn = from.StageSetOn, ToldEndingOn = from.ToldEndingOn,
+        BundleSize = from.BundleSize, WrapUpDays = from.WrapUpDays, BundlesMade = from.BundlesMade,
+    };
+
     private static string Whole(int value) => value.ToString(Invariant);
 
     private static int? Int(string text) => int.TryParse(text.Trim(), NumberStyles.Integer, Invariant, out int value) ? value : null;

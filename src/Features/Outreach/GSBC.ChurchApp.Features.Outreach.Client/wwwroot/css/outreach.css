@@ -302,3 +302,5 @@
 .outreach-line-offer { display: grid; gap: var(--space-xs); margin-top: var(--space-md); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-field); background: var(--fill-on-surface); }
 .outreach-line-offer__lead { margin: 0; color: var(--ink-2); font-size: var(--text-caption); text-wrap: pretty; }
 .outreach-line-offer__actions { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); }
+.campaign-record__area .btn { justify-self: start; margin-top: var(--space-2xs); }
+.outreach-campaign-area__now { margin: 0; font-weight: 600; }
