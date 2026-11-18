@@ -21,7 +21,6 @@ public sealed class CampaignRecord
     public List<double> AreaLats { get; set; } = [];
     public List<double> AreaLngs { get; set; } = [];
     public List<string> Regions { get; set; } = [];
-    public bool Leaderboard { get; set; }
     public bool General { get; set; }
     public CampaignStage Stage { get; set; }
     public DateOnly StageSetOn { get; set; }
@@ -31,6 +30,7 @@ public sealed class CampaignRecord
     public DateTime? ToldEndingAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime ChangedAt { get; set; }
+    public DateTime? DeletedAt { get; set; }
 }
 
 public sealed class CoverageRecord
@@ -52,6 +52,7 @@ public sealed class CoverageRecord
     public Guid? WalkId { get; set; }
     public Guid? DayId { get; set; }
     public DateTime? ExpiredAt { get; set; }
+    public Guid? BatchId { get; set; }
 }
 
 public sealed class WalkRecord
@@ -72,6 +73,10 @@ public sealed class WalkRecord
     public int Conversations { get; set; }
     public bool WithPartner { get; set; }
     public string Doubtful { get; set; } = "";
+    public int Tracts { get; set; }
+    public bool Freeform { get; set; }
+    public int DrivenMetres { get; set; }
+    public int LetterboxingMetres { get; set; }
 }
 
 public sealed class WalkPieceRecord
@@ -81,6 +86,9 @@ public sealed class WalkPieceRecord
     public DateTime At { get; set; }
     public int Metres { get; set; }
     public bool Counted { get; set; }
+    public string Region { get; set; } = "";
+    public bool Letterboxing { get; set; } = true;
+    public int DrivenMetres { get; set; }
 }
 
 public enum SkipKind
@@ -105,6 +113,7 @@ public sealed class SkipRecord
     public Guid? UserId { get; set; }
     public DateTime At { get; set; }
     public DateTime? Until { get; set; }
+    public DateTime? LapsedAt { get; set; }
 }
 
 public sealed class DoorRecord
@@ -118,27 +127,6 @@ public sealed class DoorRecord
     public StreetSide Side { get; set; }
     public int Along { get; set; }
     public DateTime At { get; set; }
-}
-
-public sealed class FollowUpRecord
-{
-    public Guid Id { get; set; }
-    public Guid CampaignId { get; set; }
-    public uint AddressKey { get; set; }
-    public string Region { get; set; } = "";
-    public string Street { get; set; } = "";
-    public StreetSide Side { get; set; }
-    public int Along { get; set; }
-    public double Lat { get; set; }
-    public double Lng { get; set; }
-    public string Label { get; set; } = "";
-    public string FirstName { get; set; } = "";
-    public string Contact { get; set; } = "";
-    public string Note { get; set; } = "";
-    public DateTime At { get; set; }
-    public DateTime? DoneAt { get; set; }
-    public Guid? InstallId { get; set; }
-    public Guid? UserId { get; set; }
 }
 
 public sealed class ReportRecord
@@ -232,6 +220,7 @@ public sealed class ClaimRecord
     public Guid? UserId { get; set; }
     public string FirstName { get; set; } = "";
     public DateTime At { get; set; }
+    public bool Ended { get; set; }
 }
 
 public sealed class AreaRecord
@@ -244,9 +233,98 @@ public sealed class AreaRecord
     public DateTime ChangedAt { get; set; }
 }
 
-public sealed class WalkerRecord
+public sealed class ConversationRecord
+{
+    public Guid Id { get; set; }
+    public Guid CampaignId { get; set; }
+    public Guid? WalkId { get; set; }
+    public Guid? LogId { get; set; }
+    public DateTime At { get; set; }
+    public List<WhatHappened> Happened { get; set; } = [];
+    public bool AtADoor { get; set; }
+    public uint AddressKey { get; set; }
+    public string Region { get; set; } = "";
+    public string Street { get; set; } = "";
+    public StreetSide Side { get; set; }
+    public int Along { get; set; }
+    public double Lat { get; set; }
+    public double Lng { get; set; }
+    public string Label { get; set; } = "";
+    public string FirstName { get; set; } = "";
+    public string PrayerPoint { get; set; } = "";
+    public bool FollowUpWanted { get; set; }
+    public string Contact { get; set; } = "";
+    public DateTime? FollowedUpAt { get; set; }
+    public DateTime? RetiredAt { get; set; }
+    public Guid? RetiredBy { get; set; }
+    public DateTime? AnsweredAt { get; set; }
+    public string Answer { get; set; } = "";
+    public Guid? InstallId { get; set; }
+    public Guid? UserId { get; set; }
+    public DateTime ChangedAt { get; set; }
+}
+
+public sealed class LogRecord
+{
+    public Guid Id { get; set; }
+    public Guid CampaignId { get; set; }
+    public DateOnly On { get; set; }
+    public int Tracts { get; set; }
+    public DateTime At { get; set; }
+    public Guid? InstallId { get; set; }
+    public Guid? UserId { get; set; }
+    public DateTime ChangedAt { get; set; }
+}
+
+public sealed class GoalRecord
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = "";
+    public Guid? CampaignId { get; set; }
+    public List<double> AreaLats { get; set; } = [];
+    public List<double> AreaLngs { get; set; } = [];
+    public List<string> Regions { get; set; } = [];
+    public GoalCounts Counts { get; set; }
+    public int Target { get; set; }
+    public DateOnly StartsOn { get; set; }
+    public DateOnly? TargetOn { get; set; }
+    public int AreaLetterboxes { get; set; }
+    public int AreaLetterboxesDone { get; set; }
+    public int Counted { get; set; }
+    public double Share { get; set; }
+    public DateOnly? ReachedOn { get; set; }
+    public DateOnly? OnPaceFor { get; set; }
+    public DateTime? WorkedOutAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime ChangedAt { get; set; }
+}
+
+public sealed class BoundaryRecord
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = "";
+    public List<double> Lats { get; set; } = [];
+    public List<double> Lngs { get; set; } = [];
+    public DateTime ChangedAt { get; set; }
+}
+
+public sealed class BatchRecord
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = "";
+    public Guid CampaignId { get; set; }
+    public DateOnly On { get; set; }
+    public List<double> AreaLats { get; set; } = [];
+    public List<double> AreaLngs { get; set; } = [];
+    public int Stretches { get; set; }
+    public int Letterboxes { get; set; }
+    public Guid? EnteredBy { get; set; }
+    public DateTime EnteredAt { get; set; }
+}
+
+public sealed class PersonNameRecord
 {
     public Guid UserId { get; set; }
-    public bool ByName { get; set; } = true;
+    public string Name { get; set; } = "";
     public DateTime ChangedAt { get; set; }
 }

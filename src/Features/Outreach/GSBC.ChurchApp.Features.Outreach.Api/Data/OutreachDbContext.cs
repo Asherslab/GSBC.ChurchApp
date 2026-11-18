@@ -14,7 +14,12 @@ public sealed class OutreachDbContext(DbContextOptions<OutreachDbContext> option
     public DbSet<WalkPieceRecord> WalkPieces => Set<WalkPieceRecord>();
     public DbSet<SkipRecord> Skips => Set<SkipRecord>();
     public DbSet<DoorRecord> Doors => Set<DoorRecord>();
-    public DbSet<FollowUpRecord> FollowUps => Set<FollowUpRecord>();
+    public DbSet<ConversationRecord> Conversations => Set<ConversationRecord>();
+    public DbSet<LogRecord> Logs => Set<LogRecord>();
+    public DbSet<GoalRecord> Goals => Set<GoalRecord>();
+    public DbSet<BoundaryRecord> Boundaries => Set<BoundaryRecord>();
+    public DbSet<BatchRecord> Batches => Set<BatchRecord>();
+    public DbSet<PersonNameRecord> Names => Set<PersonNameRecord>();
     public DbSet<ReportRecord> Reports => Set<ReportRecord>();
     public DbSet<ExclusionZoneRecord> ExclusionZones => Set<ExclusionZoneRecord>();
     public DbSet<ExclusionAddressRecord> ExclusionAddresses => Set<ExclusionAddressRecord>();
@@ -22,7 +27,6 @@ public sealed class OutreachDbContext(DbContextOptions<OutreachDbContext> option
     public DbSet<RouteRecord> Routes => Set<RouteRecord>();
     public DbSet<ClaimRecord> Claims => Set<ClaimRecord>();
     public DbSet<AreaRecord> Areas => Set<AreaRecord>();
-    public DbSet<WalkerRecord> Walkers => Set<WalkerRecord>();
 
     protected override string Schema => SchemaName;
 
@@ -40,6 +44,7 @@ public sealed class OutreachDbContext(DbContextOptions<OutreachDbContext> option
             entity.ToTable("campaigns");
             entity.HasKey(campaign => campaign.Id);
             entity.Property(campaign => campaign.Id).ValueGeneratedNever();
+            entity.HasQueryFilter(campaign => campaign.DeletedAt == null);
         });
         modelBuilder.Entity<CoverageRecord>(entity =>
         {
@@ -48,6 +53,7 @@ public sealed class OutreachDbContext(DbContextOptions<OutreachDbContext> option
             entity.HasIndex(coverage => new { coverage.CampaignId, coverage.Street });
             entity.HasIndex(coverage => coverage.At);
             entity.HasIndex(coverage => coverage.WalkId);
+            entity.HasIndex(coverage => coverage.BatchId);
         });
         modelBuilder.Entity<WalkRecord>(entity =>
         {
@@ -78,14 +84,6 @@ public sealed class OutreachDbContext(DbContextOptions<OutreachDbContext> option
             entity.HasKey(door => door.Id);
             entity.Property(door => door.Id).ValueGeneratedNever();
             entity.HasIndex(door => door.At);
-        });
-        modelBuilder.Entity<FollowUpRecord>(entity =>
-        {
-            entity.ToTable("follow_ups");
-            entity.HasKey(followUp => followUp.Id);
-            entity.Property(followUp => followUp.Id).ValueGeneratedNever();
-            entity.HasIndex(followUp => new { followUp.InstallId, followUp.At });
-            entity.HasIndex(followUp => followUp.UserId);
         });
         modelBuilder.Entity<ReportRecord>(entity =>
         {
@@ -139,11 +137,47 @@ public sealed class OutreachDbContext(DbContextOptions<OutreachDbContext> option
             entity.HasKey(area => area.Id);
             entity.Property(area => area.Id).ValueGeneratedNever();
         });
-        modelBuilder.Entity<WalkerRecord>(entity =>
+        modelBuilder.Entity<ConversationRecord>(entity =>
         {
-            entity.ToTable("walkers");
-            entity.HasKey(walker => walker.UserId);
-            entity.Property(walker => walker.UserId).ValueGeneratedNever();
+            entity.ToTable("conversations");
+            entity.HasKey(conversation => conversation.Id);
+            entity.Property(conversation => conversation.Id).ValueGeneratedNever();
+            entity.HasIndex(conversation => new { conversation.InstallId, conversation.At });
+            entity.HasIndex(conversation => conversation.UserId);
+            entity.HasIndex(conversation => conversation.WalkId);
+            entity.HasIndex(conversation => conversation.LogId);
+        });
+        modelBuilder.Entity<LogRecord>(entity =>
+        {
+            entity.ToTable("logs");
+            entity.HasKey(log => log.Id);
+            entity.Property(log => log.Id).ValueGeneratedNever();
+            entity.HasIndex(log => new { log.InstallId, log.At });
+            entity.HasIndex(log => log.UserId);
+        });
+        modelBuilder.Entity<GoalRecord>(entity =>
+        {
+            entity.ToTable("goals");
+            entity.HasKey(goal => goal.Id);
+            entity.Property(goal => goal.Id).ValueGeneratedNever();
+        });
+        modelBuilder.Entity<BoundaryRecord>(entity =>
+        {
+            entity.ToTable("boundaries");
+            entity.HasKey(boundary => boundary.Id);
+            entity.Property(boundary => boundary.Id).ValueGeneratedNever();
+        });
+        modelBuilder.Entity<BatchRecord>(entity =>
+        {
+            entity.ToTable("batches");
+            entity.HasKey(batch => batch.Id);
+            entity.Property(batch => batch.Id).ValueGeneratedNever();
+        });
+        modelBuilder.Entity<PersonNameRecord>(entity =>
+        {
+            entity.ToTable("names");
+            entity.HasKey(name => name.UserId);
+            entity.Property(name => name.UserId).ValueGeneratedNever();
         });
     }
 }

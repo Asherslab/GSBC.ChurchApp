@@ -10,7 +10,7 @@ internal sealed class OutreachTelling(INotifications notifications, OutreachMini
 
     private static string ReportSubject(Guid id) => $"outreach.report/{id:N}";
 
-    public async Task FollowUpAsync(FollowUpRecord followUp, CancellationToken cancellationToken)
+    public async Task FollowUpAsync(ConversationRecord followUp, CancellationToken cancellationToken)
     {
         foreach (string? scope in await ministries.ScopesAsync(cancellationToken))
             await notifications.RaiseAsync(new Notification(OutreachNotifications.FollowUpWanted,

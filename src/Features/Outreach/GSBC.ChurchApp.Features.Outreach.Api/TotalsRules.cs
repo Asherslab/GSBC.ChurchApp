@@ -5,30 +5,32 @@ using GSBC.ChurchApp.Platform.Common;
 
 namespace GSBC.ChurchApp.Features.Outreach.Api;
 
-internal sealed record Walker(Guid UserId, string Name, bool ByName);
+internal sealed record OutreachDone(IReadOnlyList<WalkRecord> Walks, IReadOnlyList<LogRecord> Logs, IReadOnlyList<ConversationRecord> Conversations)
+{
+    public IEnumerable<Guid?> People => Walks.Select(walk => walk.UserId).Concat(Logs.Select(log => log.UserId)).Concat(Conversations.Select(talk => talk.UserId));
+}
 
 internal static class TotalsRules
 {
-    private const int LeaderboardLength = 20;
+    private static readonly CultureInfo Australian = CultureInfo.GetCultureInfo("en-AU");
 
-    public static List<TotalsRow> Rows(IReadOnlyList<WalkRecord> walks, TotalsBy by) =>
-        walks.GroupBy(walk => StartOf(walk, by))
+    public static List<TotalsRow> Rows(OutreachDone done, TotalsBy by) =>
+        Grouped(done, walk => [StartOf(ChurchTime.DayOf(walk.StartedAt), by)], log => StartOf(log.On, by), talk => StartOf(ChurchTime.DayOf(talk.At), by))
             .Select(group => Totalled(new TotalsRow
             {
-                Label = group.Key.ToString("d MMM yyyy", CultureInfo.GetCultureInfo("en-AU")),
+                Label = group.Key.ToString("d MMM yyyy", Australian),
                 Starts = ChurchTime.ToUtc(group.Key.ToDateTime(TimeOnly.MinValue)),
-            }, group.ToList()))
+            }, group.Value))
             .OrderBy(row => row.Starts)
             .ToList();
 
-    public static List<TotalsRow> ByCampaign(IReadOnlyList<WalkRecord> walks, IReadOnlyDictionary<Guid, string> campaignNames) =>
-        walks.SelectMany(walk => walk.Campaigns.Select(campaign => (campaign, walk)))
-            .GroupBy(pair => pair.campaign)
+    public static List<TotalsRow> ByCampaign(OutreachDone done, IReadOnlyDictionary<Guid, string> campaignNames) =>
+        Grouped(done, walk => walk.Campaigns, log => log.CampaignId, talk => talk.CampaignId)
             .Select(group => Totalled(new TotalsRow
             {
                 Label = campaignNames.GetValueOrDefault(group.Key, "A campaign since deleted"),
-                Starts = group.Min(pair => pair.walk.StartedAt),
-            }, group.Select(pair => pair.walk).ToList()))
+                Starts = group.Value.Earliest,
+            }, group.Value))
             .OrderByDescending(row => row.Letterboxes)
             .ToList();
 
@@ -37,55 +39,88 @@ internal static class TotalsRules
             .GroupBy(walk => days[walk.DayId!.Value])
             .Select(group => Totalled(new TotalsRow
             {
-                Label = $"{ChurchTime.DayOf(group.Key.StartsAt).ToString("ddd d MMM yyyy", CultureInfo.GetCultureInfo("en-AU"))} · {campaignNames.GetValueOrDefault(group.Key.CampaignId, "A campaign since deleted")}",
+                Label = $"{ChurchTime.DayOf(group.Key.StartsAt).ToString("ddd d MMM yyyy", Australian)} · {campaignNames.GetValueOrDefault(group.Key.CampaignId, "A campaign since deleted")}",
                 Starts = group.Key.StartsAt,
-            }, group.ToList()))
+            }, new OutreachDone(group.ToList(), [], [])))
             .OrderByDescending(row => row.Starts)
             .ToList();
 
-    public static (List<WalkerTotal> Named, WalkerTotal Anonymous) Walkers(IReadOnlyList<WalkRecord> walks, IReadOnlyDictionary<Guid, Walker> walkers)
+    public static (List<WalkerTotal> Named, WalkerTotal Anonymous) Walkers(OutreachDone done, IReadOnlyDictionary<Guid, string> names)
     {
-        List<WalkerTotal> named = walks.Where(walk => walk.UserId is { } user && walkers.TryGetValue(user, out Walker? walker) && walker.ByName)
-            .GroupBy(walk => walk.UserId!.Value)
-            .Select(group => Total(PersonNames.Short(walkers[group.Key].Name), group.ToList()))
+        List<WalkerTotal> named = done.People.OfType<Guid>().Distinct().Where(names.ContainsKey)
+            .Select(user => Total(PersonNames.Short(names[user]), Of(done, user)))
             .OrderByDescending(total => total.Letterboxes).ThenByDescending(total => total.Metres).ThenBy(total => total.Name, StringComparer.Ordinal)
             .ToList();
-        WalkerTotal anonymous = Total("", walks.Where(walk => walk.UserId is not { } user || !walkers.TryGetValue(user, out Walker? walker) || !walker.ByName).ToList());
+        WalkerTotal anonymous = Total("", new OutreachDone(
+            [.. done.Walks.Where(walk => !Named(walk.UserId, names))], [.. done.Logs.Where(log => !Named(log.UserId, names))],
+            [.. done.Conversations.Where(talk => !Named(talk.UserId, names))]));
         return (named, anonymous);
     }
 
-    public static Leaderboard Leaderboard(Guid campaign, IReadOnlyList<WalkRecord> walks, IReadOnlyDictionary<Guid, Walker> walkers)
+    public static int Tracts(OutreachDone done) =>
+        done.Walks.Sum(walk => walk.Letterboxes + walk.Tracts) + done.Logs.Sum(log => log.Tracts);
+
+    public static int Conversations(OutreachDone done) => done.Walks.Sum(walk => walk.Conversations) + done.Conversations.Count;
+
+    private static bool Named(Guid? user, IReadOnlyDictionary<Guid, string> names) => user is { } id && names.ContainsKey(id);
+
+    private static OutreachDone Of(OutreachDone done, Guid user) =>
+        new([.. done.Walks.Where(walk => walk.UserId == user)], [.. done.Logs.Where(log => log.UserId == user)], [.. done.Conversations.Where(talk => talk.UserId == user)]);
+
+    private sealed class Bucket
     {
-        List<WalkRecord> theirs = walks.Where(walk => walk.Campaigns.Contains(campaign) && walk.Doubtful.Length == 0).ToList();
-        (List<WalkerTotal> named, _) = Walkers(theirs, walkers);
-        return new Leaderboard { Campaign = campaign.ToString(), Walkers = named.Take(LeaderboardLength).ToList(), Everyone = Total("", theirs) };
+        public List<WalkRecord> Walks { get; } = [];
+        public List<LogRecord> Logs { get; } = [];
+        public List<ConversationRecord> Conversations { get; } = [];
+        public DateTime Earliest { get; set; } = DateTime.MaxValue;
+
+        public static implicit operator OutreachDone(Bucket bucket) => new(bucket.Walks, bucket.Logs, bucket.Conversations);
     }
 
-    private static DateOnly StartOf(WalkRecord walk, TotalsBy by)
+    private static Dictionary<TKey, Bucket> Grouped<TKey>(OutreachDone done, Func<WalkRecord, IEnumerable<TKey>> walkKeys, Func<LogRecord, TKey> logKey,
+        Func<ConversationRecord, TKey> talkKey) where TKey : notnull
     {
-        DateOnly day = ChurchTime.DayOf(walk.StartedAt);
-        return by switch
+        Dictionary<TKey, Bucket> buckets = [];
+        Bucket Into(TKey key, DateTime at)
         {
-            TotalsBy.Month => new DateOnly(day.Year, day.Month, 1),
-            TotalsBy.Week => ChurchTime.WeekStart(day),
-            _ => day,
-        };
+            if (!buckets.TryGetValue(key, out Bucket? bucket))
+                buckets[key] = bucket = new Bucket();
+            bucket.Earliest = at < bucket.Earliest ? at : bucket.Earliest;
+            return bucket;
+        }
+        foreach (WalkRecord walk in done.Walks)
+            foreach (TKey key in walkKeys(walk))
+                Into(key, walk.StartedAt).Walks.Add(walk);
+        foreach (LogRecord log in done.Logs)
+            Into(logKey(log), log.At).Logs.Add(log);
+        foreach (ConversationRecord talk in done.Conversations)
+            Into(talkKey(talk), talk.At).Conversations.Add(talk);
+        return buckets;
     }
 
-    private static TotalsRow Totalled(TotalsRow row, List<WalkRecord> walks)
+    private static DateOnly StartOf(DateOnly day, TotalsBy by) => by switch
     {
-        row.Walks = walks.Count;
-        row.Metres = walks.Sum(walk => walk.Metres);
-        row.Letterboxes = walks.Sum(walk => walk.Letterboxes);
-        row.Doors = walks.Sum(walk => walk.Doors);
-        row.Conversations = walks.Sum(walk => walk.Conversations);
-        row.Walkers = walks.Select(walk => walk.UserId?.ToString() ?? walk.InstallId?.ToString() ?? walk.Id.ToString()).Distinct().Count();
+        TotalsBy.Month => new DateOnly(day.Year, day.Month, 1),
+        TotalsBy.Week => ChurchTime.WeekStart(day),
+        _ => day,
+    };
+
+    private static TotalsRow Totalled(TotalsRow row, OutreachDone done)
+    {
+        row.Walks = done.Walks.Count;
+        row.Metres = done.Walks.Sum(walk => walk.Metres);
+        row.Letterboxes = done.Walks.Sum(walk => walk.Letterboxes);
+        row.Doors = done.Walks.Sum(walk => walk.Doors);
+        row.Conversations = Conversations(done);
+        row.Tracts = Tracts(done);
+        row.Walkers = done.Walks.Select(walk => walk.UserId?.ToString() ?? walk.InstallId?.ToString() ?? walk.Id.ToString())
+            .Concat(done.Logs.Select(log => log.UserId?.ToString() ?? log.InstallId?.ToString() ?? log.Id.ToString())).Distinct().Count();
         return row;
     }
 
-    private static WalkerTotal Total(string name, List<WalkRecord> walks) => new()
+    private static WalkerTotal Total(string name, OutreachDone done) => new()
     {
-        Name = name, Walks = walks.Count, Metres = walks.Sum(walk => walk.Metres), Letterboxes = walks.Sum(walk => walk.Letterboxes),
-        Doors = walks.Sum(walk => walk.Doors),
+        Name = name, Walks = done.Walks.Count, Metres = done.Walks.Sum(walk => walk.Metres), Letterboxes = done.Walks.Sum(walk => walk.Letterboxes),
+        Doors = done.Walks.Sum(walk => walk.Doors), Tracts = Tracts(done), Conversations = Conversations(done),
     };
 }

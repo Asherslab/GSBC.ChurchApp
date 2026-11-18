@@ -5,13 +5,12 @@
 
 <LiveData @ref="_live" TValue="OutreachDesk" Feeds="Feeds" Load="LoadAsync" Remember="@($"outreach.settings.{Scope}")" FailedTitle="Can't load the outreach settings right now">
     <div class="outreach-settings">
-        <Section Grouped="true" Title="Rest period and what's kept" Lead="How long a street counts as done, and how long what walkers mark is kept.">
+        <Section Grouped="true" Title="Rest period and No junk mail" Lead="How long a street counts as done, and how long a No junk mail mark is skipped. Everything walkers record is kept.">
             <ChildContent>
                 <div class="ui-pair ui-pair--wide">
                     <TextField Label="Rest period" Type="number" Unit="days" @bind-Value="_form.RestDays" Disabled="ReadOnly" Hint="@($"How long a street stays done before walks send people there again. Usually {U.RestDays}, about three months.")" />
-                    <TextField Label="No junk mail kept for" Type="number" Unit="days" @bind-Value="_form.NoJunkMailKeptDays" Disabled="ReadOnly" Hint="@($"Unless a walker marks it again. Usually {U.NoJunkMailKeptDays}, two years.")" />
+                    <TextField Label="No junk mail skipped for" Type="number" Unit="days" @bind-Value="_form.NoJunkMailKeptDays" Disabled="ReadOnly" Hint="@($"Unless a walker marks it again. Usually {U.NoJunkMailKeptDays}, two years.")" />
                 </div>
-                <TextField Label="Follow-ups kept for" Type="number" Unit="days" @bind-Value="_form.FollowUpsKeptDays" Disabled="ReadOnly" Hint="@($"After one is marked followed up; their name and contact go with it. Usually {U.FollowUpsKeptDays}.")" />
             </ChildContent>
             <Foot>@Footer(SettingsGroup.Keeping)</Foot>
         </Section>

@@ -250,8 +250,6 @@
                                Hint="@BundlesMadeHint(desk, editing)" />
                 </div>
             }
-            <ToggleRow Title="Show a leaderboard" @bind-Checked="_form.Leaderboard" Disabled="readOnly"
-                       Description="Walkers counted by name see who's done the most. Anyone who has turned that off is counted without a name." />
             @if (!readOnly)
             {
                 <div class="editor-foot">
@@ -290,14 +288,15 @@
 
     private static string DeletionWords(CampaignDeletion deletion)
     {
-        List<string> goes = [];
+        List<string> kept = [];
         if (deletion.CoveredStretches > 0)
-            goes.Add("its record of streets done");
+            kept.Add("its record of streets done");
         if (deletion.PastDays > 0)
-            goes.Add(OutreachWords.Plural(deletion.PastDays, "past outreach day", "past outreach days"));
-        string taken = goes.Count == 0 ? "Nothing else goes with it." : $"It takes {string.Join(" and ", goes)} with it.";
-        string walks = deletion.Walks > 0 ? $" {OutreachWords.Plural(deletion.Walks, "walk stays", "walks stay")} in the totals." : "";
-        return $"{taken}{walks} This can't be undone.";
+            kept.Add(OutreachWords.Plural(deletion.PastDays, "past outreach day", "past outreach days"));
+        if (deletion.Walks > 0)
+            kept.Add(OutreachWords.Plural(deletion.Walks, "walk", "walks"));
+        string history = kept.Count == 0 ? "" : $" Its history stays in Numbers under its name: {string.Join(", ", kept)}.";
+        return $"It goes from every list here and from the app.{history} This can't be undone.";
     }
 
     private void OpenAsked(OutreachDesk desk)

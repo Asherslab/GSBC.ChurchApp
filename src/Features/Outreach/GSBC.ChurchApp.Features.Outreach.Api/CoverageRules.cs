@@ -5,7 +5,7 @@ namespace GSBC.ChurchApp.Features.Outreach.Api;
 
 internal static class CoverageRules
 {
-    public static readonly TimeSpan KeptFor = TimeSpan.FromDays(366);
+    public static readonly TimeSpan ShownFor = TimeSpan.FromDays(366);
 
     public static DateTime RestStarts(DateTime now, int restDays) => now - TimeSpan.FromDays(Math.Max(1, restDays));
 

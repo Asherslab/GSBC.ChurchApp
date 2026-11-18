@@ -1,5 +1,6 @@
 using GSBC.ChurchApp.Features.Outreach.Api.Data;
 using GSBC.ChurchApp.Features.Outreach.Contracts;
+using GSBC.ChurchApp.Features.Outreach.Maps.Contracts;
 using GSBC.ChurchApp.Platform.Api.Media;
 using GSBC.ChurchApp.Platform.Api.Ministries;
 using GSBC.ChurchApp.Platform.Api.Notifications;
@@ -21,6 +22,7 @@ public abstract class OutreachHost : IAsyncLifetime
     internal TestClock Clock { get; } = new(ChurchTime.ToUtc(new DateTime(2026, 11, 14, 9, 0, 0)));
     internal RecordedNotifications Told { get; } = new();
     internal KnownPeople People { get; } = new();
+    internal BuiltSquares Squares { get; } = new();
 
     protected static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -42,8 +44,10 @@ public abstract class OutreachHost : IAsyncLifetime
         NoMedia media = new();
         services.AddSingleton<IMediaReferences>(media).AddSingleton<IMediaSystemFolders>(media);
         services.AddScoped<OutreachMinistries>().AddScoped<OutreachPublisher>().AddScoped<OutreachSettingsStore>().AddScoped<OutreachMedia>()
-            .AddScoped<OutreachTelling>().AddScoped<OutreachLeaderboards>().AddScoped<Walking>().AddScoped<OutreachPlanning>().AddScoped<OutreachReview>()
+            .AddScoped<OutreachTelling>().AddScoped<OutreachNames>().AddScoped<Walking>().AddScoped<OutreachPlanning>().AddScoped<OutreachReview>()
+            .AddScoped<OutreachConversations>().AddScoped<OutreachLogs>().AddScoped<OutreachGoals>().AddScoped<OutreachOldRecords>()
             .AddScoped<OutreachKeeping>().AddScoped<OutreachPersonData>();
+        services.AddSingleton<IRegionSquares>(Squares).AddSingleton<IGoalProgress, NoGoalProgressYet>();
         services.AddSyncData();
         services.AddOutreachData();
         _services = services.BuildServiceProvider();
@@ -74,6 +78,10 @@ public abstract class OutreachHost : IAsyncLifetime
     private protected Task WalkAsync(Func<Walking, Task> work) => WithAsync(provider => work(provider.GetRequiredService<Walking>()));
 
     private protected Task PlanAsync(Func<OutreachPlanning, Task> work) => WithAsync(provider => work(provider.GetRequiredService<OutreachPlanning>()));
+
+    private protected Task TalkAsync(Func<OutreachConversations, Task> work) => WithAsync(provider => work(provider.GetRequiredService<OutreachConversations>()));
+
+    private protected Task<T> TalkAsync<T>(Func<OutreachConversations, Task<T>> work) => WithAsync(provider => work(provider.GetRequiredService<OutreachConversations>()));
 
     private protected Task<T> ReviewAsync<T>(Func<OutreachReview, Task<T>> work) => WithAsync(provider => work(provider.GetRequiredService<OutreachReview>()));
 
