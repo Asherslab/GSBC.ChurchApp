@@ -92,7 +92,7 @@ public static class MapCut
         double? nearest = null;
         for (int i = 0; i < ring.Count; i++)
         {
-            if (Crossing(from, direction, ring[i], ring[(i + 1) % ring.Count]) is var (along, across) && along > OnEdge && across is >= 0 and <= 1)
+            if (Crossing(from, direction, ring[i], ring[(i + 1) % ring.Count]) is (var along and > OnEdge, >= 0 and <= 1))
                 nearest = Math.Min(nearest ?? along, along);
         }
         return nearest is { } hit ? new MapPoint(from.Lat + direction.Lat * hit, from.Lon + direction.Lon * hit) : null;
@@ -147,7 +147,7 @@ public static class MapCut
         List<double> hits = [];
         for (int i = 0; i < ring.Count; i++)
         {
-            if (Crossing(from, direction, ring[i], ring[(i + 1) % ring.Count]) is var (along, across) && along is > OnEdge and < 1 - OnEdge && across is >= 0 and <= 1)
+            if (Crossing(from, direction, ring[i], ring[(i + 1) % ring.Count]) is (var along and > OnEdge and < 1 - OnEdge, >= 0 and <= 1))
                 hits.Add(along);
         }
         return hits.Order();
