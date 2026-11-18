@@ -49,7 +49,7 @@ public sealed class MapCutTests
     }
 
     [Fact]
-    public void AKeepButtonSitsInsideAPieceShapedLikeAU()
+    public void AKeepButtonSitsInsideAHorseshoeShapedPiece()
     {
         IReadOnlyList<MapPoint> u = [P(0, 0), P(4, 0), P(4, 1), P(1, 1), P(1, 3), P(4, 3), P(4, 4), P(0, 4)];
 

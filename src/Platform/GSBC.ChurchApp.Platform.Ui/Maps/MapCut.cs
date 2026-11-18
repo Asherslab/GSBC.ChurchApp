@@ -89,14 +89,13 @@ public static class MapCut
 
     private static MapPoint? FirstHit(List<MapPoint> ring, MapPoint from, (double Lon, double Lat) direction)
     {
-        double nearest = double.MaxValue;
+        double? nearest = null;
         for (int i = 0; i < ring.Count; i++)
         {
-            MapPoint a = ring[i], b = ring[(i + 1) % ring.Count];
-            if (Crossing(from, direction, a, b) is ({ } along, { } across) && along > OnEdge && across is >= 0 and <= 1)
-                nearest = Math.Min(nearest, along);
+            if (Crossing(from, direction, ring[i], ring[(i + 1) % ring.Count]) is var (along, across) && along > OnEdge && across is >= 0 and <= 1)
+                nearest = Math.Min(nearest ?? along, along);
         }
-        return nearest == double.MaxValue ? null : new MapPoint(from.Lat + direction.Lat * nearest, from.Lon + direction.Lon * nearest);
+        return nearest is { } hit ? new MapPoint(from.Lat + direction.Lat * hit, from.Lon + direction.Lon * hit) : null;
     }
 
     private static (double Along, double Across)? Crossing(MapPoint from, (double Lon, double Lat) direction, MapPoint a, MapPoint b)
@@ -148,7 +147,7 @@ public static class MapCut
         List<double> hits = [];
         for (int i = 0; i < ring.Count; i++)
         {
-            if (Crossing(from, direction, ring[i], ring[(i + 1) % ring.Count]) is ({ } along, { } across) && along is > OnEdge and < 1 - OnEdge && across is >= 0 and <= 1)
+            if (Crossing(from, direction, ring[i], ring[(i + 1) % ring.Count]) is var (along, across) && along is > OnEdge and < 1 - OnEdge && across is >= 0 and <= 1)
                 hits.Add(along);
         }
         return hits.Order();
@@ -192,7 +191,7 @@ public static class MapCut
         int edge = from.Edge;
         if (edge == to.Edge && to.T > from.T)
             yield break;
-        for (int step = 0; step < ring.Count; step++)
+        foreach (MapPoint _ in ring)
         {
             edge = (edge + 1) % ring.Count;
             yield return ring[edge];

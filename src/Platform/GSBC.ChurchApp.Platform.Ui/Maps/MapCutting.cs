@@ -22,7 +22,7 @@ public sealed class MapCutting
 
     public MapCutPieces? Pieces { get; private set; }
 
-    public string? SavedLineId { get; private set; }
+    private string? SavedLineId { get; set; }
 
     public int? Lit { get; private set; }
 

@@ -6,6 +6,7 @@ const colourOf = (value) => (value?.startsWith("--") ? token(value) : value);
 const closeEnoughPixels = 12;
 const snapPixels = 12;
 const savedLinePixels = 8;
+const samePointPixels = 10;
 const litReachPixels = 60;
 const snapLayers = /^(minor|major|service|paths|waterways|water)(-\d+)?$/;
 const spacingPixels = 4;
@@ -121,6 +122,27 @@ function plate(map, colour, filled) {
   return id;
 }
 
+function namePill(map, colour, lit) {
+  const id = `tools-name-pill-${lit ? "lit" : "quiet"}`;
+  if (map.hasImage(id)) return id;
+  const size = 40, scale = 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size * scale;
+  const g = canvas.getContext("2d");
+  g.scale(scale, scale);
+  g.beginPath();
+  g.roundRect(6, 9, size - 12, 22, 11);
+  g.fillStyle = token("--surface");
+  g.fill();
+  g.lineWidth = lit ? 2 : 1;
+  g.strokeStyle = lit ? colour : token("--line");
+  g.stroke();
+  map.addImage(id, g.getImageData(0, 0, size * scale, size * scale), {
+    pixelRatio: scale, stretchX: [[18 * scale, 22 * scale]], stretchY: [[18 * scale, 22 * scale]], content: [12 * scale, 11 * scale, 28 * scale, 29 * scale],
+  });
+  return id;
+}
+
 const addLayer = (map, layer) => {
   if (map.getLayer(layer.id)) return;
   try {
@@ -143,9 +165,13 @@ function layers(map) {
   addLayer(map, { id: "tools-cut-saved", type: "line", source: "tools-cut", filter: ["any", cutWhere("saved"), cutWhere("saved-lit")],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": token("--map-saved-line"), "line-width": ["case", cutWhere("saved-lit"), 5, 3.5], "line-dasharray": [0, 2] } });
+  const savedColour = token("--map-saved-line");
   addLayer(map, { id: "tools-cut-saved-names", type: "symbol", source: "tools-cut", filter: ["any", cutWhere("saved"), cutWhere("saved-lit")],
-    layout: { "symbol-placement": "line", "text-field": ["get", "name"], "text-font": ["montserrat-semibold"], "text-size": 12, "text-offset": [0, -1.1], "symbol-spacing": 400 },
-    paint: { "text-color": token("--map-saved-line"), "text-halo-color": surface, "text-halo-width": 2 } });
+    layout: { "symbol-placement": "line", "symbol-spacing": 360, "text-field": ["get", "name"], "text-font": ["montserrat-semibold"], "text-size": 12,
+      "text-max-angle": 20, "text-keep-upright": true, "text-rotation-alignment": "map", "icon-rotation-alignment": "map",
+      "icon-image": ["case", cutWhere("saved-lit"), namePill(map, savedColour, true), namePill(map, savedColour, false)],
+      "icon-text-fit": "both", "icon-text-fit-padding": [3, 9, 3, 9] },
+    paint: { "text-color": savedColour } });
   addLayer(map, { id: "tools-cut-snap", type: "line", source: "tools-cut", filter: cutWhere("snap"),
     layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": accent, "line-width": 6, "line-opacity": 0.45 } });
   addLayer(map, { id: "tools-cut-snap-ring", type: "circle", source: "tools-cut", filter: cutWhere("snap-point"),
@@ -388,7 +414,7 @@ export function attach(handle, receiver) {
 
   const apart = (a, b) => {
     const p = map.project(a), q = map.project(b);
-    return Math.hypot(p.x - q.x, p.y - q.y) > 3;
+    return Math.hypot(p.x - q.x, p.y - q.y) > samePointPixels;
   };
 
   const placedCut = () => receiver.invokeMethodAsync("OnDrawing", "cut", JSON.stringify(points));
@@ -408,7 +434,9 @@ export function attach(handle, receiver) {
       return;
     }
     if (points.length === 0 && nearSaved) return receiver.invokeMethodAsync("OnCutPicked", nearSaved);
-    points.push(cutPoint(e));
+    const next = cutPoint(e);
+    if (points.length > 0 && !apart(next, points[points.length - 1])) return;
+    points.push(next);
     snapped = null;
     drawCutLine();
     drawCut();
