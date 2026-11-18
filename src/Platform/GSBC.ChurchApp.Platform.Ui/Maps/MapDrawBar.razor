@@ -5,7 +5,7 @@
     <span class="map-draw-bar__actions">
         @if (OnUndo.HasDelegate)
         {
-            <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.Undo" Disabled="!CanUndo" Class="map-draw-bar__quiet" OnClick="OnUndo">Undo last point</Button>
+            <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.Undo" Disabled="!CanUndo" Class="map-draw-bar__quiet" OnClick="OnUndo">@UndoLabel</Button>
         }
         @if (OnCancel.HasDelegate)
         {
@@ -23,6 +23,7 @@
     [Parameter] public string Icon { get; set; } = AppIcons.DrawArea;
     [Parameter] public EventCallback OnUndo { get; set; }
     [Parameter] public bool CanUndo { get; set; }
+    [Parameter] public string UndoLabel { get; set; } = "Undo last point";
     [Parameter] public EventCallback OnCancel { get; set; }
     [Parameter] public EventCallback OnFinish { get; set; }
     [Parameter] public bool CanFinish { get; set; }

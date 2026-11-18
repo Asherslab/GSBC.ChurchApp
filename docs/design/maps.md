@@ -169,7 +169,7 @@ The admin panel's outreach maps draw all of Australia under the built regions, s
 planner draws, on its own layers over the overlays:
 
 - **`Tool`** (`MapSketchTool`): `Polygon` (click the corners; click the first corner, double-click or press Enter to close;
-  Backspace takes the last corner back; Escape starts again), `Lasso` (drag a loop), `Line` (drag a line, for cutting),
+  Backspace takes the last corner back; Escape starts again), `Lasso` (drag a loop), `Line` (drag a line, for cutting routes), `Cut` (set by `Cut`: below),
   `Brush` (drag along streets; `OnDrawing` reports the stroke as it goes, drawn wide in `BrushColour`), `Pin` (one click).
   `None` gives the map back its panning and reports the pointer (`OnHover`, `OnHoverEnded`). A drag tool holds the map
   still while drawing; scroll and the zoom buttons still zoom.
@@ -188,6 +188,31 @@ planner draws, on its own layers over the overlays:
   another is hidden rather than drawn over it (a map area's square names, place names), so a screen can name many
   things where they fit (2026-11-15). Every colour a label uses holds 4.5:1 against white.
 - **`Preview`**: lines drawn over everything while a gesture is under way (a cut's pieces, a brush's stretch).
+
+## Cutting an area along a line (2026-11-18, #48)
+
+The owner's pick on `.impeccable/mocks/map-cut-line/` (chips): the choice is made on the map, not in a panel.
+
+- **The screen** makes a `MapCutting` from the area being drawn and its saved lines (`MapSavedLine`: id, name, points),
+  passes it to `MapSketch.Cut` (which then draws with the cut tool, whatever `Tool` says) and puts a `MapCutBar` in the
+  map's overlay with the sketch. `OnCut` gives a `MapCutResult`: the kept area (an ordinary polygon), the line as cut
+  (carried to the edge) and the saved line's id if one was used, so the screen can offer to save a drawn line.
+- **Drawing the line:** click along it. Each click snaps onto the nearest street, path or water's edge (the base map's
+  `minor`, `major`, `service`, `paths`, `waterways` and `water` layers) within 12px; while the pointer is close, the
+  stretch it would snap to is lit in `--accent` at 45% with a 9px ring. Straight between clicks (owner). The line is
+  ink with a surface casing, its points white ringed in ink; Backspace or *Undo last point* takes one back, a
+  double-click, Enter or *Finish line* ends it, Escape cancels.
+- **Saved lines** that cross the area are drawn while no point is placed, dotted in `--map-saved-line` (purple, 4.5:1
+  on white; lighter at night), its name (purple Montserrat 600 at 12px) once per line on a level, quiet white pill (the surface with a hairline) on the
+  middle of its longest stretch inside the area, never repeated along it, moved along it to keep clear of the other saved lines and their names;
+  pointing at one (within 8px) thickens it and rings its pill in purple, and a click cuts along it. Clicks closer than 10px to
+  the last point are taken as the same point.
+- **Choosing the side:** a line that stops inside the area is carried on straight to its edge, dashed (owner). A
+  *Keep this side* button sits inside each piece (`MapPin`; filled navy with a tick on the side under the pointer, the
+  surface colour ringed in ink 2 on the others, so they show at night), and the side under the pointer is filled in `--primary` at 26% while the rest of the area goes clear. Clicking the side or
+  its button keeps it; one piece is kept (owner), so a winding line that makes three pieces keeps one and can be cut
+  again. *Back to the line* (the bar's Undo, relabelled by `MapDrawBar.UndoLabel`) returns to drawing with the points kept. The
+  pointer is a crosshair while cutting and a hand over a saved line or a piece. A line that doesn't cross the area says so.
 
 ## Chips on the map
 
