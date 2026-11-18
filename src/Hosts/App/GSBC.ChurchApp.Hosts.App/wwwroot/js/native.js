@@ -81,6 +81,7 @@ window.gsbcNative = (() => {
       permission: result.permission, token: result.token || null, environment: result.environment || null, appId: result.appId || null,
     })),
     setBadge: (count) => (isNative() ? dataLayer().setBadge({ count }) : null),
+    clearDelivered: (notifications, links) => (isNative() ? dataLayer().clearDelivered({ notifications, links }) : null),
     listenSession: (receiver) => {
       dataLayer().addListener('sessionChanged', (event) => receiver.invokeMethodAsync('OnSessionChanged', !!event.signedIn));
     },
