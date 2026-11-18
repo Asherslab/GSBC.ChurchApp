@@ -30,6 +30,7 @@ public sealed class Inbox : IInboxCount, IDisposable
     private readonly IEnumerable<IFollowedScopes> _followed;
     private readonly NotificationPreferences _choices;
     private readonly HashSet<string> _readHere = [];
+    private string _open = "";
 
     public Inbox(ILocalFeeds feeds, IAccess access, IOutbox outbox, ILocalPreferences preferences, NativeBridge bridge, ClientSignals signals,
         IEnumerable<IFollowedScopes> followed, NotificationPreferences choices)
@@ -56,19 +57,28 @@ public sealed class Inbox : IInboxCount, IDisposable
     public async Task<IReadOnlyList<InboxEntry>> LoadAsync()
     {
         List<InboxEntry> entries;
+        await LoadReadHereAsync();
         if (_access.SignedIn)
         {
-            entries = (await ReadAsync(NotificationsFeeds.Inbox)).Select(item => new InboxEntry(item, item.ReadAt is null)).ToList();
+            entries = (await ReadAsync(NotificationsFeeds.Inbox))
+                .Select(item => new InboxEntry(item, item.ReadAt is null && !_readHere.Contains(item.Id)))
+                .ToList();
         }
         else
         {
-            await LoadReadHereAsync();
             List<InboxItem> followed = (await ReadAsync(NotificationsFeeds.Public))
                 .Where(item => item.ScopeId is null || _followed.Any(follows => follows.Scopes.Contains(item.ScopeId)))
                 .ToList();
             entries = OneNotification.OnePerThing(followed, await _choices.WantedOnThisPhoneAsync())
                 .Select(item => new InboxEntry(item, !_readHere.Contains(item.Id)))
                 .ToList();
+        }
+
+        List<InboxEntry> seen = entries.Where(entry => entry.Unread && ReadWhenSeen.IsAbout(entry.Item, _open)).ToList();
+        if (seen.Count > 0)
+        {
+            await RememberReadAsync(seen);
+            entries = entries.Select(entry => seen.Contains(entry) ? entry with { Unread = false } : entry).ToList();
         }
 
         await CountAsync(entries.Count(entry => entry.Unread), entries.Count(entry => entry.Item.Waiting));
@@ -81,23 +91,30 @@ public sealed class Inbox : IInboxCount, IDisposable
         if (unread.Count == 0)
             return;
 
-        if (_access.SignedIn)
-        {
-            await _outbox.EnqueueAsync(MarkReadMethod, new MarkReadRequest { Ids = unread.Select(entry => entry.Item.Id).ToList() }, NotificationsContractsModel.Instance);
-        }
-        else
-        {
-            await LoadReadHereAsync();
-            _readHere.UnionWith(unread.Select(entry => entry.Item.Id));
-            await _preferences.SetAsync(ReadOnThisPhone, string.Join(',', _readHere.TakeLast(MostShown * 2)));
-        }
-
+        await RememberReadAsync(unread);
         await CountAsync(Math.Max(0, Unread - unread.Count), Waiting);
+    }
+
+    public Task OpenedAsync(string path)
+    {
+        _open = path;
+        return LoadAsync();
     }
 
     public Task RefreshCountAsync() => LoadAsync();
 
     public void Dispose() => _signals.Changed -= OnChanged;
+
+    private async Task RememberReadAsync(List<InboxEntry> unread)
+    {
+        await LoadReadHereAsync();
+        if (_access.SignedIn)
+            await _outbox.EnqueueAsync(MarkReadMethod, new MarkReadRequest { Ids = unread.Select(entry => entry.Item.Id).ToList() }, NotificationsContractsModel.Instance);
+
+        _readHere.UnionWith(unread.Select(entry => entry.Item.Id));
+        await _preferences.SetAsync(ReadOnThisPhone, string.Join(',', _readHere.TakeLast(MostShown * 2)));
+        await _bridge.ClearDeliveredAsync(unread.Select(entry => entry.Item.Id).ToList(), unread.Select(entry => entry.Item.Link).OfType<string>().Distinct().ToList());
+    }
 
     private async Task<List<InboxItem>> ReadAsync(string feed) =>
         (await _feeds.ReadPageAsync(new FeedPageQuery(feed, Descending: true, Limit: MostShown)))

@@ -75,6 +75,9 @@ public sealed class NativeBridge(IJSRuntime js, SessionSignal session) : IDispos
 
     public ValueTask SetBadgeAsync(int count) => IsNative ? js.InvokeVoidAsync("gsbcNative.setBadge", count) : ValueTask.CompletedTask;
 
+    public ValueTask ClearDeliveredAsync(IReadOnlyList<string> notifications, IReadOnlyList<string> links) =>
+        IsNative ? js.InvokeVoidAsync("gsbcNative.clearDelivered", notifications, links) : ValueTask.CompletedTask;
+
     public ValueTask<NativeUnaryResult> UnaryAsync(string method, byte[] request, CancellationToken cancellationToken) =>
         js.InvokeAsync<NativeUnaryResult>("gsbcNative.unary", cancellationToken, method, Convert.ToBase64String(request));
 

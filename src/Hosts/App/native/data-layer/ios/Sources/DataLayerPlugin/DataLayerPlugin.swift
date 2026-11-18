@@ -43,6 +43,7 @@ public class DataLayerPlugin: CAPPlugin, CAPBridgedPlugin {
         "pushPermission",
         "registerPush",
         "setBadge",
+        "clearDelivered",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     private static let preferences = UserDefaults.standard
@@ -234,6 +235,12 @@ public class DataLayerPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func setBadge(_ call: CAPPluginCall) {
         DataLayerPush.shared.setBadge(call.getInt("count") ?? 0)
+        call.resolve()
+    }
+
+    @objc func clearDelivered(_ call: CAPPluginCall) {
+        DataLayerPush.shared.clearDelivered(notifications: call.getArray("notifications", String.self) ?? [],
+                                            links: call.getArray("links", String.self) ?? [])
         call.resolve()
     }
 

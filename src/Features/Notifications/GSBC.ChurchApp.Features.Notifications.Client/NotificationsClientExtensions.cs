@@ -18,6 +18,7 @@ public static class NotificationsClientExtensions
             .AddSingleton<NotificationPreferences>()
             .AddSingleton<PushRegistration>()
             .AddSingleton<IClientStartupTask>(provider => provider.GetRequiredService<PushRegistration>())
+            .AddSingleton<IClientStartupTask, OpenPages>()
             .AddSingleton<IWeeklyState, PushSetting>()
             .AddHubTile<InboxTile>(NotificationsTiles.Inbox);
 }
