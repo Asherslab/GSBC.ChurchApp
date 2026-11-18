@@ -1,0 +1,44 @@
+@using GSBC.ChurchApp.Platform.Icons
+@inject CampaignOffers Offers
+
+<LiveData TValue="IReadOnlyList<Campaign>" Load="Offers.LoadAsync" Feeds="CampaignOffers.Feeds" ReloadOn="Reload" Loading="Nothing" Failed="_ => Nothing">
+    @foreach (Campaign campaign in context.Value.Where(offered => !_answered.Contains(offered.Id)))
+    {
+        <Section>
+            <Card Title="@CampaignOfferWords.Title(campaign)" Icon="@AppIcons.Outreach">
+                <ChildContent><p>@CampaignOfferWords.Ask(campaign)</p></ChildContent>
+                <Footer>
+                    <Button Small="true" Busy="_carrying" OnClick="() => CarryAsync(campaign)">Carry it</Button>
+                    <Button Small="true" Variant="ButtonVariant.Quiet" OnClick="() => DismissAsync(campaign)">Not today</Button>
+                </Footer>
+            </Card>
+        </Section>
+    }
+</LiveData>
+
+@code {
+    private const ChangeKind Reload = ChangeKind.Reconnected | ChangeKind.Session | ChangeKind.Access | ChangeKind.Outbox;
+    private static readonly RenderFragment Nothing = _ => { };
+    private readonly HashSet<string> _answered = [];
+    private bool _carrying;
+
+    private async Task CarryAsync(Campaign campaign)
+    {
+        _carrying = true;
+        try
+        {
+            await Offers.CarryAsync(campaign);
+            _answered.Add(campaign.Id);
+        }
+        finally
+        {
+            _carrying = false;
+        }
+    }
+
+    private async Task DismissAsync(Campaign campaign)
+    {
+        _answered.Add(campaign.Id);
+        await Offers.DismissAsync(campaign);
+    }
+}

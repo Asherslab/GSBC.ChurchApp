@@ -32,14 +32,14 @@ public sealed class CampaignOffers(OutreachStore store, WhereYouAre where, WalkC
 
     private const string DismissedKey = "outreach.offer.dismissed";
 
-    public async Task<Campaign?> LoadAsync()
+    public async Task<IReadOnlyList<Campaign>> LoadAsync()
     {
         if (await where.FindAsync(mayAsk: false) is not { Point: { } here })
-            return null;
+            return [];
         OutreachNow now = await store.LoadAsync();
         DateOnly today = ChurchTime.Today(time);
         IReadOnlyList<string> carried = WalkPlanning.Carried(now, await choices.CarryingAsync(), today);
-        return CampaignOffer.For(now, carried, EngineInputs.Point(here), today, CampaignOffer.DismissedOn(await preferences.GetAsync(DismissedKey), today));
+        return CampaignOffer.For(now, carried, EngineInputs.Point(here), today, CampaignOffer.DismissedOn(await preferences.GetAsync(DismissedKey), today)) is { } offered ? [offered] : [];
     }
 
     public async Task CarryAsync(Campaign campaign)
