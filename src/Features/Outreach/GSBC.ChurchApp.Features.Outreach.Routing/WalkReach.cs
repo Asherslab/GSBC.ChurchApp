@@ -22,14 +22,16 @@ public sealed record ReachReason(ReachReasonKind Kind, IReadOnlyList<string> Nam
 
 public sealed record HopChoice(WalkHop Hop, string Street, WalkPlan Plan, int Added);
 
-public sealed record StartChoice(int Node, GeoPoint Point, double Metres, string Street, WalkPlan Plan);
+public sealed record StartChoice(int Node, GeoPoint Point, double Metres, string Street, WalkPlan Plan, string? Goal = null);
+
+public sealed record GoalArea(string Name, IReadOnlyList<GeoPoint> Area);
 
 public sealed record WalkReach(ReachStatus Status, IReadOnlyList<ReachReason> Reasons, HopChoice? Hop, StartChoice? Elsewhere, bool Capped = false)
 {
     public static WalkReach Full { get; } = new(ReachStatus.Full, [], null, null);
 }
 
-public sealed class ReachFinder(WalkPlanner planner)
+public sealed class ReachFinder(WalkPlanner planner, IReadOnlyList<GoalArea>? goals = null)
 {
     private const double NearbyMetres = 250;
     private const double AreaEdgeMetres = 300;
@@ -49,6 +51,10 @@ public sealed class ReachFinder(WalkPlanner planner)
     private readonly WalkNetwork _network = planner.Network;
     private readonly Openness _open = planner.Open;
     private readonly RouteSettings _settings = planner.Open.Settings;
+    private readonly IReadOnlyList<(string Name, Flat[] Area)> _goals = (goals ?? [])
+        .Where(g => g.Area.Count >= 3)
+        .Select(g => (g.Name, g.Area.Select(planner.Network.Graph.Projection.ToFlat).ToArray()))
+        .ToList();
 
     private sealed record Pocket(HashSet<int> Pieces, HashSet<int> Nodes, int Letterboxes, double Metres, double Seconds, Dictionary<string, double> MainRoads)
     {
@@ -162,6 +168,16 @@ public sealed class ReachFinder(WalkPlanner planner)
 
     private StartChoice? FindStart(int start, WalkBudget budget, Pocket? current)
     {
+        foreach ((string name, Flat[] area) in _goals)
+        {
+            if (FindStart(start, budget, current, piece => Geometry.Inside(area, _network.Midpoint(piece))) is { } inGoal)
+                return inGoal with { Goal = name };
+        }
+        return FindStart(start, budget, current, _ => true);
+    }
+
+    private StartChoice? FindStart(int start, WalkBudget budget, Pocket? current, Func<int, bool> wanted)
+    {
         double asked = budget.Asked * _settings.ShortOf;
         List<Pocket> seen = current is null ? [] : [current];
         int tries = 0;
@@ -172,7 +188,7 @@ public sealed class ReachFinder(WalkPlanner planner)
             int live = -1;
             foreach (int piece in _network.Adjacent(node))
             {
-                if (_open.Live(piece) && !seen.Any(p => p.Pieces.Contains(piece)))
+                if (_open.Live(piece) && wanted(piece) && !seen.Any(p => p.Pieces.Contains(piece)))
                     live = piece;
             }
             if (live < 0)

@@ -17,6 +17,9 @@ internal static class Fixture
     public static WalkPlanner Planner(IReadOnlyList<CampaignCoverage>? carried = null, OutreachMarks? marks = null, WalkKind walk = WalkKind.Letterbox, RouteSettings? settings = null) =>
         new(new Openness(new WalkNetwork(AlbanyCreek()), carried ?? [], Today, settings ?? RouteSettings.Defaults, walk, marks));
 
+    public static StreetGraph WithRegion(this StreetGraph graph, StreetRegion region) =>
+        new(region, graph.NodeX, graph.NodeY, graph.NodeOsm, graph.Streets, graph.ShapeStarts, graph.ShapeFlat, graph.BoxStarts, graph.BoxAlong, graph.BoxKinds, graph.BoxLabels, graph.BoxKeys);
+
     public static int Start(this WalkPlanner planner, GeoPoint point) => planner.StartNear(point) ?? throw new InvalidOperationException("No street near the start.");
 
     public static IEnumerable<SideStretch> DeliveredSides(this WalkPlan plan, WalkNetwork network) =>
