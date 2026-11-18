@@ -436,6 +436,42 @@ list: each adds its own reader class instead of editing the store's list, or the
 **For the owner, outside the repo:** connecting Metabase to the `reporting` views in UAT and production (the cluster and
 the login's secret).
 
+### Engine v2 (built 2026-11-18, slice B)
+
+What `Outreach.Routing` now gives the phone and the server; wave 2 builds the screens on it.
+
+- **Walking with no plan (*Just walk*):** the follower never needed a plan. `WalkFollower.Seen(marks)` lists the
+  streets it marked in the order they were walked, each with its sides and letterboxes (homes, less No junk mail,
+  hostile and excluded), for the end screen's "streets the app saw, to untick".
+- **Letterboxing off:** `SetLetterboxing(on, at)` switches it from that moment (on to start). While off, fixes are
+  still followed and count in `WalkedMetres`, and mark nothing; `LetterboxingMetres` is the distance walked with it on.
+- **Driving and buses left out:** a stretch between fixes faster than 9 km/h (`FastestMetresPerSecond`), measured
+  over a 30-second window so GPS jitter never trips it, isn't walked, counted or marked. Fast stretches less than 30
+  seconds apart join into one (a car turning in a cul-de-sac), and anything under 100 m in all is taken as jitter.
+  `Driven` lists each with its start, end and metres ("Driven or on transport, not counted").
+- **Distance walked is measured on a smoothed track** (Claude's, 2026-11-18): until now it summed the straight lines
+  between every fix, so GPS jitter counted as walking. On the fixture's hour-long walk with a fix every second and 4 m
+  of noise, a 3.0 km walk measured 19 km (6.5 km with a fix every five seconds), enough to make a walk look driven to
+  the server's 9 km/h check. Fixes are now averaged over 10 seconds and counted in steps of 8 m: the same walks
+  measure within 6% of the route in every test style.
+- **Leaving a region:** `RegionHandOver.Next(current, regions, point)` says when to switch: once the walker is 1 km
+  past the current region's core (halfway into the 2 km overlap) and inside another's, so walking along the seam never
+  flicks between them; `For(regions, point)` picks the region to start in. `WalkFollower.HandOver(nextGraph, at)` starts
+  the next region's follower with the last minute of fixes (so the street being walked carries on), the letterboxing
+  switches and the skipped bits, counting distance only from the hand-over. The old follower keeps what it had; a
+  street in both regions is one coverage record (shared OpenStreetMap keys).
+- **A campaign's area:** `CampaignCoverage.Area` (a polygon, from `Campaign.Area`). A letterbox outside it counts as
+  done for that campaign, so carrying only Carols plans inside the Carols area, and Carols with General walks where
+  either is open.
+- **Goal progress:** `GoalProgress.Of(graph, area, since, covered, marks)` returns `(Letterboxes, Done)` (and
+  `Share`): the area's deliverable letterboxes in this region, and how many a stretch walked on or after `since`
+  covered. Only letterboxes in the region's core count, so the keeping job adds up each region's result (`+`) with
+  nothing counted twice in the overlaps. The caller passes the coverage it means: one campaign's, or every campaign's
+  for *any campaign*, as `CoveredStretch` turned into this region's streets (`StretchKey.In`).
+- **Start where there's more, in a goal:** `new ReachFinder(planner, goals)` takes the active area goals
+  (`GoalArea(name, area)`); when nearby is done, the start it offers is inside a goal's area if one can hold the whole
+  walk within the usual 4 km, and `StartChoice.Goal` names it. Otherwise the nearest start, as before.
+
 ## What it is
 
 A church member asked for a way to make outreach seamless: put in an address and how far you want to
@@ -738,7 +774,8 @@ outreach works on come in **regions**, which the API builds itself, and which ph
   id, and its version carries on from the last one published (phones holding the old files download again).
 - **Switching a region off** deletes its region record (the `outreach.regions` feed marks it deleted, so phones drop it
   and *Offline maps* stops listing it) and its files from the media bucket, at once. Coverage, marks, follow-ups and
-  history are keyed by streets and stay; switch it on and they show again. Refused while the area is building.
+  history are keyed by streets and stay; switch it on and they show again. Allowed while the area builds (see *Shaping
+  an area while it builds*).
 - **Adding builds only what was added.** The job builds the squares waiting to build, a touching group at a time (so
   squares added on opposite edges don't read the whole area between them), reading the sources for the box round each
   group only (the addresses and land use, the slow part, are queried for those squares; the Queensland extract is
@@ -842,7 +879,8 @@ of squares another area has on (2026-11-15) are gone; the shared grid stays.
   have it (`CellEstimate.AlsoIn`). Switching it off in one area, or deleting that area, leaves it for the others; only a
   square no area has on is deleted (files, feed record, addresses), and *What uses a region* lists only those. Each
   area's drawer says where else a square is ("also in Around the church"), and a square switched off here but on
-  elsewhere reads "Switched off here: it's on in Around the church, so phones still get it."
+  elsewhere reads "Off here · Around the church keeps it on phones" (shortened 2026-11-18, #46: the longer sentence
+  wrapped to a word or three a line in the drawer in Safari)
 - **Building:** an area's build builds the squares it has on that are waiting, whichever area asked for them; an area
   waiting only on squares another area built finishes at once. *Rebuild* marks all of the area's squares, shared ones
   included. An area left built while a square it has on still waits (another area asked for it, then switched it off)
@@ -854,6 +892,25 @@ of squares another area has on (2026-11-15) are gone; the shared grid stays.
   and the rest built by the next run; its old regions are deleted (their ids change once). The owner has nothing to do.
 - **The admin map opens on the church**: the regions list now carries the church's location, as a region no longer
   belongs to one area.
+
+### Shaping an area while it builds (2026-11-18, feedback #46)
+
+The owner, shaping *North Brisbane* in UAT: "Can't switch off zones while they're being built... which means I can't
+keep making the rest of the areas without the zones being saved properly". Switching off (and deleting an area) was
+refused while its build ran, because the build reads its list of waiting squares once at the start: a square switched
+off mid-build had its region, files and addresses deleted by the save, and the build then published it again, so it
+came back in the feed and the media bucket while off.
+
+- **Every change is saved at once, whatever the build is doing.** Switching off, on, adding and deleting an area never
+  wait for a build, and several saves in a row work.
+- **The build checks before each region.** A square switched off while waiting is dropped from the run; one whose map
+  is being cut when it's switched off is thrown away before anything is uploaded; one switched off while the area
+  rebuilds stays deleted. A square added joins the queue: the area goes back to waiting and builds it next.
+- **One lock guards region files** (`RegionFilesLock`, a Postgres advisory lock): publishing a region (the still-on
+  check, the uploads and its records), replacing a build's addresses, clearing empty squares and forgetting old files
+  take it, and so does switching off. A save waits at most for one region's upload.
+- **No area is left built while it has squares waiting.** A save that lands as a build finishes can leave its new
+  squares waiting in a built area; the build job puts such an area back to waiting before it sleeps.
 
 ### The map's look (2026-11-15)
 

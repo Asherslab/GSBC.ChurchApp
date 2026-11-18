@@ -11,6 +11,7 @@
 - Docs: record decisions in the feature's doc, dated, as the owner's where they are. The repo is public: no real people's names, emails, keys or the owner's employer.
 - No comments (hook). InspectCode clean for files you touch. Keep the project map current if projects change.
 - Commit on your branch in reviewable steps; don't push or merge. Report briefly, in plain English: what changed for the owner, what you checked, what's open for them, screenshot paths.
+- **Tell the orchestrator yourself:** when you finish (your final report), and whenever you're waiting on the owner (a question in your node, a decision page open), SendMessage the orchestrator's session (its name is in `ListAgents`; it's the one the owner talks to, e.g. "Main App Dev 3") with a one-paragraph summary. Don't wait to be checked on (owner, 2026-11-18: "get the agents to report back to you").
 - <Stations working at the same time.> Before your final commit merge `skeleton/backbone` again in case one was merged first.
 - If a genuine design choice remains that these decisions don't settle, ask the owner with AskUserQuestion in your node (they get a notification) and carry on with the rest meanwhile. Otherwise build.
 - Check your work in the admin panel (headless) and/or your own Simulator, as fits.

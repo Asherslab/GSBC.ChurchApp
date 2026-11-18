@@ -1851,6 +1851,7 @@ span.stage-pipeline__stage { pointer-events: none; }
 .map-workspace__foot .save-bar__row { flex-wrap: nowrap; }
 .map-workspace__foot .save-bar__row > .btn { padding-inline: var(--space-md); }
 .map-workspace__foot { flex: none; padding: var(--space-md) var(--space-lg); border-top: 1px solid var(--line); background: var(--page); }
+@media (max-width: 1200px) { .map-workspace__foot .save-bar__row > .btn { padding-inline: var(--space-sm); } }
 .map-workspace__map { position: relative; grid-column: -2 / -1; min-width: 0; min-height: 0; }
 .map-workspace__map > .map-view { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 .map-workspace__map .map-view__map, .map-workspace__map .map-view__overlay { grid-area: 1 / 1; }
