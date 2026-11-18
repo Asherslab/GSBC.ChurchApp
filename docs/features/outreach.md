@@ -429,6 +429,42 @@ list: each adds its own reader class instead of editing the store's list, or the
 **For the owner, outside the repo:** connecting Metabase to the `reporting` views in UAT and production (the cluster and
 the login's secret).
 
+### Engine v2 (built 2026-11-18, slice B)
+
+What `Outreach.Routing` now gives the phone and the server; wave 2 builds the screens on it.
+
+- **Walking with no plan (*Just walk*):** the follower never needed a plan. `WalkFollower.Seen(marks)` lists the
+  streets it marked in the order they were walked, each with its sides and letterboxes (homes, less No junk mail,
+  hostile and excluded), for the end screen's "streets the app saw, to untick".
+- **Letterboxing off:** `SetLetterboxing(on, at)` switches it from that moment (on to start). While off, fixes are
+  still followed and count in `WalkedMetres`, and mark nothing; `LetterboxingMetres` is the distance walked with it on.
+- **Driving and buses left out:** a stretch between fixes faster than 9 km/h (`FastestMetresPerSecond`), measured
+  over a 30-second window so GPS jitter never trips it, isn't walked, counted or marked. Fast stretches less than 30
+  seconds apart join into one (a car turning in a cul-de-sac), and anything under 100 m in all is taken as jitter.
+  `Driven` lists each with its start, end and metres ("Driven or on transport, not counted").
+- **Distance walked is measured on a smoothed track** (Claude's, 2026-11-18): until now it summed the straight lines
+  between every fix, so GPS jitter counted as walking. On the fixture's hour-long walk with a fix every second and 4 m
+  of noise, a 3.0 km walk measured 19 km (6.5 km with a fix every five seconds), enough to make a walk look driven to
+  the server's 9 km/h check. Fixes are now averaged over 10 seconds and counted in steps of 8 m: the same walks
+  measure within 6% of the route in every test style.
+- **Leaving a region:** `RegionHandOver.Next(current, regions, point)` says when to switch: once the walker is 1 km
+  past the current region's core (halfway into the 2 km overlap) and inside another's, so walking along the seam never
+  flicks between them; `For(regions, point)` picks the region to start in. `WalkFollower.HandOver(nextGraph, at)` starts
+  the next region's follower with the last minute of fixes (so the street being walked carries on), the letterboxing
+  switches and the skipped bits, counting distance only from the hand-over. The old follower keeps what it had; a
+  street in both regions is one coverage record (shared OpenStreetMap keys).
+- **A campaign's area:** `CampaignCoverage.Area` (a polygon, from `Campaign.Area`). A letterbox outside it counts as
+  done for that campaign, so carrying only Carols plans inside the Carols area, and Carols with General walks where
+  either is open.
+- **Goal progress:** `GoalProgress.Of(graph, area, since, covered, marks)` returns `(Letterboxes, Done)` (and
+  `Share`): the area's deliverable letterboxes in this region, and how many a stretch walked on or after `since`
+  covered. Only letterboxes in the region's core count, so the keeping job adds up each region's result (`+`) with
+  nothing counted twice in the overlaps. The caller passes the coverage it means: one campaign's, or every campaign's
+  for *any campaign*, as `CoveredStretch` turned into this region's streets (`StretchKey.In`).
+- **Start where there's more, in a goal:** `new ReachFinder(planner, goals)` takes the active area goals
+  (`GoalArea(name, area)`); when nearby is done, the start it offers is inside a goal's area if one can hold the whole
+  walk within the usual 4 km, and `StartChoice.Goal` names it. Otherwise the nearest start, as before.
+
 ## What it is
 
 A church member asked for a way to make outreach seamless: put in an address and how far you want to
