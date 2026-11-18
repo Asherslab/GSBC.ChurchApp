@@ -240,8 +240,9 @@ the `Release` configuration and `gsbc-media`/`gsbc-private`.
 - **baptist.com.au** → **Network** → **gRPC**: on (native gRPC to `uat-app`; the phone uses gRPC-Web today).
 - **R2** → **Create bucket** `gsbc-uat-media`, and again `gsbc-uat-private`. Leave the `r2.dev` URL off on both.
 - `gsbc-uat-media` → **Settings** → **Custom Domains** → **Connect Domain** → `uat-media.baptist.com.au`.
-- `gsbc-uat-media` → **Settings** → **CORS Policy** → **Add CORS policy**, for fonts in the admin panel:
-  `[{"AllowedOrigins":["https://uat-app.baptist.com.au"],"AllowedMethods":["GET","HEAD"],"AllowedHeaders":["*"],"MaxAgeSeconds":86400}]`.
+- `gsbc-uat-media` → **Settings** → **CORS Policy** → **Add CORS policy**, for fonts in the admin panel and map
+  files read by range from the app and the admin panel (set 2026-11-18):
+  `[{"AllowedOrigins":["https://uat-app.baptist.com.au","capacitor://localhost"],"AllowedMethods":["GET","HEAD"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag","Content-Range","Content-Length","Accept-Ranges"],"MaxAgeSeconds":86400}]`.
 - `gsbc-uat-private` → **Settings** → **CORS Policy**, for uploads:
   `[{"AllowedOrigins":["https://uat-app.baptist.com.au","capacitor://localhost"],"AllowedMethods":["PUT"],"AllowedHeaders":["content-type"],"MaxAgeSeconds":3600}]`.
 - `gsbc-uat-private` → **Settings** → **Object lifecycle rules** → **Add rule**: prefix `uploads/`,
