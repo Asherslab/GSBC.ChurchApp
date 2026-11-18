@@ -124,7 +124,7 @@
         + (Dropped < Off.Count ? $" {MapAreaWords.ChangeSummary([.. SwitchingOff.Where(cell => cell.OtherAreas.Count > 0)], 0, null)}" : "")
         + (On.Count > 0 ? $" {OutreachWords.Plural(On.Count, "new region builds", "new regions build")} straight after." : "");
 
-    private RenderFragment All(MapAreaList list) => @<div>
+    private RenderFragment All(MapAreaList list) => @<text>
         <PaneHead Title="Map areas" Lead="@Lead" />
         <Notice Tone="NoticeTone.Warning" Text="@_problem" />
         @if (list.Areas.Count == 0)
@@ -138,7 +138,7 @@
                 {
                     <ListRow Title="@area.Name" Subtitle="@MapAreaWords.State(area)" OnClick="() => OpenAsync(area, fly: true)" Actions="@ActionsFor(area)">
                         <Below>
-                            @if (area.State == MapAreaStates.Building && area.Steps > 0)
+                            @if (area is { State: MapAreaStates.Building, Steps: > 0 })
                             {
                                 <ProgressTrack Fraction="MapAreaWords.Progress(area)" Label="How far the build has got" Class="outreach-areas__progress" />
                             }
@@ -152,23 +152,23 @@
             </div>
             <p class="field__hint outreach-map-areas__hint">Open an area to switch its regions off or on, or to add regions on its edge. Building takes a few minutes; phones get the new maps by themselves.</p>
         }
-    </div>;
+    </text>;
 
     private RenderFragment Back => @<div class="outreach-map-areas__back">
         <Button Small="true" Variant="ButtonVariant.Quiet" Icon="arrow-left" OnClick="BackAsync">All map areas</Button>
     </div>;
 
     private RenderFragment Chosen => _area is not { } area
-        ? @<div>
+        ? @<text>
             @Back
             <EmptyState Icon="@AppIcons.MapAreas" Title="That map area isn't there any more" Body="It may have been deleted. The other map areas are under All map areas." />
-        </div>
-        : @<div>
+        </text>
+        : @<text>
             @Back
             <PaneHead Title="@area.Name" Lead="@MapAreaWords.Regions(area)" Actions="@ActionsFor(area)" />
             <div class="area-desk__state">
                 <p class="area-desk__state-line"><Pill Tone="StateTone(area)">@StateWord(area)</Pill> <span>@MapAreaWords.StateDetail(area)</span></p>
-                @if (area.State == MapAreaStates.Building && area.Steps > 0)
+                @if (area is { State: MapAreaStates.Building, Steps: > 0 })
                 {
                     <ProgressTrack Fraction="MapAreaWords.Progress(area)" Label="How far the build has got" />
                 }
@@ -212,7 +212,7 @@
                     }
                 </div>
             }
-        </div>;
+        </text>;
 
     private RenderFragment? ChosenFoot => _area is null
         ? null
@@ -223,7 +223,7 @@
             </div>
             : @<p class="outreach-map-areas__summary">Phones download the region they walk in. Switching one off deletes its maps unless another area has it on; coverage and history there stay.</p>;
 
-    private RenderFragment Adding => @<div>
+    private RenderFragment Adding => @<text>
         @Back
         <PaneHead Title="Add a map area" Lead="Find the town or suburb, or click the map. The area is cut into regions of about 10 km; once it's built you can switch regions off or add more on its edge." />
         <SearchField Label="Find a town or suburb" Placeholder="Town or suburb" Value="@_search" ValueChanged="SearchAsync" AutoFocus="true" />
@@ -266,7 +266,7 @@
             }
         }
         <Notice Tone="NoticeTone.Warning" Text="@_problem" />
-    </div>;
+    </text>;
 
     private string? RadiusProblem => _radius.Trim().Length > 0 && MapAreaWords.Radius(_radius) is null ? "Between 1 and 30 kilometres." : null;
 
@@ -517,7 +517,8 @@
         Map.Redraw();
         if (MapAreaWords.Radius(_radius) is not { } radius)
             return;
-        _previewing?.Cancel();
+        if (_previewing is not null)
+            await _previewing.CancelAsync();
         CancellationTokenSource previewing = _previewing = new CancellationTokenSource();
         _estimating = true;
         _problem = null;
