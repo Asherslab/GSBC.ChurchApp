@@ -1,7 +1,8 @@
 # Outreach
 
 Status: interviewed 2026-11-14 (*The interview*, below: it supersedes the draft where they differ); being built from
-2026-11-14 in stages. Draft 2026-10-27. Extends [SPEC.md](../../SPEC.md). A POC is in the PWA spike
+2026-11-14 in stages. **Outreach v2** interviewed 2026-11-18 (its own section, below; it wins where it differs, and has
+the build plan). Draft 2026-10-27. Extends [SPEC.md](../../SPEC.md). A POC is in the PWA spike
 (`spikes/app-poc`, More → Outreach and the Hub tile): its engine and planner tools are the starting point, its rough
 edges are not.
 
@@ -65,6 +66,368 @@ Decided:
   that address is then skipped for doorknocking and letterboxing.
 - **Reporting:** the coverage map with expiry; totals over time (letterboxes, km, walks, conversations, per week, month,
   outreach day and campaign); each walker's own history.
+
+## Outreach v2 (interviewed 2026-11-18)
+
+The owner tried Outreach in UAT on the admin panel and their phone and sent ten ideas (UAT feedback #39–#45, #47–#49;
+#46 is a bug fixed on its own). This section is the design for them; it wins over anything earlier in this doc where
+they differ. The owner's answers are theirs; *Claude's default* marks what the owner hasn't decided and may change.
+Nothing here is built yet: *Building v2* at the end is the plan.
+
+### Where things stood (checked in the code, 2026-11-18)
+
+| # | The owner asked | What was there |
+|---|---|---|
+| 39 | Seed outreach from old records | Nothing: coverage comes only from walks, and coverage over a year old is deleted |
+| 40 | Letterbox and doorknock in one walk | A walk is one `WalkMode`; *At a door* shows only on a doorknock walk |
+| 41 | Coverage in the app | The phone draws streets done recently faintly on a walk's plan only; the coverage map is admin only |
+| 42 | Tracts handed out without a walk | Nothing: the only record of outreach is a walk |
+| 43 | Track everything whether a leaderboard is on or not | Already true for walks: totals, Numbers and *My outreach* count every walk; the switch only publishes `outreach.leaderboards`, and **the phone shows no leaderboard anywhere** |
+| 44 | Record single conversations during the week | *Spoke to someone* is a count on a walk; *Spoke, follow-up wanted* (doorknocking only) keeps a first name, contact and note with consent |
+| 45 | "Who are we praying for" from those | Nothing; Prayer (the pastoral team and the prayer wall) is separate and dropped contact details on 2026-11-16 |
+| 47 | Campaigns define the areas they're for | `Campaign.Area` (polygon) and `Regions` are in the contract and saved by the server, but **the admin panel has nowhere to set them** (the form passes them through; the card always says *No area yet*) and **the phone ignores them** (it doesn't pick the campaign near you, as the 2026-11-14 interview meant) |
+| 48 | Goals; boundaries drawn as lines (a river) | Neither: every area is a polygon drawn by clicking corners |
+| 49 | Freeform walking, like Strava | Every walk starts from a plan (`WalkStart` carries the plan's summary); the follower already marks whatever streets you actually walk, plan or not |
+
+### The owner's answers (2026-11-18)
+
+- **Old records (#39) are paper maps marked by hand.** Seeding gives **old coverage plus saved areas**: streets get their
+  real "last done" date, so the coverage map shows the history and anything inside the rest period is avoided, and the
+  areas the church used become saved areas. Staff put it in by **marking streets done on a date, on the map** (the
+  same tools as *Mark as not done*).
+- **One walk does both (#40):** letterboxing is on by default and *At a door* is always there, on any walk (planned,
+  freeform, a day's route). Choosing doorknocking when planning only changes the pace the route is sized by.
+- **Coverage on the phone (#41), for everyone with the app,** read only: what's done recently and what's open, for the
+  campaigns you carry, and goals; never who walked it.
+- **Tracts handed out without a walk (#42)** are a quick *Log outreach* entry from the Outreach page: how many, which
+  campaign, when (today by default), and optionally a conversation. No place is kept.
+- **Leaderboards go (#43).** The owner: "we're going to remove the leaderboards. instead - everything is totaled and
+  tracked, and we'll make dashboards out of it as needed/desired later on. delete nothing historical, keep it all. i'll
+  likely point my metabase instance at the DB". And on contact details from follow-ups: **keep those too**. *Count me
+  by name* goes as well: **signed-in walkers are always counted by name** (staff see who did what).
+- **A conversation (#44)** keeps when, the campaign, what happened (shared the gospel, invited to church, prayed with
+  them, other), an optional first name and an optional short note or prayer point. No address or contact, unless they
+  asked to be contacted.
+- **The prayer list (#45) is the whole outreach ministry's:** every conversation with a prayer point is on it, for
+  members of a ministry running outreach, **on the phone and in the admin panel**. Points stay until **admins retire
+  them**, and admins decide how far back the list reaches ("let admins decide when they retire them, how long back
+  that time, etc.").
+- **Follow-ups are admin only** (owner: "follow ups is admin only, but should likely include the prayer list stuff, etc
+  if that makes sense?"): they're worked in the admin panel, beside the prayer list.
+- **A goal (#48) is either kind,** an area to cover or a number to reach, **with an optional date**. A number counts
+  letterboxes, tracts handed out (letterboxes plus tracts logged) or conversations.
+- **Boundaries are lines that cut (#48):** draw a line (along the river, a highway) across an area; the side you pick is
+  kept. Drawn by clicking points, snapping to the map's streets and water where close; saved lines can be reused.
+- **A campaign's area (#47) is set on the map and steers the phone:** inside it the campaign is offered, Walk now
+  prefers its open streets, and its coverage and progress are measured over it. Outside it the campaign can still be
+  carried.
+- **A freeform walk (#49) marks streets only while *Letterboxing* is on:** on, streets you pass are marked done as on any
+  walk; off, you're just walking (a commute), and tracts handed out and conversations still count. Pause for driving as
+  now; fix it at the end.
+- **Metabase:** the owner left the shape to Claude ("whatever you recommend based on the schema"): *Reporting*, below.
+
+### Ways of doing outreach
+
+Three ways in, one walking screen, and one entry for outreach that isn't a walk:
+
+| | Starts with | Streets marked | Ends with |
+|---|---|---|---|
+| **Walk now** | A plan: time or distance, from here or a place | While *Letterboxing* is on | The line of stops, as now |
+| **Just walk** (new, #49) | Nothing: Start | While *Letterboxing* is on | The streets the app saw, to untick |
+| **A day's route** | The route | While *Letterboxing* is on | The line of stops |
+| **Log outreach** (new, #42) | A sheet | None | Saved at once |
+
+- **Just walk** (*Claude's default* name, for the decision page to settle): Start from the Outreach page, no plan, no
+  route on the map; the map follows you and shows what's open and done around you (the coverage of the campaigns you
+  carry). Everything else is the walking screen and Live Activity as they are.
+- **Letterboxing on or off** is a switch on every walk (and a button on the Live Activity), on to start (*Claude's
+  default*; the decision page may make Just walk ask). Off, the follower still counts distance and time but marks no
+  street done and the walk's line is drawn plainly, not as delivered.
+- **Driving and buses are left out by themselves** (*Claude's default*): today the server flags a whole walk as doubtful
+  when it averages faster than the fastest setting (9 km/h), and a commute with a drive in it would trip it. The phone
+  now leaves out any stretch between fixes faster than that (it isn't walked, isn't counted in metres and marks
+  nothing), shows it on the end screen as "Driven or on transport, not counted", and the server's check stays as it
+  is. Pause still works.
+- **Crossing regions:** a planned walk stays in one region. A Just walk may go further (a commute): when you leave the
+  region's bounds the phone switches to the region you're now in (downloading it if needed and allowed), and each piece
+  names its region (*Claude's default*; regions overlap by 2 km, so nothing is lost at the seam).
+- **At a door, on every walk (#40):** *At a door* sits beside *No junk mail* and *Spoke to someone* on every walk, and on
+  the Live Activity it's always there. A walk's `Mode` stays only as the pace a plan was sized by; a doorknock plan still
+  asks for pairs when settings say so. A walk that recorded any doors counts as doorknocking in Numbers as well as
+  letterboxing.
+- **Tracts handed out on a walk** (*Claude's default*): a *Handed one out* count on the walking screen's ⋯ (not
+  a main button: letterboxes are counted from streets), so a commute with letterboxing off can still say "gave out 6".
+- **Log outreach** (#42): from the Outreach page and My outreach. Tracts handed out (a number, 0 allowed), the campaign
+  (the ones you carry, first by default), the day (today, or back up to a week), and *Add a conversation* (the same
+  sheet as on a walk). No place. Sent through the outbox with a phone-made id; it shows in My outreach and counts in
+  Numbers, goals and Reporting. The sender can change or delete it from My outreach (create means delete).
+
+### Conversations and the prayer list
+
+- **A conversation** (`Conversation`, a record of its own): a phone-made id; when; the campaign; the walk it was on, if
+  any, and the address only when it was at a door; **what happened**, one or more of *Shared the gospel*, *Invited them
+  to church*, *Prayed with them*, *Other*; an optional **first name**; an optional **note or prayer point** (300
+  characters, *Claude's default*). Recorded from a walk (*Spoke to someone* opens the sheet; one tap with nothing filled
+  still counts, as now), at a door (*Spoke with them*), or in *Log outreach*. *Spoke to someone* on the Live Activity
+  stays one tap: it counts a conversation with nothing filled, which the walker can fill in from My outreach later
+  (*Claude's default*).
+- **They'd like someone to get in touch** is a tick on any conversation, not just at a door: then a phone or email is
+  asked for, kept only when *They agreed to be contacted* is on, as now. That's a **follow-up**.
+- **Who sees what:**
+
+  | Who | Sees |
+  |---|---|
+  | The walker | Their own conversations, in My outreach (`outreach.mine`) |
+  | Members of a ministry running outreach (`outreach.prayer.view`, new) | **The prayer list:** each conversation with a prayer point, its first name, what happened, when, the campaign and who wrote it ("Sam S."); never contacts or addresses |
+  | `outreach.review` | Follow-ups with their contact details, in the admin panel only; retiring prayer points |
+  | Reporting (Metabase) | Every conversation, without contacts (*Reporting*) |
+
+  `outreach.prayer.view` is a ministry permission given to the ministry's Team, Leader and Admin roles (Team is how
+  Ministries names members; `AddToSystemRole`, as today). *Claude's default*: a member sees the list at every ministry
+  running outreach they belong to (they share one set of campaigns, so one list).
+- **The prayer list** (`outreach.prayer` feed, audience `outreach.prayer.view` at the ministry): on the phone, *Who we're
+  praying for* on the Outreach page for those who hold it (read from Sync, works offline); in the admin panel, on the
+  Follow-ups tab beside follow-ups. Newest first; filter by campaign.
+  - **Retired by admins** (`outreach.review`): *Retire* takes a point off the list (kept, not deleted); *Bring back*
+    restores it. The walker can retire their own (*Claude's default*).
+  - **How far back the list reaches** is a setting (*Prayer list shows the last …*, default 6 months, *Claude's
+    default*); older points leave the list and stay in the database.
+  - *Answered* (*Claude's default*: a point can be marked answered by its walker or an admin, with an optional line, and
+    stays on the list marked so until retired).
+- **Follow-ups** (`outreach.review`, admin panel only): the Follow-ups tab lists every follow-up (open first, then done)
+  with what happened, the prayer point and the contact; *Mark followed up* as now. The leaders' notification stays and
+  opens the admin panel's Follow-ups (*Claude's default*). **The `outreach.follow-ups` feed stops syncing to phones**, so
+  no contact details sit on anyone's phone (*Claude's default*, from "admin only"). The walker still sees their own
+  conversation in My outreach, without the contact once sent (*Claude's default*).
+- **Prayer and the outreach prayer list stay apart** (*Claude's default*): Prayer is people asking the church to pray for
+  them (the pastoral team, the wall, approved by staff); the outreach list is the ministry praying for people they've
+  met, who never asked the app for anything. Mixing them would put strangers' names in front of the church without their
+  say. Later, if wanted: a leader's *Ask the church to pray* turns a point into a Prayer request written at the desk
+  (Prayer's existing *Writing a request at the desk*), with no name, through Prayer's own approval.
+- **Deleting an account** (`IPersonData`): their conversations stay, without who wrote them (the list shows "Someone
+  from the team"); their logged outreach stays in totals without them. **The person met is not an account**, so
+  nothing about them is forgotten by itself (owner: keep contacts too); staff delete a follow-up or conversation by hand
+  from its ⋯ if someone asks (create means delete).
+
+### Goals (#48)
+
+- **A goal:** a name; a campaign or *any campaign* (*Claude's default*: any, unless chosen); **an area, a number, or
+  both**; an optional start date (default the day it's made) and an optional target date.
+  - **An area goal's progress** is the share of the area's letterboxes done **at least once since the goal started**,
+    by any walk of its campaign (or any campaign), so it keeps climbing past the rest period. Old records marked done
+    before the start don't count toward it (*Claude's default*).
+  - **A number goal** counts letterboxes, tracts handed out (letterboxes plus tracts logged) or conversations since its
+    start.
+  - With a target date, it says whether it's on pace ("62% · on pace for 30 June").
+- **Where it shows:** the admin panel's Map tab (a *Goals* job: list, draw, progress on the map) and Campaigns (a
+  campaign's goals in its record); the phone's Outreach page (active goals with their progress) and the coverage view
+  (the area's streets still to do). How it looks is for the decision page.
+- **Steering walks** (*Claude's default*): Walk now plans as it does; when nearby is done, *Start where there's more*
+  prefers a start inside an active area goal, and the phone's coverage view shows the goal's streets not done since it
+  started. No goal ever overrides the rest period.
+- **Worked out on the server** by the keeping job (every 15 minutes), with the route engine over the regions' street
+  files (the server reads them from the media bucket as the admin panel does), and published in `outreach.goals`
+  (everyone). Coverage is now kept for good (*Keeping everything*), so a goal can look back as far as it needs.
+- **Finishing and deleting:** a goal is done when it reaches its target (it says so, and stays shown for 14 days,
+  *Claude's default*); staff can delete a goal from its ⋯ (its coverage and walks are untouched).
+- **Permission:** `outreach.plan` (planning work, admin panel only).
+
+### Lines that cut an area (#48)
+
+- **Every polygon drawn on the admin map** (a goal's area, a campaign's area, a saved area, a skip area, a day's area)
+  gets **Cut along a line** in its drawing bar: draw a line across the shape by clicking points, or pick a saved line;
+  then click the side to keep. Points snap to a street or a river's edge within about 12 pixels (from the base map's
+  own lines, *Claude's default*). The result is stored as an ordinary polygon, so nothing that reads areas changes.
+- **Saved lines** (`Boundary`: name and points, `outreach.plan`) can be saved from the cut and reused: "Brisbane River"
+  drawn once cuts every area after. Deleting a line leaves areas cut by it as they are.
+- **Map squares stay squares** (*Claude's default*): a region is a square of map files; a line can't make a phone
+  download half a square. A goal or campaign area cut by the river is what reaches walkers.
+
+### Campaign areas (#47)
+
+- **Set on the Map tab:** the campaign's record gets *Draw its area* (or *Use a saved area* / *Use a goal's area*),
+  which opens the Map tab drawing it, with the line cut above. Regions are no longer picked by hand: a campaign's
+  regions are the squares its area touches (worked out on save; `Campaign.Regions` stays, filled by the server, and
+  `IRegionUses` reads it as now). Clearing the area makes it a campaign for anywhere again.
+- **On the phone:**
+  - **Offered where it applies:** on the Outreach page, when you're inside the area of an ongoing campaign you don't
+    carry: "You're in the Carols area. Carry Carols invitations too?" with *Carry it* (*Claude's default* words). Not
+    shown again for that campaign that day once dismissed.
+  - **Walk now prefers its streets:** for a campaign with an area, a letterbox outside the area counts as already done
+    for that campaign, so carrying only Carols plans inside the Carols area, and carrying Carols and General walks where
+    either is open. (In the engine, one rule where openness is worked out.)
+  - **Its region comes first:** the phone keeps an ongoing campaign's regions when the campaign is carried (as for an
+    outreach day's region).
+- **Coverage and numbers** for a campaign with an area are measured over its area (the admin coverage figures, goals).
+
+### Coverage on the phone (#41)
+
+- **For everyone with the app,** from the Outreach page (*See what's been done*, *Claude's default* words): the map of
+  where you are, each street side drawn as done recently (fading over the rest period, as in the admin panel) or open,
+  for the campaigns you carry (switchable there), the active goals' areas, and your own walks lightly if you choose.
+  Never who walked a street. No junk mail, hostile and skip marks are not drawn (*Claude's default*: they're for the
+  walking screen at the letterbox).
+- **Read from Sync only:** the `outreach.coverage`, `outreach.goals`, `outreach.campaigns` feeds and the region's
+  streets file the phone already keeps. Offline it shows what it has, with when it was last updated.
+- **From the map,** *Walk from here* plans a Walk now from the place you tap.
+
+### Old records (#39)
+
+- **Mark as done on a date** joins *Mark as not done* in the Map tab's Coverage job (`outreach.coverage.expire`, renamed
+  in the UI *Change what's done*; *Claude's default*: the same people who can undo coverage can add it). Choose the
+  campaign and the date (in the past), then click streets, brush along them or draw round them (the same tools); the
+  rail says how many sides and letterboxes. *Save as a saved area too* keeps the shape drawn as a named saved area.
+- **Stored as coverage** with source *From old records* (`CoverageSource.OldRecords`) and a batch id; each batch is listed
+  in the job ("Albany Creek, March 2025 · 412 letterboxes · entered by Sam") with *Delete* in its ⋯, which takes
+  exactly that batch away (create means delete).
+- **It counts as coverage** for the rest period, the coverage map and the phone, like a walk on that day. It is **not a
+  walk**: no walker, no totals in Numbers' walks or a person's history; Numbers shows it apart as "from old records"
+  (*Claude's default*), and Reporting has it as its own source.
+- Only streets inside built regions can be marked (the streets must be on the map); the paper maps' areas outside them
+  need a map area first.
+
+### Keeping everything (#43)
+
+The owner: "delete nothing historical, keep it all". What the code deletes today, and what changes:
+
+| Today | From v2 |
+|---|---|
+| Coverage over a year old is deleted | Kept. Feeds still carry only the rest period |
+| *Knocked, no answer* deleted after the rest period | Kept; only the rest period's reopen doors |
+| No junk mail marks expire after two years | Kept as history; a mark older than the setting stops skipping (as now) but isn't deleted |
+| Done follow-ups deleted after 90 days, open after a year | Kept, contacts too (owner) |
+| Resolved reports and their photos deleted after 90 days | Kept, photos too |
+| Claims deleted when the day ends | Kept (off the feed when the day ends) |
+| Deleting a campaign deletes its coverage, no-answer doors and past days | *Claude's default*: deleting a campaign takes it out of every list, feed and choice, and keeps its history (coverage, days, walks) under its name in Reporting and Numbers ("Carols 2025, deleted") |
+| Leaderboards and *Count me by name* | Gone (below) |
+
+- **What still deletes:** what staff delete by hand from a ⋯ (a report, a follow-up, a conversation, a skip, an old
+  records batch, a goal, a line), which is what create means delete asks for; and a deleted account's link to its
+  walks, conversations and logs (`IPersonData`, required by the app's rules).
+- **Settings that only deleted** (how long done follow-ups are kept) go; *how long No junk mail marks skip* stays.
+
+### Leaderboards and *Count me by name* go (#43)
+
+- Gone: the campaign's *Show a leaderboard* switch and `Campaign.Leaderboard`, the `outreach.leaderboards` feed (its
+  records published as deleted so phones drop them), the leaderboard job, Numbers' line on which campaigns show one;
+  `Counting` (`CountingSave`, `YourCounting`) and *Count me by name* on My outreach.
+- **Signed-in walkers are always counted by name** (owner). A walker who had turned it off is named from the change
+  (*Claude's default*: the release note says so; the Settings group *Counting* goes). Signed-out walks stay anonymous,
+  as there's no name.
+- Numbers keeps its walkers list (everyone signed in, by letterboxes) and gains tracts logged and conversations.
+
+### Reporting (Metabase)
+
+*Claude's default* (owner: "whatever you recommend based on the schema"):
+
+- **A `reporting` schema of plain views,** made by migrations and kept working across them (a test reads every view after
+  migrating): `reporting.outreach_walks` (one row per walk: when, campaigns, mode, letterboxing share, metres,
+  letterboxes, doors, conversations, tracts, day, route, walker's name or blank), `reporting.outreach_coverage` (per
+  street side, campaign, date, source, suburb, region), `reporting.outreach_conversations` (what happened, campaign,
+  when, first name, prayer point, follow-up wanted and done; **no contact details**), `reporting.outreach_logged`,
+  `reporting.outreach_days`, `reporting.outreach_goals` (with progress), `reporting.outreach_campaigns` (deleted ones
+  included). Names are people's display names, never emails.
+- **A read-only login** (`reporting_reader`) granted `SELECT` on the `reporting` schema only. Other features can add
+  their own views later.
+- **Connecting Metabase** in UAT and production (the cluster, the login's password as a secret) is the owner's: nothing
+  in this repo touches the cluster.
+
+### Hard rules, checked
+
+- **gRPC only:** every new call is a gRPC method; no new HTTP path.
+- **The app reads through Sync and writes through the outbox:** conversations, logged outreach, retiring one's own
+  prayer point and freeform walks' pieces go through the outbox with phone-made ids; the coverage view, goals, the
+  prayer list and campaign areas come from feeds. No new direct calls.
+- **Access:** `outreach.prayer.view` (new) for the list; `outreach.review` for follow-ups and retiring;
+  `outreach.plan` for goals, lines and campaign areas; `outreach.coverage.expire` for old records.
+- **Create means delete:** logged outreach, conversations, goals, lines and old-records batches each have a delete.
+- **Where tools live:** goals, lines, campaign areas, old records and follow-ups are admin only (planning, and the owner
+  for follow-ups); the prayer list is on the phone because praying is the ministry's day-to-day.
+
+### Design questions for the decision pages
+
+Each build station puts its own on the impeccable decision page (never in chat):
+
+1. **Starting outreach on the Outreach page:** how *Just walk*, Walk now, today's outreach day and *Log outreach* sit
+   together (and the campaign offer).
+2. **The walking screen with *Letterboxing* off and *At a door* always there:** where the switch lives, how a walk that
+   isn't letterboxing looks on the map, *Handed one out*, and the Live Activity's buttons with a fifth action.
+3. **The conversation sheet** (on a walk, at a door, in Log outreach): what happened, first name, prayer point, *They'd
+   like someone to get in touch*, one-handed.
+4. **The end of a Just walk:** the streets seen with no plan to compare to, and the driven stretches left out.
+5. **Coverage on the phone:** how done and open read on a small screen, the campaign switch, goals over it.
+6. **Goals:** a goal's progress on the phone's Outreach page and in the admin panel (card, ring, bar, map), and on pace.
+7. **Who we're praying for** on the phone, and the Follow-ups tab with the prayer list in the admin panel.
+8. **Cut along a line:** drawing the line, choosing the side, snapping, saved lines.
+9. **Mark as done on a date** in the Coverage job, and the batches list.
+
+### Building v2
+
+Two waves. Wave 1's three slices run in parallel (they touch different projects); wave 2 starts once **A** and **B**
+have merged, and its four slices run in parallel with the file boundaries below. Every slice: release note
+(`added:` its date), tests for the real rules, impeccable for any UI.
+
+**Wave 1**
+
+- **A. Foundations v2 (backend, no screens beyond removals).** Contracts, records, migrations, services, feeds and
+  rules for all of v2, so wave 2 never edits `OutreachMessages.cs`, `OutreachDbContext` or migrations at once.
+  - Contracts (`Outreach.Contracts`): new files `OutreachConversationMessages.cs`, `OutreachGoalMessages.cs`,
+    `OutreachLogMessages.cs`; `WalkPiece` gains `Letterboxing`, `Tracts`, `Region`, a freeform flag and `Driven`
+    metres; `CoverageSource.OldRecords`; `OutreachPermissions.PrayerView`; feeds `outreach.prayer`, `outreach.goals`;
+    `outreach.mine` adds conversations and logs; remove `Leaderboard`, `Counting`, `YourCounting`.
+  - Api: `Conversations` (record, edit, delete, retire, answered), `LoggedOutreach`, `Goals` + `Boundaries` (save,
+    delete), `OldRecords` (mark done on a date, list batches, delete a batch), the campaign area's regions worked out
+    on save; `OutreachKeeping` stops every automatic delete in *Keeping everything*; campaign delete keeps history;
+    `OutreachLeaderboards` and counting removed; follow-ups from any conversation; the follow-ups feed admin only;
+    `OutreachPersonData` for conversations and logs; goal progress in the keeping job (calls **B**'s
+    `GoalProgress`, so A stubs it behind an interface until B merges, or merges after B).
+  - The `reporting` schema views and `reporting_reader` role (a migration, plus a test that every view reads).
+  - Removals in the UI (no design): the campaign's leaderboard switch, Numbers' leaderboard line, *Count me by name*,
+    the Settings *Counting* group and the done-follow-ups keep setting.
+  - Projects: `Outreach.Contracts`, `Outreach.Api` (+ Data/Migrations), small edits in `Outreach.Admin` and
+    `Outreach.App` for the removals; tests in the Outreach test projects.
+- **B. Engine v2 (`Outreach.Routing` only).** The follower without a plan (Just walk), *Letterboxing* off (distance
+  without marking), stretches faster than walking left out and reported, a region hand-over for a walk that leaves its
+  region, openness masked by a campaign's area, `GoalProgress` (an area's letterboxes done since a date, from coverage),
+  and *Start where there's more* preferring an active goal's area. Tests over the fixture. No screens; no other project.
+- **C. Cut along a line (`Platform.Ui` map drawing).** The drawing bar's *Cut along a line*, snapping to base-map streets
+  and water, choosing the side, the polygon clip, and picking a saved line (lines passed in by the caller). Gallery
+  entry and DESIGN.md pattern-map row. Decision page: question 8. Projects: `Platform.Ui` (`wwwroot/map/`, the
+  `MapSketch` drawing tools, `MapView`), the gallery. Doesn't touch Outreach.
+
+**Wave 2** (after A and B)
+
+- **D. Walking on the phone (#40, #42, #49).** *Just walk*, the *Letterboxing* switch, *At a door* on every walk,
+  *Handed one out*, driven stretches on the end screen, region hand-over, the conversation sheet (with the follow-up
+  tick), *Log outreach*, editing and deleting your own in My outreach, the Live Activity's buttons. Decision pages:
+  questions 1–4. Projects: `Outreach.App` (`OutreachPage`'s start section, `PlanWalkPage`, `WalkingPage`,
+  `MyOutreachPage`, a new `LogOutreachPage` or sheet), `Outreach.Client/Phone` (`WalkSession`, `WalkActions`,
+  `WalkState`, `WalkCompanion`, `WalkPlans`), the iOS `WalkActivity` extension. **Owns `OutreachPage.razor`**: E and F
+  add their cards through components D leaves a place for, or merge after D.
+- **E. Seeing coverage and goals on the phone (#41, #47 phone side, #48 phone side).** The coverage view, goals on the
+  Outreach page, the campaign offer, an ongoing campaign's regions kept. Decision pages: questions 5 and 6 (the phone
+  half). Projects: `Outreach.App` (a new `CoveragePage`, a goals card component), `Outreach.Client/Phone`
+  (`OutreachNearby`, `OutreachStore` for the goals feed, `OfflineMaps`/`OutreachLocations` for campaign regions).
+  Adds its cards to `OutreachPage` as one line each after D merges (or D adds the slots).
+- **F. People we meet (#44, #45 screens).** The phone's *Who we're praying for* (retire your own, answered), the admin
+  Follow-ups tab with the prayer list (retire, bring back, answered, the *how far back* setting), Numbers' new totals
+  (tracts logged, conversations, old records apart). Decision page: question 7. Projects: `Outreach.App` (a new
+  `PrayerListPage`), `Outreach.Client/Phone` (a prayer list reader), `Outreach.Admin` (`FollowUpsDesk`, `NumbersDesk`,
+  `SettingsDesk`'s one field). Its Outreach page link goes in after D.
+- **G. The admin map v2 (#39, #47 admin side, #48 admin side).** The Map tab's *Goals* job and a campaign's goals in
+  its record, *Draw its area* for campaigns, saved lines, and *Mark as done on a date* with its batches in the Coverage
+  job; all using C's cut. Decision pages: questions 6 (the admin half) and 9. Projects: `Outreach.Admin` (a new
+  `GoalsJob.razor`, `CoverageJob.razor`, `CampaignsDesk.razor`, `OutreachMap.razor`'s dock). Doesn't touch
+  `FollowUpsDesk`, `NumbersDesk` or `SettingsDesk` (F's).
+
+**Order and overlap:** A and B and C in parallel; A's goal progress waits on B's function (merge B first). D, E, F and G
+in parallel; the only shared file is `OutreachPage.razor` (D's), and `OutreachStore.cs` (E reads goals, F the prayer
+list: each adds its own reader class instead of editing the store's list, or they merge in turn). G and F both edit
+`Outreach.Admin` but different components; `OutreachTab.cs` is left alone (no new tabs). The doc and
+`docs/design/outreach.md` get each slice's decisions in its own subsection.
+
+**For the owner, outside the repo:** connecting Metabase to the `reporting` views in UAT and production (the cluster and
+the login's secret).
 
 ## What it is
 
@@ -662,7 +1025,8 @@ retried pieces are recognised by (walk, number), and no message grows with the w
   on): off, the person's walks count only in the anonymous total, on every leaderboard and report, past walks included.
   The person's own history (`outreach.mine`) shows every walk either way. Signed-out phones keep their own (stage 2).
 - **Leaderboards** (`outreach.leaderboards`) for campaigns with the switch on: the top 20 named walkers as "Sam S." and
-  everyone's total, refreshed every 15 minutes and published only when changed.
+  everyone's total, refreshed every 15 minutes and published only when changed. **Going in v2** (owner, 2026-11-18),
+  with *Counted by name*: signed-in walkers are always counted by name (*Outreach v2*).
 - **Deleting an account** (`OutreachPersonData`): their walks stay, without them; their history, counting choice and
   route claims go; their reports, follow-ups and marks stay without who made them.
 
@@ -1291,8 +1655,9 @@ engine in admin for day routes. The phone sends only what was walked.
 
 ## Open questions
 
-1. **Areas:** how the church's historical areas are defined today, and whether to import them or redraw
-   them in admin.
+1. ~~**Areas:** how the church's historical areas are defined today, and whether to import them or redraw
+   them in admin.~~ Answered 2026-11-18: paper maps marked by hand; staff mark the streets done on a date on the Map
+   tab and save the areas (*Outreach v2*, *Old records*).
 2. **Licences:** settled for Queensland (table above). G-NAF isn't needed while both councils are in
    Queensland; if it's ever used, its licence restricts compiling addresses "for the sending of mail",
    which needs a look first.
@@ -1303,3 +1668,7 @@ engine in admin for day routes. The phone sends only what was walked.
    "not home" that must not become a record about people.
 6. **Area beyond Albany Creek:** the street graph's boundary (suburbs around the church), and its size
    in the app.
+7. **v2, after it's built:** whether a goal should steer Walk now itself (today only *Start where there's more* and the
+   coverage view point at it); whether a prayer point should ever reach the church's Prayer (a leader's *Ask the church
+   to pray*); whether people met at the door who give contact details should be told how to ask to be forgotten (contacts
+   are kept for good, owner 2026-11-18).
