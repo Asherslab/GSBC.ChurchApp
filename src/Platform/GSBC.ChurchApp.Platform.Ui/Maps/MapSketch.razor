@@ -14,6 +14,10 @@
     private object? _shownLabels;
     private object? _shownPreview;
     private string? _shownBrush;
+    private MapCutting? _shownCut;
+    private MapCutting? _listening;
+    private int _shownCutVersion = -1;
+    private int? _shownLit;
     private int _attaching;
     private bool _disposed;
 
@@ -27,6 +31,20 @@
     [Parameter] public EventCallback<MapPoint> OnHover { get; set; }
     [Parameter] public EventCallback OnHoverEnded { get; set; }
     [Parameter] public EventCallback OnCancelled { get; set; }
+    [Parameter] public MapCutting? Cut { get; set; }
+
+    private MapSketchTool ShownTool => Cut is null ? Tool : MapSketchTool.Cut;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_listening, Cut))
+            return;
+        if (_listening is not null)
+            _listening.Changed -= CutChanged;
+        _listening = Cut;
+        if (Cut is not null)
+            Cut.Changed += CutChanged;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -43,10 +61,35 @@
     }
 
     [JSInvokable("OnDrawn")]
-    public Task DrawnAsync(string kind, string points) => OnDrawn.InvokeAsync(new MapSketchStroke(MapSketchTools.Of(kind), MapSketchJson.Points(points)));
+    public Task DrawnAsync(string kind, string points)
+    {
+        if (MapSketchTools.Of(kind) != MapSketchTool.Cut)
+            return OnDrawn.InvokeAsync(new MapSketchStroke(MapSketchTools.Of(kind), MapSketchJson.Points(points)));
+        Cut?.Draw(MapSketchJson.Points(points));
+        return Task.CompletedTask;
+    }
 
     [JSInvokable("OnDrawing")]
-    public Task DrawingAsync(string kind, string points) => OnDrawing.InvokeAsync(new MapSketchStroke(MapSketchTools.Of(kind), MapSketchJson.Points(points)));
+    public Task DrawingAsync(string kind, string points)
+    {
+        if (MapSketchTools.Of(kind) != MapSketchTool.Cut)
+            return OnDrawing.InvokeAsync(new MapSketchStroke(MapSketchTools.Of(kind), MapSketchJson.Points(points)));
+        Cut?.Placing(MapSketchJson.Points(points).Count);
+        return Task.CompletedTask;
+    }
+
+    [JSInvokable("OnCutPicked")]
+    public void CutPicked(string id) => Cut?.Pick(id);
+
+    [JSInvokable("OnCutLit")]
+    public void CutLit(int piece)
+    {
+        _shownLit = piece < 0 ? null : piece;
+        Cut?.Light(_shownLit);
+    }
+
+    [JSInvokable("OnCutChosen")]
+    public void CutChosen(int piece) => Cut?.Choose(piece);
 
     [JSInvokable("OnHover")]
     public Task HoverAsync(double lat, double lon) => OnHover.InvokeAsync(new MapPoint(lat, lon));
@@ -55,7 +98,13 @@
     public Task HoverEndedAsync() => OnHoverEnded.InvokeAsync();
 
     [JSInvokable("OnCancelled")]
-    public Task CancelledAsync() => OnCancelled.InvokeAsync();
+    public Task CancelledAsync()
+    {
+        if (Cut is null)
+            return OnCancelled.InvokeAsync();
+        Cut.Cancel();
+        return Task.CompletedTask;
+    }
 
     public Task UndoPointAsync() => _tools?.InvokeVoidAsync("undoPoint").AsTask() ?? Task.CompletedTask;
 
@@ -65,6 +114,8 @@
     {
         _disposed = true;
         _attaching++;
+        if (_listening is not null)
+            _listening.Changed -= CutChanged;
         if (_attachedTo is not null)
             _attachedTo.Created -= AttachAsync;
         await DetachAsync();
@@ -111,8 +162,13 @@
         _shownTool = null;
         _shownLabels = _shownPreview = null;
         _shownBrush = null;
+        _shownCut = null;
+        _shownCutVersion = -1;
+        _shownLit = null;
         await PushAsync();
     }
+
+    private void CutChanged() => _ = InvokeAsync(PushAsync);
 
     private bool IsStale(int attempt, IJSObjectReference handle) =>
         _disposed || attempt != _attaching || !ReferenceEquals(Map?.Handle, handle);
@@ -121,11 +177,14 @@
     {
         if (_tools is null)
             return;
-        if (_shownTool != Tool)
+        if (_shownTool != ShownTool)
         {
-            _shownTool = Tool;
-            await _tools.InvokeVoidAsync("setTool", MapSketchTools.Name(Tool));
+            _shownTool = ShownTool;
+            _shownCut = null;
+            await _tools.InvokeVoidAsync("setTool", MapSketchTools.Name(ShownTool));
         }
+        if (Cut is { } cut)
+            await PushCutAsync(cut);
         if (_shownBrush != BrushColour)
         {
             _shownBrush = BrushColour;
@@ -140,6 +199,27 @@
         {
             _shownPreview = Preview;
             await _tools.InvokeVoidAsync("preview", MapSketchJson.Preview(Preview));
+        }
+    }
+
+    private async Task PushCutAsync(MapCutting cut)
+    {
+        if (!ReferenceEquals(_shownCut, cut))
+        {
+            _shownCut = cut;
+            _shownCutVersion = -1;
+            await _tools!.InvokeVoidAsync("setCutLines", MapSketchJson.SavedLines(cut.SavedLines));
+        }
+        if (_shownCutVersion != cut.Version)
+        {
+            _shownCutVersion = cut.Version;
+            _shownLit = cut.Lit;
+            await _tools!.InvokeVoidAsync("setCut", MapSketchJson.Cutting(cut));
+        }
+        else if (_shownLit != cut.Lit)
+        {
+            _shownLit = cut.Lit;
+            await _tools!.InvokeVoidAsync("lightPiece", cut.Lit);
         }
     }
 

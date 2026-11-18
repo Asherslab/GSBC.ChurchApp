@@ -243,6 +243,13 @@ Three ways in, one walking screen, and one entry for outreach that isn't a walk:
 - **Map squares stay squares** (*Claude's default*): a region is a square of map files; a line can't make a phone
   download half a square. A goal or campaign area cut by the river is what reaches walkers.
 
+- **Built (2026-11-18, slice C, in Platform.Ui):** the owner's answers on the interview: points are **straight between
+  clicks** (each click snaps; no tracing along the river), **one piece is kept**, and a line that stops short is
+  **carried on straight to the edge**. The owner picked *Keep this side* on each piece with saved lines drawn on the map
+  (`.impeccable/mocks/map-cut-line/`, design question 8). Saving a line and the `Boundary` records are slice G's: the cut
+  hands back the line and which saved line was used. How it looks and works: [maps.md](../design/maps.md), *Cutting an
+  area along a line*.
+
 ### Campaign areas (#47)
 
 - **Set on the Map tab:** the campaign's record gets *Draw its area* (or *Use a saved area* / *Use a goal's area*),
@@ -305,6 +312,12 @@ The owner: "delete nothing historical, keep it all". What the code deletes today
   records batch, a goal, a line), which is what create means delete asks for; and a deleted account's link to its
   walks, conversations and logs (`IPersonData`, required by the app's rules).
 - **Settings that only deleted** (how long done follow-ups are kept) go; *how long No junk mail marks skip* stays.
+- **A timelapse later** (owner, 2026-11-18: "we do not at all need to build it now ... church might want to do
+  something like a timelapse video to show the progress the church made on the map"). Not built; the data must allow
+  it. Coverage is one row per walk's stretch with its date (`CoverageRecord.At`), never merged into "newest only" or
+  overwritten, and old records carry the map's date, so the map can be replayed day by day. Streets are stable
+  OpenStreetMap keys, so they draw from today's region files. Keep it that way: no change may aggregate, overwrite or
+  thin out coverage rows. Walks' GPS tracks aren't kept and aren't needed for it.
 
 ### Leaderboards and *Count me by name* go (#43)
 
