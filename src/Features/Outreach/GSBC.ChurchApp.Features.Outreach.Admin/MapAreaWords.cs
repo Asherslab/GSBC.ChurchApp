@@ -35,7 +35,7 @@ public static class MapAreaWords
         int letterboxes = area.Regions.Sum(region => region.Letterboxes);
         int off = area.Cells.Count(cell => !cell.On);
         string offWords = off == 0 ? "" : $", {off.ToString(Invariant)} off";
-        return $"{OutreachWords.Plural(area.Regions.Count, "region", "regions")}{offWords} · {OutreachWords.Plural(letterboxes, "letterbox", "letterboxes")} · "
+        return $"{OutreachWords.Plural(area.Regions.Count, "region", "regions")}{offWords}\u00a0· {OutreachWords.Plural(letterboxes, "letterbox", "letterboxes").Replace(' ', '\u00a0')}\u00a0· "
                + $"{Megabytes(bytes)} to download in all";
     }
 
@@ -77,31 +77,33 @@ public static class MapAreaWords
     public static string Facts(AreaCell cell, RegionChangeCheck? check)
     {
         IReadOnlyList<string> others = cell.OtherAreas.Count > 0 ? cell.OtherAreas : EstimateOf(cell, check)?.AlsoIn ?? [];
-        string alsoIn = others.Count > 0 ? $" · also in {Names(others)}" : "";
+        string alsoIn = others.Count > 0 ? $"\u00a0· also in {Names(others)}" : "";
         return cell.Look switch
         {
             CellLook.Built when cell.Region is { } region =>
-                $"{OutreachWords.Plural(region.Letterboxes, "letterbox", "letterboxes")} · {Megabytes(cell.Bytes)} · version {region.Version.ToString(Invariant)}{alsoIn}",
+                $"{OutreachWords.Plural(region.Letterboxes, "letterbox", "letterboxes")}\u00a0· {Megabytes(cell.Bytes)}\u00a0· version {region.Version.ToString(Invariant)}{alsoIn}",
             CellLook.Empty => "Bush or water: no homes, so phones get nothing here",
             CellLook.Waiting => $"Builds next{alsoIn}",
-            CellLook.Off when others.Count > 0 => $"Switched off here: it's on in {Names(others)}, so phones still get it.",
+            CellLook.Off when others.Count > 0 => $"Off here\u00a0· {KeepIt(others)}",
             CellLook.Off => "Switched off: phones don't get it. Switch it on to build it again.",
-            CellLook.Adding when others.Count > 0 => $"Adding · already in {Names(others)}, so nothing new builds or downloads",
-            CellLook.Adding => Estimate(cell, check) is { } estimate ? $"Adding · {estimate}" : "Adding · builds when you save",
-            CellLook.SwitchingOff when others.Count > 0 => $"Switching off here: it stays on in {Names(others)}, so phones keep it",
-            CellLook.SwitchingOff when cell.Bytes == 0 => "Switching off · it isn't built, so phones have nothing to drop",
-            CellLook.SwitchingOff => $"Switching off · phones drop {Megabytes(cell.Bytes)}",
+            CellLook.Adding when others.Count > 0 => $"Adding\u00a0· already in {Names(others)}, so nothing new builds or downloads",
+            CellLook.Adding => Estimate(cell, check) is { } estimate ? $"Adding\u00a0· {estimate}" : "Adding\u00a0· builds when you save",
+            CellLook.SwitchingOff when others.Count > 0 => $"Switching off here\u00a0· {KeepIt(others)}",
+            CellLook.SwitchingOff when cell.Bytes == 0 => "Switching off\u00a0· it isn't built, so phones have nothing to drop",
+            CellLook.SwitchingOff => $"Switching off\u00a0· phones drop {Megabytes(cell.Bytes)}",
             _ => "Click to add it to the area",
         };
     }
 
-    public static string Names(IReadOnlyList<string> names) =>
+    private static string KeepIt(IReadOnlyList<string> areas) => $"{Names([.. areas.Select(area => area.Replace(' ', '\u00a0'))])} {(areas.Count == 1 ? "keeps" : "keep")} it on phones";
+
+    private static string Names(IReadOnlyList<string> names) =>
         names.Count < 2 ? string.Concat(names) : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";
 
     private static CellEstimate? EstimateOf(AreaCell cell, RegionChangeCheck? check) =>
         check?.Added.FirstOrDefault(added => added.Row == cell.Cell.Row && added.Column == cell.Cell.Column);
 
-    public static string? Estimate(AreaCell cell, RegionChangeCheck? check) => EstimateOf(cell, check) is { } found ? Estimate(found) : null;
+    private static string? Estimate(AreaCell cell, RegionChangeCheck? check) => EstimateOf(cell, check) is { } found ? Estimate(found) : null;
 
     private static string Estimate(CellEstimate estimate) => estimate.HasHomes
         ? $"about {OutreachWords.Plural(Rounded(estimate.Addresses), "letterbox", "letterboxes")}, about {Megabytes(estimate.Bytes)}"
@@ -113,9 +115,9 @@ public static class MapAreaWords
         : estimate.OutsideQueensland ? "Outside Queensland"
         : "No homes";
 
-    public static string? Count(CellEstimate estimate) => estimate.HasHomes && estimate.AlsoIn.Count == 0 ? Rounded(estimate.Addresses).ToString("N0", Invariant) : null;
+    public static string? Count(CellEstimate estimate) => estimate is { HasHomes: true, AlsoIn.Count: 0 } ? Rounded(estimate.Addresses).ToString("N0", Invariant) : null;
 
-    public static string Unmade(IReadOnlyCollection<CellEstimate> estimates)
+    private static string Unmade(IReadOnlyCollection<CellEstimate> estimates)
     {
         int outside = estimates.Count(estimate => estimate.OutsideQueensland);
         int empty = estimates.Count(estimate => estimate is { HasHomes: false, OutsideQueensland: false });

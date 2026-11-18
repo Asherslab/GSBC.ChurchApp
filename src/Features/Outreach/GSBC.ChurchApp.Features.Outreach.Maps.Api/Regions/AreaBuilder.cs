@@ -78,7 +78,7 @@ internal sealed class AreaBuilder(OutreachMapsDbContext db, IMapSources sources,
                 area.Steps--;
                 continue;
             }
-            await StageAsync(area, $"Building {kept[i].Name} ({i + 1} of {kept.Count})", cancellationToken);
+            await StageAsync(area, $"Building {kept[i].Name} ({i + 1}\u00a0of\u00a0{kept.Count})", cancellationToken);
             await PublishAsync(area, kept[i].Cell, kept[i].Name, record, streets, tiles, cancellationToken);
         }
         HashSet<string> withHomes = kept.Select(pair => pair.Cell.Id).ToHashSet();
