@@ -93,6 +93,8 @@ public static class AppIcons
     public const string SavedAreas = "bookmark";
     public const string WalkersReports = "flag";
     public const string MapAreas = "grid";
+    public const string Goals = "goal";
+    public const string OldMaps = "history";
     public const string PlanADay = "route";
     public const string HideDrawer = "panel-left-close";
     public const string PlaceOffSite = "map-pin";

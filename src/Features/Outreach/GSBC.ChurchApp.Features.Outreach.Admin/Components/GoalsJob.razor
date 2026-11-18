@@ -1,0 +1,354 @@
+@using GSBC.ChurchApp.Features.Outreach.Admin.Map
+@using GSBC.ChurchApp.Platform.Icons
+@using GSBC.ChurchApp.Platform.Ui.Maps
+@using MapAreaShape = GSBC.ChurchApp.Platform.Ui.Maps.MapArea
+@inherits OutreachMapLayer
+@inject OutreachDeskClient Outreach
+@inject UnsavedChanges Unsaved
+@inject TimeProvider Time
+
+<UnsavedGuard Changed="() => Changed" What="this goal" Save="SaveBeforeLeavingAsync" />
+
+<LiveData @ref="_live" TValue="OutreachDesk" Feeds="Feeds" Load="LoadAsync" Remember="@($"outreach.map.goals.{Map.Scope}")" FailedTitle="Can't load the goals right now">
+    <ChildContent>
+        @{ OutreachDesk desk = context.Value; }
+        @if (IsOpen)
+        {
+            <StableSection SectionName="@OutreachMap.DrawerSection">
+                <PaneHead Title="Goals" Lead="What the church is aiming for, and how it's going. Worked out every 15 minutes." />
+                @if (desk.Goals.Count > 0)
+                {
+                    @foreach (IGrouping<string, Goal> group in GoalsByCampaign(desk))
+                    {
+                        <h3 class="area-desk__group">@group.Key</h3>
+                        <div class="outreach-map__list" role="list" aria-label="@($"Goals for {group.Key}")">
+                            @foreach (Goal goal in group)
+                            {
+                                <ListRow Title="@goal.Name" Current="@(_editing?.Id == goal.Id)" OnClick="() => OpenAsync(goal, fly: true)">
+                                    <Below>
+                                        <GoalProgress Goal="goal" Today="Today" />
+                                    </Below>
+                                </ListRow>
+                            }
+                        </div>
+                    }
+                }
+                else
+                {
+                    <EmptyState Icon="@AppIcons.Goals" Title="No goals yet"
+                                Body="Set an area to cover, a number to reach, or both, with a date if you like. Progress is worked out from every walk." />
+                }
+            </StableSection>
+            <StableSection SectionName="@OutreachMap.FootSection">
+                <Button Variant="ButtonVariant.Quiet" Icon="plus" Block="true" OnClick="() => NewAsync(desk)">Add a goal</Button>
+            </StableSection>
+        }
+        @if (HasCard && _editing is { } editing)
+        {
+            <StableSection SectionName="@OutreachMap.CardSection">
+                <MapCard Label="@(IsNew ? "A new goal" : editing.Name)">
+                    <ChildContent>
+                        <PaneHead Title="@(IsNew ? "A new goal" : editing.Name)" Lead="@(IsNew ? "An area to cover, a number to reach, or both." : GoalWords.WhatItCounts(editing, GoalWords.CampaignName(editing, desk.Campaigns)))"
+                                  Actions="CardActions" OnClose="CloseAsync" />
+                        @if (!IsNew)
+                        {
+                            <GoalProgress Goal="editing" Today="Today" Large="true" />
+                        }
+                        <SavedLineOffer />
+                        <div class="outreach-map__stack">
+                            <TextField Label="Name" @bind-Value="_form.Name" MaxLength="80" Placeholder="Albany Creek north by Christmas" />
+                            <SelectField Label="Campaign" Options="CampaignOptions(desk)" @bind-Value="_form.Campaign" Hint="Walks of this campaign count toward it." />
+                            <Segmented TValue="GoalKind" Label="What it aims for" ShowLabel="true" Options="Kinds" Value="_kind" ValueChanged="ChooseKind" />
+                            @if (_kind != GoalKind.Number)
+                            {
+                                <div class="field">
+                                    <span class="field__label">Its area</span>
+                                    <span class="field__hint">@(_form.Area.Count >= 3 ? "Drawn on the map: every letterbox inside counts." : "Draw it on the map, or use a saved area.")</span>
+                                    <div class="outreach-map__foot-actions">
+                                        <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.DrawArea" OnClick="Draw">@(_form.Area.Count >= 3 ? "Draw it again" : "Draw its area")</Button>
+                                        @if (_form.Area.Count >= 3)
+                                        {
+                                            <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.CutAlongALine" OnClick="Cut">Cut along a line</Button>
+                                        }
+                                    </div>
+                                    @if (desk.Areas.Any(area => area.Area.Count >= 3))
+                                    {
+                                        <SelectField Label="Or use a saved area" Options="SavedAreaOptions(desk)" Value="" ValueChanged="id => UseSavedArea(desk, id)" />
+                                    }
+                                </div>
+                            }
+                            @if (_kind != GoalKind.Area)
+                            {
+                                <div class="ui-pair">
+                                    <SelectField Label="Counting" Options="Counts" Value="@(((int)_form.Counts).ToString(System.Globalization.CultureInfo.InvariantCulture))" ValueChanged="ChooseCounts" />
+                                    <TextField Label="How many" Type="number" Min="1" @bind-Value="_form.Target" Problem="@_form.TargetProblem" />
+                                </div>
+                            }
+                            <div class="ui-pair">
+                                <DateField Label="Counts from" @bind-Value="_form.Starts" Shortcuts="false" Hint="@(IsNew ? "Today unless you choose." : null)" />
+                                <DateField Label="Reach it by" @bind-Value="_form.Ends" Min="@_form.Starts" Shortcuts="false" Hint="Optional." />
+                            </div>
+                        </div>
+                    </ChildContent>
+                    <Foot>
+                        <Notice Tone="NoticeTone.Warning" Text="@_problem" />
+                        <SaveBar New="IsNew" Label="@(IsNew ? "Add the goal" : "Save")" Busy="_busy" OnSave="SaveAsync" OnCancel="CloseAsync"
+                                 State="SaveBar.For(Changed, _saved)" Blocked="@_form.Blocked(Today)" />
+                    </Foot>
+                </MapCard>
+            </StableSection>
+        }
+        <Sheet Open="_deleting" OpenChanged="open => _deleting = open" Title="@($"Delete {_editing?.Name}?")">
+            <ChildContent>
+                <p class="sheet__lead">It comes off the map and the app. Walks and coverage stay as they are. This can't be undone.</p>
+                <Notice Tone="NoticeTone.Warning" Text="@_problem" />
+            </ChildContent>
+            <Actions>
+                <Button Block="true" Variant="ButtonVariant.Danger" Busy="_busy" OnClick="DeleteAsync">Delete the goal</Button>
+                <Button Block="true" Variant="ButtonVariant.Quiet" OnClick="() => _deleting = false">Keep it</Button>
+            </Actions>
+        </Sheet>
+    </ChildContent>
+    <Loading>
+        @if (IsOpen)
+        {
+            <StableSection SectionName="@OutreachMap.DrawerSection">
+                <PaneHead Title="Goals" Lead="What the church is aiming for, and how it's going." />
+                <Skeleton />
+            </StableSection>
+        }
+    </Loading>
+</LiveData>
+
+@code {
+    private static readonly IReadOnlyList<string> Feeds = [OutreachFeeds.Desk, OutreachFeeds.Goals];
+
+    private static readonly IReadOnlyList<SegmentOption<GoalKind>> Kinds =
+        [new(GoalKind.Area, "An area"), new(GoalKind.Number, "A number"), new(GoalKind.Both, "Both")];
+
+    private static readonly IReadOnlyList<FieldOption> Counts =
+    [
+        new("1", "Letterboxes"),
+        new("2", "Tracts handed out"),
+        new("3", "Conversations"),
+    ];
+
+    private LiveData<OutreachDesk>? _live;
+    private OutreachDesk? _desk;
+    private Goal? _editing;
+    private GoalForm _form = new();
+    private GoalKind _kind = GoalKind.Area;
+    private bool _busy, _saved, _deleting;
+    private string? _problem;
+
+    [Parameter] public string? Campaign { get; set; }
+
+    public override OutreachMapJob Job => OutreachMapJob.Goals;
+
+    private DateOnly Today => ChurchTime.Today(Time);
+
+    private bool IsNew => _editing is { Id.Length: 0 };
+
+    private bool Changed => _editing is { } editing && (IsNew || !_form.Same(GoalForm.Of(editing)));
+
+    public override IReadOnlyList<MapAreaShape> Areas
+    {
+        get
+        {
+            if (!IsOpen || _desk is not { } desk)
+                return [];
+            List<MapAreaShape> areas = [.. desk.Goals.Where(goal => goal.Area.Count >= 3 && goal.Id != _editing?.Id).Select(goal => new MapAreaShape(Points(goal.Area), "--accent", goal.Id, Dashed: true))];
+            if (HasCard && _form.Area.Count >= 3)
+                areas.Add(new MapAreaShape(Points(_form.Area), "--accent", "chosen-goal"));
+            return areas;
+        }
+    }
+
+    private IReadOnlyList<MenuItem> CardActions =>
+    [
+        .. _kind != GoalKind.Number ? [this.Item(_form.Area.Count >= 3 ? "Draw its area again" : "Draw its area", Draw, AppIcons.DrawArea)] : Array.Empty<MenuItem>(),
+        .. _kind != GoalKind.Number && _form.Area.Count >= 3 ? [this.Item("Cut along a line", Cut, AppIcons.CutAlongALine)] : Array.Empty<MenuItem>(),
+        .. IsNew ? Array.Empty<MenuItem>() : [this.Item("Delete this goal…", () => _deleting = true, "trash-2", "Walks and coverage stay", danger: true, startsGroup: true, disabled: _busy)],
+    ];
+
+    private async Task<OutreachDesk> LoadAsync()
+    {
+        OutreachDesk desk = await Outreach.DeskAsync(Map.Scope);
+        _desk = desk;
+        if (_editing is { Id.Length: > 0 } editing && desk.Goals.FirstOrDefault(goal => goal.Id == editing.Id) is { } fresh)
+        {
+            if (Changed)
+                editing.Standing = fresh.Standing;
+            else
+            {
+                bool saved = _saved;
+                Edit(fresh);
+                _saved = saved;
+            }
+        }
+        Map.Redraw();
+        return desk;
+    }
+
+    private static IEnumerable<IGrouping<string, Goal>> GoalsByCampaign(OutreachDesk desk) =>
+        desk.Goals.OrderBy(goal => GoalWords.IsReached(goal)).ThenBy(goal => goal.TargetOn.Length == 0 ? "9999" : goal.TargetOn)
+            .GroupBy(goal => GoalWords.CampaignName(goal, desk.Campaigns));
+
+    private static IReadOnlyList<FieldOption> CampaignOptions(OutreachDesk desk) =>
+        [new("", "Any campaign"), .. desk.Campaigns.Select(campaign => new FieldOption(campaign.Id, campaign.Name))];
+
+    private static IReadOnlyList<FieldOption> SavedAreaOptions(OutreachDesk desk) =>
+        [new("", "Choose one…"), .. desk.Areas.Where(area => area.Area.Count >= 3).Select(area => new FieldOption(area.Id, area.Name))];
+
+    public override Task<bool> TapAsync(MapPoint point, double reachMetres)
+    {
+        if (!IsOpen || _desk is not { } desk)
+            return Task.FromResult(false);
+        Goal? hit = desk.Goals.FirstOrDefault(goal => goal.Area.Count >= 3 && OutreachRules.Contains(goal.Area, new GeoPoint { Lat = point.Lat, Lng = point.Lon }));
+        return hit is null ? Task.FromResult(false) : OpenAsync(hit, fly: false);
+    }
+
+    public override void LetGo()
+    {
+        (_editing, _deleting, _saved, _problem) = (null, false, false, null);
+        Map.Redraw();
+    }
+
+    private async Task<bool> OpenAsync(Goal goal, bool fly)
+    {
+        if (_editing?.Id != goal.Id && !await Unsaved.MayLeaveAsync())
+            return false;
+        Edit(goal);
+        Map.Choose(this);
+        if (fly && goal.Area.Count >= 3)
+            Map.FlyBesideCard(Points(goal.Area));
+        Map.Redraw();
+        return true;
+    }
+
+    private async Task NewAsync(OutreachDesk desk)
+    {
+        string campaign = Campaign is { Length: > 0 } asked && desk.Campaigns.Any(each => each.Id == asked) ? asked : "";
+        await OpenAsync(new Goal { Campaign = campaign, StartsOn = OutreachRules.Format(Today) }, fly: false);
+    }
+
+    private void Edit(Goal goal)
+    {
+        (_editing, _deleting, _saved, _problem) = (goal, false, false, null);
+        _form = GoalForm.Of(goal);
+        _kind = goal is { Counts: GoalCounts.Nothing } ? GoalKind.Area : goal.Area.Count >= 3 ? GoalKind.Both : goal.Id.Length == 0 ? GoalKind.Area : GoalKind.Number;
+    }
+
+    private void ChooseKind(GoalKind kind)
+    {
+        _kind = kind;
+        if (kind == GoalKind.Area)
+            _form.Counts = GoalCounts.Nothing;
+        else if (_form.Counts == GoalCounts.Nothing)
+            _form.Counts = GoalCounts.Letterboxes;
+        Map.Redraw();
+    }
+
+    private void ChooseCounts(string value) =>
+        _form.Counts = int.TryParse(value, out int counts) && Enum.IsDefined((GoalCounts)counts) ? (GoalCounts)counts : GoalCounts.Letterboxes;
+
+    private void Draw() =>
+        Map.Draw(new OutreachMapDrawing(MapSketchTool.Polygon, "The goal's area: click each corner", points =>
+        {
+            if (points.Count >= 3)
+                Take(points);
+            return Task.CompletedTask;
+        }));
+
+    private void Cut() => Map.Cut(Points(_form.Area), kept =>
+    {
+        Take(kept);
+        return Task.CompletedTask;
+    });
+
+    private void Take(IReadOnlyList<MapPoint> points)
+    {
+        (_form.Area, _saved) = ([.. points.Select(point => new GeoPoint { Lat = point.Lat, Lng = point.Lon })], false);
+        Map.Redraw();
+    }
+
+    private void UseSavedArea(OutreachDesk desk, string id)
+    {
+        if (desk.Areas.FirstOrDefault(area => area.Id == id) is not { Area.Count: >= 3 } area)
+            return;
+        (_form.Area, _saved) = (area.Area, false);
+        if (_form.Name.Trim().Length == 0)
+            _form.Name = area.Name;
+        Map.FlyBesideCard(Points(area.Area));
+        Map.Redraw();
+    }
+
+    private async Task CloseAsync()
+    {
+        if (!await Unsaved.MayLeaveAsync())
+            return;
+        LetGo();
+        Map.StopDrawing();
+        Map.StopCutting();
+        Map.LetGo(this);
+    }
+
+    private async Task<bool> SaveBeforeLeavingAsync()
+    {
+        if (_form.Blocked(Today) is not null)
+            return false;
+        await SaveAsync();
+        return _problem is null;
+    }
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        Goal goal = _form.Into(_editing!);
+        if (_kind == GoalKind.Number)
+            goal.Area = [];
+        if (IsNew)
+            goal.Id = Guid.CreateVersion7().ToString();
+        if (goal.StartsOn.Length == 0)
+            goal.StartsOn = OutreachRules.Format(Today);
+        await Outreach.SaveGoalAsync(Map.Scope, goal);
+        Edit(goal);
+        _saved = true;
+    });
+
+    private Task DeleteAsync() => RunAsync(async () =>
+    {
+        await Outreach.DeleteGoalAsync(Map.Scope, _editing!.Id);
+        LetGo();
+        Map.LetGo(this);
+    });
+
+    private async Task RunAsync(Func<Task> work)
+    {
+        _busy = true;
+        _problem = null;
+        try
+        {
+            await work();
+            if (_live is not null)
+                await _live.ReloadAsync();
+        }
+        catch (RpcException exception)
+        {
+            _problem = exception.Status.Detail;
+        }
+        finally
+        {
+            _busy = false;
+            Map.Redraw();
+        }
+    }
+
+    private static IReadOnlyList<MapPoint> Points(IEnumerable<GeoPoint> points) => [.. points.Select(point => new MapPoint(point.Lat, point.Lng))];
+
+    private enum GoalKind
+    {
+        Area,
+        Number,
+        Both,
+    }
+}

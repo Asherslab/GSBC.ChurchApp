@@ -38,7 +38,7 @@
                         }
                         @if (_points.Count >= 3)
                         {
-                            <Button Variant="ButtonVariant.Link" OnClick="ClearArea">Take the area away, so it's for anywhere</Button>
+                            <p class="field__hint">With no area it's for anywhere. <Button Variant="ButtonVariant.Link" OnClick="ClearArea">Clear the area</Button></p>
                         }
                     </div>
                 }
@@ -47,7 +47,7 @@
                 @if (_campaign is not null)
                 {
                     <Notice Tone="NoticeTone.Warning" Text="@_problem" />
-                    <SaveBar Label="Save the area" Busy="_busy" OnSave="SaveAsync" OnCancel="BackAsync" CancelLabel="Back to the campaign" State="SaveBar.For(Changed, _saved)" />
+                    <SaveBar Label="Save" Busy="_busy" OnSave="SaveAsync" OnCancel="BackAsync" State="SaveBar.For(Changed, _saved)" />
                 }
             </StableSection>
         }

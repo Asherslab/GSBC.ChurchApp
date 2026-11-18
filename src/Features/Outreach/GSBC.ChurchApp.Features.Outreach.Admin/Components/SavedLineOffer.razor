@@ -1,5 +1,6 @@
 @using GSBC.ChurchApp.Features.Outreach.Admin.Map
 @using GSBC.ChurchApp.Platform.Ui.Maps
+@inherits OutreachMapPart
 @inject OutreachDeskClient Outreach
 @inject IAccess Access
 
@@ -20,8 +21,6 @@
     private string _name = "";
     private bool _busy;
     private string? _problem;
-
-    [CascadingParameter] public required OutreachMapContext Map { get; set; }
 
     private async Task SaveAsync(IReadOnlyList<MapPoint> line)
     {
