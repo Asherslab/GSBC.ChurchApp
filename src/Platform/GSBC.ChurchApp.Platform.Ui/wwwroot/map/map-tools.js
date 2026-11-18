@@ -137,8 +137,8 @@ function layers(map) {
   }
   const cutWhere = (role) => ["==", ["get", "role"], role];
   addLayer(map, { id: "tools-cut-piece", type: "fill", source: "tools-cut", filter: ["any", cutWhere("lit"), cutWhere("area")],
-    paint: { "fill-color": token("--primary"), "fill-opacity": ["case", cutWhere("lit"), 0.18, 0.06] } });
-  addLayer(map, { id: "tools-cut-area", type: "line", source: "tools-cut", filter: cutWhere("area"),
+    paint: { "fill-color": token("--primary"), "fill-opacity": ["case", cutWhere("lit"), 0.26, 0.06] } });
+  addLayer(map, { id: "tools-cut-area", type: "line", source: "tools-cut", filter: ["any", cutWhere("area"), cutWhere("edge")],
     layout: { "line-join": "round" }, paint: { "line-color": token("--primary"), "line-width": 2.5 } });
   addLayer(map, { id: "tools-cut-saved", type: "line", source: "tools-cut", filter: ["any", cutWhere("saved"), cutWhere("saved-lit")],
     layout: { "line-cap": "round", "line-join": "round" },
@@ -311,7 +311,7 @@ export function attach(handle, receiver) {
   const drawCut = () => {
     const features = [];
     if (tool === "cut" && area.length >= 3)
-      features.push({ type: "Feature", properties: { role: "area" }, geometry: { type: "Polygon", coordinates: [[...area, area[0]]] } });
+      features.push({ type: "Feature", properties: { role: cut?.pieces.length ? "edge" : "area" }, geometry: { type: "Polygon", coordinates: [[...area, area[0]]] } });
     if (tool === "cut") {
       if (!cut) {
         for (const line of savedLines) {

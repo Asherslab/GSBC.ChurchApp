@@ -206,7 +206,7 @@ The owner's pick on `.impeccable/mocks/map-cut-line/` (chips): the choice is mad
   on white; lighter at night) with the name along the line; pointing at one thickens it, and a click cuts along it.
 - **Choosing the side:** a line that stops inside the area is carried on straight to its edge, dashed (owner). A
   *Keep this side* button sits inside each piece (`MapPin`; filled navy with a tick on the side under the pointer, the
-  surface colour on the others), and the side under the pointer is filled in `--primary` at 18%. Clicking the side or
+  surface colour on the others), and the side under the pointer is filled in `--primary` at 26% while the rest of the area goes clear. Clicking the side or
   its button keeps it; one piece is kept (owner), so a winding line that makes three pieces keeps one and can be cut
   again. *Back to the line* returns to drawing with the points kept. A line that doesn't cross the area says so.
 
