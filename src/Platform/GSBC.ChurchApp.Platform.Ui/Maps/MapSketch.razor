@@ -98,7 +98,13 @@
     public Task HoverEndedAsync() => OnHoverEnded.InvokeAsync();
 
     [JSInvokable("OnCancelled")]
-    public Task CancelledAsync() => OnCancelled.InvokeAsync();
+    public Task CancelledAsync()
+    {
+        if (Cut is null)
+            return OnCancelled.InvokeAsync();
+        Cut.Cancel();
+        return Task.CompletedTask;
+    }
 
     public Task UndoPointAsync() => _tools?.InvokeVoidAsync("undoPoint").AsTask() ?? Task.CompletedTask;
 

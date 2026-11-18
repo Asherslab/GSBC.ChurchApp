@@ -243,6 +243,13 @@ Three ways in, one walking screen, and one entry for outreach that isn't a walk:
 - **Map squares stay squares** (*Claude's default*): a region is a square of map files; a line can't make a phone
   download half a square. A goal or campaign area cut by the river is what reaches walkers.
 
+- **Built (2026-11-18, slice C, in Platform.Ui):** the owner's answers on the interview: points are **straight between
+  clicks** (each click snaps; no tracing along the river), **one piece is kept**, and a line that stops short is
+  **carried on straight to the edge**. The owner picked *Keep this side* on each piece with saved lines drawn on the map
+  (`.impeccable/mocks/map-cut-line/`, design question 8). Saving a line and the `Boundary` records are slice G's: the cut
+  hands back the line and which saved line was used. How it looks and works: [maps.md](../design/maps.md), *Cutting an
+  area along a line*.
+
 ### Campaign areas (#47)
 
 - **Set on the Map tab:** the campaign's record gets *Draw its area* (or *Use a saved area* / *Use a goal's area*),

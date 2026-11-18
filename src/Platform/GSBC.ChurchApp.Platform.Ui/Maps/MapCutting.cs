@@ -57,6 +57,10 @@ public sealed class MapCutting
 
     public event Action<MapCutResult>? Chosen;
 
+    public event Action? Cancelled;
+
+    public void Cancel() => Cancelled?.Invoke();
+
     public void Choose(int piece)
     {
         if (Pieces is { Cuts: true } pieces && piece >= 0 && piece < pieces.Pieces.Count)

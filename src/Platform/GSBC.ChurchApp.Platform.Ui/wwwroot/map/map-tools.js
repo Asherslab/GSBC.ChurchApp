@@ -523,7 +523,7 @@ export function attach(handle, receiver) {
 
   const onKey = (e) => {
     if (tool === "none" || e.target?.closest?.("input, textarea, [contenteditable]")) return;
-    if (e.key === "Escape" && (points.length > 0 || pressed)) {
+    if (e.key === "Escape" && (points.length > 0 || pressed || tool === "cut")) {
       e.stopPropagation();
       reset();
       receiver.invokeMethodAsync("OnCancelled");

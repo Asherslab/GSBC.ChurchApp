@@ -3,7 +3,7 @@
 
 <MapDrawBar Text="@Cutting.Text" Icon="@AppIcons.CutAlongALine" Class="@Class"
             OnUndo="UndoAsync" CanUndo="@(Cutting.ChoosingSide || Cutting.Placed > 0)" UndoLabel="@(Cutting.ChoosingSide ? "Back to the line" : "Undo last point")"
-            OnCancel="OnCancel" OnFinish="@(Cutting.ChoosingSide ? default : EventCallback.Factory.Create(this, FinishAsync))" CanFinish="@(Cutting.Placed >= 2)" FinishLabel="Finish line" />
+            OnCancel="Cutting.Cancel" OnFinish="@(Cutting.ChoosingSide ? default : EventCallback.Factory.Create(this, FinishAsync))" CanFinish="@(Cutting.Placed >= 2)" FinishLabel="Finish line" />
 @if (Cutting.Pieces is { Cuts: true } pieces)
 {
     @for (int index = 0; index < pieces.Pieces.Count; index++)
@@ -36,6 +36,7 @@
         _listening = Cutting;
         Cutting.Changed += Redraw;
         Cutting.Chosen += Kept;
+        Cutting.Cancelled += Stopped;
     }
 
     public void Dispose() => Stop();
@@ -46,11 +47,14 @@
             return;
         _listening.Changed -= Redraw;
         _listening.Chosen -= Kept;
+        _listening.Cancelled -= Stopped;
     }
 
     private void Redraw() => _ = InvokeAsync(StateHasChanged);
 
     private void Kept(MapCutResult result) => _ = InvokeAsync(() => OnCut.InvokeAsync(result));
+
+    private void Stopped() => _ = InvokeAsync(() => OnCancel.InvokeAsync());
 
     private Task UndoAsync()
     {
