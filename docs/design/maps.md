@@ -203,15 +203,16 @@ The owner's pick on `.impeccable/mocks/map-cut-line/` (chips): the choice is mad
   ink with a surface casing, its points white ringed in ink; Backspace or *Undo last point* takes one back, a
   double-click, Enter or *Finish line* ends it, Escape cancels.
 - **Saved lines** that cross the area are drawn while no point is placed, dotted in `--map-saved-line` (purple, 4.5:1
-  on white; lighter at night), its name once on a level, quiet white pill (the surface with a hairline) on the
-  middle of its stretch inside the area, moved along it to keep clear of the other saved lines and their names;
-  pointing at one thickens it and rings its pills in purple, and a click cuts along it. Clicks closer than 10px to
+  on white; lighter at night), its name (purple Montserrat 600 at 12px) once per line on a level, quiet white pill (the surface with a hairline) on the
+  middle of its longest stretch inside the area, never repeated along it, moved along it to keep clear of the other saved lines and their names;
+  pointing at one (within 8px) thickens it and rings its pill in purple, and a click cuts along it. Clicks closer than 10px to
   the last point are taken as the same point.
 - **Choosing the side:** a line that stops inside the area is carried on straight to its edge, dashed (owner). A
   *Keep this side* button sits inside each piece (`MapPin`; filled navy with a tick on the side under the pointer, the
-  surface colour on the others), and the side under the pointer is filled in `--primary` at 26% while the rest of the area goes clear. Clicking the side or
+  surface colour ringed in ink 2 on the others, so they show at night), and the side under the pointer is filled in `--primary` at 26% while the rest of the area goes clear. Clicking the side or
   its button keeps it; one piece is kept (owner), so a winding line that makes three pieces keeps one and can be cut
-  again. *Back to the line* returns to drawing with the points kept. A line that doesn't cross the area says so.
+  again. *Back to the line* (the bar's Undo, relabelled by `MapDrawBar.UndoLabel`) returns to drawing with the points kept. The
+  pointer is a crosshair while cutting and a hand over a saved line or a piece. A line that doesn't cross the area says so.
 
 ## Chips on the map
 
