@@ -22,6 +22,21 @@ public sealed class FollowingTests
         Assert.True(stray <= extra, $"{stray:P0} of marked letterboxes weren't on the route");
     }
 
+    [Theory]
+    [InlineData(1, 0, 0)]
+    [InlineData(1, 4, 2)]
+    [InlineData(5, 6, 3)]
+    [InlineData(45, 10, 4)]
+    public void TheDistanceWalkedIsTheRoutesLengthHoweverNoisyOrSparseTheFixes(double everySeconds, double noise, double drift)
+    {
+        WalkPlanner planner = Fixture.Planner();
+        WalkPlan plan = planner.Plan(planner.Start(Fixture.Church), new WalkBudget(Minutes: 60));
+
+        WalkFollower follower = Follow(planner.Network, plan.Arcs, new TrackStyle(everySeconds, noise, drift));
+
+        Assert.InRange(follower.WalkedMetres, plan.Metres * 0.92, plan.Metres * 1.08);
+    }
+
     [Fact]
     public void AJumpTooFarToBridgeAddsNothingToTheDistanceWalked()
     {

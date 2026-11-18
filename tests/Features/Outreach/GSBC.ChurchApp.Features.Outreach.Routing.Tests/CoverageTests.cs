@@ -60,6 +60,43 @@ public sealed class CoverageTests
     }
 
     [Fact]
+    public void ACampaignWithAnAreaPlansOnlyInsideIt()
+    {
+        StreetGraph graph = Fixture.AlbanyCreek();
+        Flat church = graph.Projection.ToFlat(Fixture.Church);
+        Flat[] box = [church + new Flat(-500, -500), church + new Flat(500, -500), church + new Flat(500, 500), church + new Flat(-500, 500)];
+        CampaignCoverage carols = new("Carols 2026", []) { Area = box.Select(graph.Projection.ToGeo).ToList() };
+
+        WalkPlanner planner = Fixture.Planner([carols]);
+        WalkPlan plan = planner.Plan(planner.Start(Fixture.Church), new WalkBudget(Minutes: 120));
+
+        Assert.True(plan.Letterboxes > 60);
+        foreach (WalkLeg leg in plan.Deliveries)
+        {
+            foreach (Arc arc in leg.Arcs)
+            {
+                LetterboxRange boxes = planner.Network.Letterboxes(arc.Piece, arc.Side);
+                for (int b = boxes.Start; b < boxes.End; b++)
+                    Assert.True(planner.Open.State(b) != LetterboxState.Open || Geometry.Inside(box, graph.PointAt(graph.LetterboxAt(b).Street, graph.LetterboxAlong(b))));
+            }
+        }
+    }
+
+    [Fact]
+    public void CarryingACampaignWithAnAreaAndOneWithoutWalksWhereEitherIsOpen()
+    {
+        StreetGraph graph = Fixture.AlbanyCreek();
+        Flat church = graph.Projection.ToFlat(Fixture.Church);
+        Flat[] box = [church + new Flat(-300, -300), church + new Flat(300, -300), church + new Flat(300, 300), church + new Flat(-300, 300)];
+        CampaignCoverage carols = new("Carols 2026", []) { Area = box.Select(graph.Projection.ToGeo).ToList() };
+        WalkPlanner nothing = Fixture.Planner();
+
+        WalkPlanner both = Fixture.Planner([carols, new CampaignCoverage("General", [])]);
+
+        Assert.Equal(nothing.Plan(nothing.Start(Fixture.Church), AnHour).Arcs, both.Plan(both.Start(Fixture.Church), AnHour).Arcs);
+    }
+
+    [Fact]
     public void NoJunkMailIsSkippedForLetterboxesButStillKnockedOnAndHostileIsSkippedForBoth()
     {
         StreetGraph graph = Fixture.AlbanyCreek();

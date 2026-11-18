@@ -23,7 +23,21 @@ public sealed record FollowerSettings
     public double EndToleranceMetres { get; init; } = 6;
 
     public double TurnBackMetres { get; init; } = 12;
+
+    public double SpeedWindowSeconds { get; init; } = 30;
+
+    public double ShortestDriveMetres { get; init; } = 100;
+
+    public double SmoothingSeconds { get; init; } = 10;
+
+    public double MovedMetres { get; init; } = 8;
+
+    public double HandOverLeadSeconds { get; init; } = 60;
 }
+
+public readonly record struct DrivenStretch(DateTimeOffset From, DateTimeOffset To, double Metres);
+
+public sealed record SeenStreet(string Name, IReadOnlyList<SideStretch> Sides, int Letterboxes);
 
 public sealed class WalkFollower(StreetGraph graph, FollowerSettings? settings = null)
 {
@@ -39,17 +53,26 @@ public sealed class WalkFollower(StreetGraph graph, FollowerSettings? settings =
     private const double CornerMetres = 10;
     private const double DetourFactor = 1.6;
     private const double DetourSlackMetres = 60;
+    private const double Unjoined = -1;
 
     private readonly FollowerSettings _settings = settings ?? FollowerSettings.Defaults;
     private readonly List<GpsFix> _fixes = [];
     private readonly List<SideStretch> _skipped = [];
+    private readonly List<(DateTimeOffset At, bool On)> _switches = [];
     private IReadOnlyList<SideStretch>? _covered;
+    private Dictionary<(int, Side), int> _firstSeen = [];
+    private List<DrivenStretch> _driven = [];
     private WalkNetwork? _network;
+    private DateTimeOffset _countFrom = DateTimeOffset.MinValue;
+    private double[] _joins = [];
     private double _walked;
+    private double _letterboxed;
 
-    private readonly record struct Sample(Flat Point, double Accuracy, bool Inferred, int Street = -1, double Along = 0, double Offset = 0);
+    private readonly record struct Sample(Flat Point, double Accuracy, bool Inferred, DateTimeOffset At, bool Letterboxing, int Street = -1, double Along = 0, double Offset = 0);
 
     public IReadOnlyList<GpsFix> Fixes => _fixes;
+
+    public bool Letterboxing => _switches.Count == 0 || _switches[^1].On;
 
     public double WalkedMetres
     {
@@ -60,12 +83,93 @@ public sealed class WalkFollower(StreetGraph graph, FollowerSettings? settings =
         }
     }
 
+    public double LetterboxingMetres
+    {
+        get
+        {
+            _ = Covered;
+            return _letterboxed;
+        }
+    }
+
+    public IReadOnlyList<DrivenStretch> Driven
+    {
+        get
+        {
+            _ = Covered;
+            return _driven;
+        }
+    }
+
+    public double DrivenMetres => Driven.Sum(d => d.Metres);
+
     public void Add(GpsFix fix)
     {
         if (fix.Accuracy > _settings.WorstAccuracyMetres || _fixes.Count > 0 && fix.At < _fixes[^1].At)
             return;
         _fixes.Add(fix);
         _covered = null;
+    }
+
+    public void SetLetterboxing(bool on, DateTimeOffset at)
+    {
+        if (on == Letterboxing)
+            return;
+        _switches.Add((at, on));
+        _covered = null;
+    }
+
+    public WalkFollower HandOver(StreetGraph next, DateTimeOffset at)
+    {
+        WalkFollower follower = new(next, _settings) { _countFrom = at };
+        follower._switches.AddRange(_switches);
+        foreach (SideStretch skipped in _skipped)
+        {
+            if (StretchKey.Of(graph, skipped).In(next) is { } there)
+                follower._skipped.Add(there);
+        }
+        DateTimeOffset lead = at.AddSeconds(-_settings.HandOverLeadSeconds);
+        follower._fixes.AddRange(_fixes.Where(fix => fix.At >= lead));
+        return follower;
+    }
+
+    public IReadOnlyList<SeenStreet> Seen(OutreachMarks? marks = null)
+    {
+        marks ??= OutreachMarks.None;
+        List<SeenStreet> seen = [];
+        foreach (IGrouping<string, SideStretch> street in Covered
+                     .OrderBy(c => _firstSeen.GetValueOrDefault((c.Street, c.Side), int.MaxValue))
+                     .GroupBy(c => graph.Street(c.Street).Name))
+        {
+            int letterboxes = 0;
+            foreach (SideStretch side in street)
+            {
+                LetterboxRange range = graph.Between(side.Street, side.Side, side.From, side.To);
+                for (int b = range.Start; b < range.End; b++)
+                    letterboxes += Counts(b, marks) ? 1 : 0;
+            }
+            seen.Add(new SeenStreet(street.Key, street.ToList(), letterboxes));
+        }
+        return seen;
+    }
+
+    private bool Counts(int letterbox, OutreachMarks marks)
+    {
+        uint key = graph.LetterboxAddressKey(letterbox);
+        return graph.LetterboxKindOf(letterbox).IsHome()
+               && (key == 0 || !marks.NoJunkMail.Contains(key) && !marks.Hostile.Contains(key) && !marks.Excluded.Contains(key));
+    }
+
+    private bool LetterboxingAt(DateTimeOffset at)
+    {
+        bool on = true;
+        foreach ((DateTimeOffset switched, bool to) in _switches)
+        {
+            if (switched > at)
+                break;
+            on = to;
+        }
+        return on;
     }
 
     public void Skip(SideStretch stretch)
@@ -104,11 +208,13 @@ public sealed class WalkFollower(StreetGraph graph, FollowerSettings? settings =
     private IReadOnlyList<SideStretch> Follow()
     {
         List<Sample> samples = Densify();
-        _walked = 0;
-        for (int i = 1; i < samples.Count; i++)
-            if (!IsBreak(samples[i - 1]) && !IsBreak(samples[i]))
-                _walked += Flat.Distance(samples[i - 1].Point, samples[i].Point);
+        Measure();
         List<Sample> matched = Match(samples);
+        for (int i = 0; i < matched.Count; i++)
+        {
+            if (!matched[i].Letterboxing && !IsBreak(matched[i]))
+                matched[i] = matched[i] with { Street = -1 };
+        }
         List<SideStretch> found = [];
         int start = 0;
         for (int i = 1; i <= matched.Count; i++)
@@ -119,6 +225,9 @@ public sealed class WalkFollower(StreetGraph graph, FollowerSettings? settings =
                 found.AddRange(Runs(matched.GetRange(start, i - start)));
             start = i;
         }
+        _firstSeen = [];
+        for (int i = 0; i < found.Count; i++)
+            _firstSeen.TryAdd((found[i].Street, found[i].Side), i);
         return Subtract(Merge(found.Where(s => graph.Street(s.Street).CanDeliver)), _skipped);
     }
 
@@ -126,37 +235,164 @@ public sealed class WalkFollower(StreetGraph graph, FollowerSettings? settings =
 
     private List<Sample> Densify()
     {
+        bool[] driven = DrivenPairs();
+        _driven = [];
+        _joins = new double[_fixes.Count];
         List<Sample> samples = [];
         for (int i = 0; i < _fixes.Count; i++)
         {
             Flat point = graph.Projection.ToFlat(_fixes[i].Point);
+            bool letterboxing = LetterboxingAt(_fixes[i].At);
             if (i > 0)
             {
                 Flat before = graph.Projection.ToFlat(_fixes[i - 1].Point);
                 double gap = Flat.Distance(before, point);
                 double seconds = Math.Max((_fixes[i].At - _fixes[i - 1].At).TotalSeconds, 1);
-                if (gap > _settings.StraightGapMetres)
+                if (driven[i])
                 {
-                    samples.Add(new Sample(default, 0, true, BreakStreet));
-                    if (gap <= _settings.LongestGapMetres && Bridge(before, point, seconds) is { } bridge)
+                    _joins[i] = Unjoined;
+                    samples.Add(new Sample(default, 0, true, _fixes[i].At, letterboxing, BreakStreet));
+                    if (_fixes[i].At > _countFrom)
+                        AddDriven(_fixes[i - 1].At, _fixes[i].At, gap);
+                }
+                else if (gap > _settings.StraightGapMetres)
+                {
+                    if (gap <= _settings.LongestGapMetres && Bridge(before, point, seconds, _fixes[i].At, letterboxing) is { } bridge)
                     {
-                        samples.RemoveAt(samples.Count - 1);
                         samples.AddRange(bridge);
+                        _joins[i] = bridge.Zip(bridge.Skip(1), (a, b) => Flat.Distance(a.Point, b.Point)).Sum();
+                    }
+                    else
+                    {
+                        _joins[i] = Unjoined;
+                        samples.Add(new Sample(default, 0, true, _fixes[i].At, letterboxing, BreakStreet));
                     }
                 }
                 else
                 {
                     int steps = (int)(gap / _settings.SampleSpacingMetres);
                     for (int k = 1; k < steps; k++)
-                        samples.Add(new Sample(before + (point - before) * (k / (double)steps), _fixes[i].Accuracy, true));
+                    {
+                        double share = k / (double)steps;
+                        samples.Add(new Sample(before + (point - before) * share, _fixes[i].Accuracy, true, _fixes[i - 1].At + (_fixes[i].At - _fixes[i - 1].At) * share, letterboxing));
+                    }
                 }
             }
-            samples.Add(new Sample(point, _fixes[i].Accuracy, false));
+            samples.Add(new Sample(point, _fixes[i].Accuracy, false, _fixes[i].At, letterboxing));
         }
         return samples;
     }
 
-    private List<Sample>? Bridge(Flat from, Flat to, double seconds)
+    private void Measure()
+    {
+        _walked = 0;
+        _letterboxed = 0;
+        Flat[] smoothed = Smoothed();
+        int anchor = 0;
+        for (int i = 1; i <= _fixes.Count; i++)
+        {
+            bool runEnds = i == _fixes.Count || _joins[i] != 0;
+            if (!runEnds && Flat.Distance(smoothed[anchor], smoothed[i]) < _settings.MovedMetres)
+                continue;
+            int to = runEnds ? i - 1 : i;
+            Count(to, Flat.Distance(smoothed[anchor], smoothed[to]));
+            if (i < _fixes.Count && _joins[i] > 0)
+                Count(i, _joins[i]);
+            anchor = i;
+        }
+    }
+
+    private void Count(int fix, double metres)
+    {
+        if (_fixes[fix].At <= _countFrom)
+            return;
+        _walked += metres;
+        _letterboxed += LetterboxingAt(_fixes[fix].At) ? metres : 0;
+    }
+
+    private Flat[] Smoothed()
+    {
+        Flat[] raw = _fixes.Select(fix => graph.Projection.ToFlat(fix.Point)).ToArray();
+        Flat[] smoothed = new Flat[raw.Length];
+        int runStart = 0;
+        while (runStart < raw.Length)
+        {
+            int runEnd = runStart;
+            while (runEnd + 1 < raw.Length && _joins[runEnd + 1] == 0)
+                runEnd++;
+            for (int i = runStart; i <= runEnd; i++)
+            {
+                double half = Math.Min(_settings.SmoothingSeconds / 2,
+                    Math.Min((_fixes[i].At - _fixes[runStart].At).TotalSeconds, (_fixes[runEnd].At - _fixes[i].At).TotalSeconds));
+                Flat sum = raw[i];
+                int count = 1;
+                for (int j = i - 1; j >= runStart && (_fixes[i].At - _fixes[j].At).TotalSeconds <= half; j--, count++)
+                    sum += raw[j];
+                for (int j = i + 1; j <= runEnd && (_fixes[j].At - _fixes[i].At).TotalSeconds <= half; j++, count++)
+                    sum += raw[j];
+                smoothed[i] = sum * (1.0 / count);
+            }
+            runStart = runEnd + 1;
+        }
+        return smoothed;
+    }
+
+    private bool[] DrivenPairs()
+    {
+        bool[] driven = new bool[_fixes.Count];
+        double half = _settings.SpeedWindowSeconds / 2;
+        int first = 0, last = 0;
+        for (int i = 1; i < _fixes.Count; i++)
+        {
+            if (Speed(i - 1, i) <= _settings.FastestMetresPerSecond)
+                continue;
+            DateTimeOffset middle = _fixes[i - 1].At + (_fixes[i].At - _fixes[i - 1].At) / 2;
+            while (first < i - 1 && _fixes[first + 1].At <= middle.AddSeconds(-half))
+                first++;
+            last = Math.Max(last, i);
+            while (last + 1 < _fixes.Count && _fixes[last + 1].At <= middle.AddSeconds(half))
+                last++;
+            driven[i] = Speed(Math.Min(first, i - 1), last) > _settings.FastestMetresPerSecond;
+        }
+        int lastDriven = -1;
+        for (int i = 1; i < driven.Length; i++)
+        {
+            if (!driven[i])
+                continue;
+            if (lastDriven >= 0 && (_fixes[i - 1].At - _fixes[lastDriven].At).TotalSeconds < _settings.SpeedWindowSeconds)
+                Array.Fill(driven, true, lastDriven + 1, i - lastDriven - 1);
+            lastDriven = i;
+        }
+        for (int from = 1; from < driven.Length; from++)
+        {
+            if (!driven[from])
+                continue;
+            int to = from;
+            double metres = 0;
+            for (; to < driven.Length && driven[to]; to++)
+                metres += graph.Projection.Distance(_fixes[to - 1].Point, _fixes[to].Point);
+            if (metres < _settings.ShortestDriveMetres)
+                Array.Fill(driven, false, from, to - from);
+            from = to;
+        }
+        return driven;
+    }
+
+    private double Speed(int from, int to)
+    {
+        double seconds = Math.Max((_fixes[to].At - _fixes[from].At).TotalSeconds, 1);
+        return graph.Projection.Distance(_fixes[from].Point, _fixes[to].Point) / seconds;
+    }
+
+    private void AddDriven(DateTimeOffset from, DateTimeOffset to, double metres)
+    {
+        if (_driven.Count > 0 && _driven[^1].To == from)
+            _driven[^1] = _driven[^1] with { To = to, Metres = _driven[^1].Metres + metres };
+        else
+            _driven.Add(new DrivenStretch(from, to, metres));
+    }
+
+    private List<Sample>? Bridge(Flat from, Flat to, double seconds, DateTimeOffset at, bool letterboxing)
     {
         if (graph.Index.Nearest(from, MaxSearchMetres) is not { } a || graph.Index.Nearest(to, MaxSearchMetres) is not { } b)
             return null;
@@ -173,7 +409,7 @@ public sealed class WalkFollower(StreetGraph graph, FollowerSettings? settings =
             for (int k = 0; k <= steps; k++)
             {
                 double along = start + (end - start) * k / steps;
-                bridge.Add(new Sample(graph.PointAt(street, along), MinSigmaMetres, true, street, along));
+                bridge.Add(new Sample(graph.PointAt(street, along), MinSigmaMetres, true, at, letterboxing, street, along));
             }
         }
         return bridge;
