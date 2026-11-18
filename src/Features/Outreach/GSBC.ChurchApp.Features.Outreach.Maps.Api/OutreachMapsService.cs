@@ -93,8 +93,6 @@ internal sealed class OutreachMapsService(
     {
         CancellationToken cancellationToken = context.CancellationToken;
         MapAreaRecord area = await FindAsync(request.Id, cancellationToken);
-        if (area.State == MapAreaStates.Building)
-            throw new RpcException(new Status(StatusCode.FailedPrecondition, "Its maps are being built. Delete it once that finishes."));
         area.DeletedAt = Now;
         List<MapCellRecord> cells = await db.Cells.Where(cell => cell.AreaId == area.Id).ToListAsync(cancellationToken);
         db.Cells.RemoveRange(cells);
@@ -154,8 +152,6 @@ internal sealed class OutreachMapsService(
         RegionChange change = Effective(request, cells);
         if (MapCells.Problem(OnCells(cells), cells.Select(Ref).ToList(), change) is { } problem)
             throw Invalid(problem);
-        if (change.Off.Count > 0 && area.State == MapAreaStates.Building)
-            throw new RpcException(new Status(StatusCode.FailedPrecondition, "Its maps are being built. Switch regions off once that finishes."));
 
         List<MapCellRecord> switchedOff = [.. cells.Where(cell => change.Off.Contains(Ref(cell)))];
         foreach (MapCellRecord cell in switchedOff)

@@ -51,8 +51,13 @@ internal sealed class AreaBuilder(OutreachMapsDbContext db, IMapSources sources,
     private IQueryable<MapSquareRecord> Mine(MapAreaRecord area) =>
         db.Squares.Where(square => db.Cells.Any(cell => cell.AreaId == area.Id && cell.On && cell.SquareId == square.Id));
 
-    private async Task BuildCellsAsync(MapAreaRecord area, MapGrid grid, List<MapSquareRecord> pending, Stopwatch elapsed, CancellationToken cancellationToken)
+    private async Task BuildCellsAsync(MapAreaRecord area, MapGrid grid, List<MapSquareRecord> queued, Stopwatch elapsed, CancellationToken cancellationToken)
     {
+        HashSet<string> stillOn = await OnAsync([.. queued.Select(square => square.Id)], cancellationToken);
+        List<MapSquareRecord> pending = [.. queued.Where(square => stillOn.Contains(square.Id))];
+        area.Steps -= queued.Count - pending.Count + (pending.Count == 0 ? FetchSteps : 0);
+        if (pending.Count == 0)
+            return;
         Dictionary<string, MapSquareRecord> records = pending.ToDictionary(square => square.Id);
         List<RegionCell> cells = pending.Select(square => RegionGrid.CellOf(area.GridId, grid, square.Row, square.Column)).ToList();
         GeoBounds reach = RegionGrid.Union(cells.Select(cell => cell.Bounds));
@@ -67,18 +72,25 @@ internal sealed class AreaBuilder(OutreachMapsDbContext db, IMapSources sources,
         area.Steps -= cells.Count - kept.Count;
         for (int i = 0; i < kept.Count; i++)
         {
-            await StageAsync(area, $"Building {kept[i].Name} ({i + 1} of {kept.Count})", cancellationToken);
             MapSquareRecord record = records[kept[i].Cell.Id];
-            RegionRecord region = await PublishAsync(area, kept[i].Cell, kept[i].Name, record.Version, streets, tiles, cancellationToken);
-            (record.Pending, record.Empty, record.Version, record.Name) = (false, false, region.Version, region.Name);
-            await db.SaveChangesAsync(cancellationToken);
+            if (!await IsOnAsync(record.Id, cancellationToken))
+            {
+                area.Steps--;
+                continue;
+            }
+            await StageAsync(area, $"Building {kept[i].Name} ({i + 1} of {kept.Count})", cancellationToken);
+            await PublishAsync(area, kept[i].Cell, kept[i].Name, record, streets, tiles, cancellationToken);
         }
         HashSet<string> withHomes = kept.Select(pair => pair.Cell.Id).ToHashSet();
-        List<MapSquareRecord> empty = pending.Where(cell => !withHomes.Contains(cell.Id)).ToList();
-        foreach (MapSquareRecord cell in empty)
-            (cell.Pending, cell.Empty) = (false, true);
-        await RemoveAsync(empty.Select(cell => cell.Id).ToHashSet(), cancellationToken);
-        await ForgetOldFilesAsync(cancellationToken);
+        await using (await RegionFilesLock.TakeAsync(db, cancellationToken))
+        {
+            HashSet<string> on = await OnAsync(building, cancellationToken);
+            List<MapSquareRecord> empty = pending.Where(cell => !withHomes.Contains(cell.Id) && on.Contains(cell.Id)).ToList();
+            foreach (MapSquareRecord cell in empty)
+                (cell.Pending, cell.Empty) = (false, true);
+            await RemoveAsync(empty.Select(cell => cell.Id).ToHashSet(), cancellationToken);
+            await ForgetOldFilesAsync(cancellationToken);
+        }
 
         List<string> mine = await Mine(area).Select(square => square.Id).ToListAsync(cancellationToken);
         List<RegionRecord> regions = await db.Regions.AsNoTracking().Where(region => mine.Contains(region.Id)).ToListAsync(cancellationToken);
@@ -108,8 +120,12 @@ internal sealed class AreaBuilder(OutreachMapsDbContext db, IMapSources sources,
         LandUseMap landUse = await sources.LandUseAsync(reach, cancellationToken);
         await StageAsync(area, "Placing letterboxes on streets", cancellationToken);
         AreaStreets streets = AreaStreets.Build(osm, addresses, landUse, reach.Centre);
-        List<(string RegionId, GeoBounds Core)> withHomes = [.. cells.Where(cell => streets.HomesIn(cell.Core) > 0).Select(cell => (cell.Id, cell.Core))];
-        await addressIndex.ReplaceAsync(building, AddressIndex.Rows(addresses, withHomes), cancellationToken);
+        await using (await RegionFilesLock.TakeAsync(db, cancellationToken))
+        {
+            HashSet<string> on = await OnAsync(building, cancellationToken);
+            List<(string RegionId, GeoBounds Core)> withHomes = [.. cells.Where(cell => on.Contains(cell.Id) && streets.HomesIn(cell.Core) > 0).Select(cell => (cell.Id, cell.Core))];
+            await addressIndex.ReplaceAsync(on, AddressIndex.Rows(addresses, withHomes), cancellationToken);
+        }
         return streets;
     }
 
@@ -129,7 +145,7 @@ internal sealed class AreaBuilder(OutreachMapsDbContext db, IMapSources sources,
         }).ToList();
     }
 
-    private async Task<RegionRecord> PublishAsync(MapAreaRecord area, RegionCell cell, string name, long lastPublished, AreaStreets streets, IRangeReader tiles, CancellationToken cancellationToken)
+    private async Task PublishAsync(MapAreaRecord area, RegionCell cell, string name, MapSquareRecord square, AreaStreets streets, IRangeReader tiles, CancellationToken cancellationToken)
     {
         DateTime now = Now;
         string fingerprint = Sha256(StreetGraphFile.ToBytes(streets.GraphFor(cell, RegionOf(cell, name, 0, DateTimeOffset.UnixEpoch))));
@@ -141,17 +157,21 @@ internal sealed class AreaBuilder(OutreachMapsDbContext db, IMapSources sources,
                 extracted = await PmtilesExtract.ExtractAsync(tiles, cell.Bounds, options.Value.MaxZoom, output, cancellationToken);
             string mapKey = ContentAddress.KeyFor(await Sha256Async(mapFile, cancellationToken), MapExtension);
 
+            await using RegionFilesLock held = await RegionFilesLock.TakeAsync(db, cancellationToken);
+            if (!await IsOnAsync(cell.Id, cancellationToken))
+                return;
             RegionRecord? region = await db.Regions.FindAsync([cell.Id], cancellationToken);
-            long version = RegionVersions.Next(region, fingerprint, mapKey, lastPublished);
+            long version = RegionVersions.Next(region, fingerprint, mapKey, square.Version);
             if (region is not null && version == region.Version)
             {
                 if (region.Name != name)
                 {
                     region.Name = name;
                     db.FeedChanges.Add(RegionFeed.Changed(region, blobs, now));
-                    await db.SaveChangesAsync(cancellationToken);
                 }
-                return region;
+                Published(square, region);
+                await db.SaveChangesAsync(cancellationToken);
+                return;
             }
 
             StreetGraph graph = streets.GraphFor(cell, RegionOf(cell, name, version, new DateTimeOffset(now)));
@@ -181,14 +201,23 @@ internal sealed class AreaBuilder(OutreachMapsDbContext db, IMapSources sources,
             if (mapKey != streetsKey)
                 db.Files.Add(new RegionFileRecord { Key = mapKey, RegionId = region.Id, Version = version });
             db.FeedChanges.Add(RegionFeed.Changed(region, blobs, now));
+            Published(square, region);
             await db.SaveChangesAsync(cancellationToken);
-            return region;
         }
         finally
         {
             File.Delete(mapFile);
         }
     }
+
+    private static void Published(MapSquareRecord square, RegionRecord region) =>
+        (square.Pending, square.Empty, square.Version, square.Name) = (false, false, region.Version, region.Name);
+
+    private Task<bool> IsOnAsync(string squareId, CancellationToken cancellationToken) =>
+        db.Cells.AnyAsync(cell => cell.On && cell.SquareId == squareId, cancellationToken);
+
+    private async Task<HashSet<string>> OnAsync(IReadOnlyCollection<string> squareIds, CancellationToken cancellationToken) =>
+        [.. await db.Cells.Where(cell => cell.On && squareIds.Contains(cell.SquareId)).Select(cell => cell.SquareId).Distinct().ToListAsync(cancellationToken)];
 
     private static StreetRegion RegionOf(RegionCell cell, string name, long version, DateTimeOffset built) =>
         new(cell.Id, name, version, built, cell.Bounds, cell.Core, cell.Core.Centre, RegionFeed.Attribution);
@@ -207,7 +236,7 @@ internal sealed class AreaBuilder(OutreachMapsDbContext db, IMapSources sources,
 
     public async Task ForgetOldFilesAsync(CancellationToken cancellationToken)
     {
-        Dictionary<string, RegionRecord> regions = await db.Regions.ToDictionaryAsync(region => region.Id, cancellationToken);
+        Dictionary<string, RegionRecord> regions = await db.Regions.AsNoTracking().ToDictionaryAsync(region => region.Id, cancellationToken);
         List<RegionFileRecord> files = await db.Files.ToListAsync(cancellationToken);
         List<RegionFileRecord> old = files.Where(file => !RegionVersions.Kept(file, regions.GetValueOrDefault(file.RegionId))).ToList();
         if (old.Count == 0)
