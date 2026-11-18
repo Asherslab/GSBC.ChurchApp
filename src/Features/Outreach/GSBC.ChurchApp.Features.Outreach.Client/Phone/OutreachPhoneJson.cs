@@ -12,4 +12,5 @@ public sealed class PhoneClaim
 }
 
 [JsonSerializable(typeof(List<PhoneClaim>))]
+[JsonSerializable(typeof(List<PendingPrayerMark>))]
 internal sealed partial class OutreachPhoneJson : JsonSerializerContext;

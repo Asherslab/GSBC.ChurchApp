@@ -11,6 +11,7 @@ public enum SettingsGroup
     Between,
     Length,
     Counting,
+    PrayerList,
 }
 
 public sealed class SettingsForm
@@ -36,6 +37,7 @@ public sealed class SettingsForm
     public string LongOfPercent { get; set; } = "";
     public string FastestKmh { get; set; } = "";
     public string LongestWalkKm { get; set; } = "";
+    public string PrayerListMonths { get; set; } = "";
 
     public static SettingsForm Usual { get; } = Of(OutreachDefaults.Settings());
 
@@ -60,6 +62,7 @@ public sealed class SettingsForm
         LongOfPercent = Whole((int)Math.Round(settings.LongOf * 100)),
         FastestKmh = Decimal(settings.FastestKmh),
         LongestWalkKm = Whole(settings.LongestWalkKm),
+        PrayerListMonths = Whole(settings.PrayerListMonths),
     };
 
     public string? Problem => Settings(OutreachDefaults.Settings()) is null ? "Fill in every number, using digits." : null;
@@ -71,7 +74,7 @@ public sealed class SettingsForm
               && Int(UnitDoorSeconds) is { } unitDoor
               && Int(MaxApproachMetres) is { } approach && Int(MaxConnectorLegMetres) is { } leg && Int(MaxConnectorTotalMetres) is { } total
               && Int(SplitJoinMetres) is { } join && Int(MaxHopMetres) is { } hop && Int(ShortOfPercent) is { } shortOf && Int(LongOfPercent) is { } longOf
-              && Double(FastestKmh) is { } fastest && Int(LongestWalkKm) is { } longest))
+              && Double(FastestKmh) is { } fastest && Int(LongestWalkKm) is { } longest && Int(PrayerListMonths) is { } prayerMonths))
             return null;
         OutreachSettings settings = OutreachPayloadCopy.Of(basis);
         (settings.RestDays, settings.NoJunkMailKeptDays) = (rest, noJunk);
@@ -82,6 +85,7 @@ public sealed class SettingsForm
         (settings.MaxApproachMetres, settings.MaxConnectorLegMetres, settings.MaxConnectorTotalMetres) = (approach, leg, total);
         (settings.SplitJoinMetres, settings.MaxHopMetres, settings.ShortOf, settings.LongOf) = (join, hop, shortOf / 100.0, longOf / 100.0);
         (settings.FastestKmh, settings.LongestWalkKm) = (fastest, longest);
+        settings.PrayerListMonths = prayerMonths;
         return settings;
     }
 
@@ -98,6 +102,7 @@ public sealed class SettingsForm
         SettingsGroup.Between => (MaxApproachMetres, MaxConnectorLegMetres, MaxConnectorTotalMetres, SplitJoinMetres, MaxHopMetres)
                                  == (other.MaxApproachMetres, other.MaxConnectorLegMetres, other.MaxConnectorTotalMetres, other.SplitJoinMetres, other.MaxHopMetres),
         SettingsGroup.Length => (ShortOfPercent, LongOfPercent) == (other.ShortOfPercent, other.LongOfPercent),
+        SettingsGroup.PrayerList => PrayerListMonths == other.PrayerListMonths,
         _ => (FastestKmh, LongestWalkKm) == (other.FastestKmh, other.LongestWalkKm),
     };
 
@@ -121,6 +126,9 @@ public sealed class SettingsForm
                 break;
             case SettingsGroup.Length:
                 (ShortOfPercent, LongOfPercent) = (from.ShortOfPercent, from.LongOfPercent);
+                break;
+            case SettingsGroup.PrayerList:
+                PrayerListMonths = from.PrayerListMonths;
                 break;
             default:
                 (FastestKmh, LongestWalkKm) = (from.FastestKmh, from.LongestWalkKm);

@@ -29,6 +29,7 @@ public static class OutreachClientExtensions
             .AddSingleton<OutreachDayRoutes>()
             .AddSingleton<OutreachDayBoard>()
             .AddSingleton<MyOutreach>()
+            .AddSingleton<OutreachPrayerList>()
             .AddSingleton<OfflineMaps>()
             .AddSingleton<OutreachLocations>()
             .AddSingleton<ILocationSource>(provider => provider.GetRequiredService<OutreachLocations>())

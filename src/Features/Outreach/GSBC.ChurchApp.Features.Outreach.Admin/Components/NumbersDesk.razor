@@ -27,7 +27,17 @@
             <StatTile Value="@OutreachWords.Count(numbers.Now.Conversations)" Label="@(numbers.Now.Conversations == 1 ? "conversation" : "conversations")"
                       Change="@NumbersPeriod.Change(numbers.Now.Conversations, numbers.Before.Conversations, numbers.Period.Before)"
                       Explanation="@(numbers.Now.Doors > 0 ? $"{OutreachWords.Plural(numbers.Now.Doors, "door", "doors")} knocked on" : null)" />
+            <StatTile Value="@OutreachWords.Count(numbers.Now.Tracts)" Label="handed out"
+                      Change="@NumbersPeriod.Change(numbers.Now.Tracts, numbers.Before.Tracts, numbers.Period.Before)"
+                      Explanation="@HandedOut(numbers.Now)" />
         </div>
+        @if (numbers.Current.OldRecordLetterboxes > 0)
+        {
+            <p class="outreach-numbers__quiet">
+                Old records add @OutreachWords.Plural(numbers.Current.OldRecordLetterboxes, "letterbox", "letterboxes") in this time.
+                They count toward what's been done on the map, not as walks, so they aren't in these numbers.
+            </p>
+        }
 
         <div class="outreach-numbers__body">
             <div>
@@ -93,6 +103,7 @@
         {
             (sum.Walks, sum.Metres, sum.Letterboxes) = (sum.Walks + row.Walks, sum.Metres + row.Metres, sum.Letterboxes + row.Letterboxes);
             (sum.Doors, sum.Conversations) = (sum.Doors + row.Doors, sum.Conversations + row.Conversations);
+            (sum.Tracts, sum.TractsLogged) = (sum.Tracts + row.Tracts, sum.TractsLogged + row.TractsLogged);
             return sum;
         });
     }
@@ -122,6 +133,10 @@
         int onDays = numbers.Days.Rows.Sum(row => row.Walks);
         return onDays == 0 ? null : $"{OutreachWords.Count(onDays)} on outreach days";
     }
+
+    private static string HandedOut(TotalsRow now) => now.TractsLogged > 0
+        ? $"Letterboxes and tracts given to people, {OutreachWords.Count(now.TractsLogged)} of them logged without a walk"
+        : "Letterboxes and tracts given to people";
 
     private static string WalkerLine(WalkerTotal walker) =>
         $"{OutreachWords.Plural(walker.Letterboxes, "letterbox", "letterboxes")} · {OutreachWords.Kilometres(walker.Metres)}";
