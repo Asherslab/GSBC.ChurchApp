@@ -32,6 +32,9 @@ public enum WalkTapKind
     [JsonStringEnumMemberName("resume")] Resume,
     [JsonStringEnumMemberName("finish")] Finish,
     [JsonStringEnumMemberName("door")] Door,
+    [JsonStringEnumMemberName("letterboxingOn")] LetterboxingOn,
+    [JsonStringEnumMemberName("letterboxingOff")] LetterboxingOff,
+    [JsonStringEnumMemberName("handedOut")] HandedOut,
 }
 
 public sealed record WalkActivityState(
@@ -45,7 +48,11 @@ public sealed record WalkActivityState(
     string Next,
     string Said,
     bool CanUndo,
-    bool Doorknock);
+    bool Doorknock,
+    bool Letterboxing = true,
+    int Tracts = 0,
+    int Conversations = 0,
+    int Doors = 0);
 
 public sealed record WalkTap(long Seq, WalkTapKind Kind, DateTimeOffset At);
 

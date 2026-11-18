@@ -1,0 +1,46 @@
+{
+  "title": "Walking v2 on the phone: Just walk, Letterboxing on or off, conversations, Log outreach",
+  "question": "Outreach v2's walking side, design questions 1 to 4: how Just walk, Plan a walk and Log outreach sit on the Outreach page; the walking screen with Letterboxing off, At a door always there and Handed one out (and the Live Activity's buttons); the conversation sheet; and the end of a Just walk with driving left out. Your interview answers are built in: Just walk asks about letterboxing each time, a conversation is recorded on the spot one-handed, and Log outreach is mostly a number of tracts. Each sketch shows the same five screens in one structure (light and dark: the switch at the bottom right). Pick the structure to build; steer to borrow a part from another.",
+  "reroll": true,
+  "steer": true,
+  "buildPath": {"value": "code", "toggle": true},
+  "options": [
+    {
+      "id": "running-order",
+      "kind": "assigned",
+      "kicker": "THE ROLL",
+      "label": "The walk as a running order",
+      "thesis": "Closest to what's built. The Outreach page lists the ways out as rows; Just walk asks 'Letterboxing as you go?' in a sheet. The walk keeps the street in the navy head with the Letterboxing switch under it, and the line is drawn grey while it's off. Handed one out is in the ⋯ menu. The end of a Just walk lists what the app saw in the order you walked it, with driving and walking with letterboxing off as dashed links, not stops.",
+      "palette": ["#2a3d5e", "#ffffff", "#f4efe7", "#00776d", "#e7ae74"],
+      "materials": ["rows for the ways out", "switch in the navy head", "grey line while off", "line of stops at the end"],
+      "viewport": "Outreach: Just walk, Plan a walk from here and Log outreach as rows. Walk: Kingfisher Street in the head, Letterboxing off under it, At a door and Spoke to someone, Pause, ⋯ and Finish. Live Activity: five buttons (No junk mail, or Letterboxing when it's off; At a door; Spoke; Pause; Finish).",
+      "risk": "Handed one out is two taps away in ⋯, and a sheet before every Just walk is one more step.",
+      "html": ".impeccable/mocks/outreach-v2-walking/a-running-order.html",
+      "htmlFrame": "1440x900"
+    },
+    {
+      "id": "thumb-reach",
+      "kind": "dealt",
+      "label": "Everything in thumb reach",
+      "thesis": "Built for one hand on the footpath. The Outreach page has three big ways out. On the walk, the map takes the top half and every control sits in the lower half: the Letterboxing switch, then four big tiles (At a door, Spoke to someone, Handed one out, No junk mail), then Pause and Finish. Spoke to someone counts at once and opens a sheet of big tiles for what happened. The end shows the walk on a map with the driving dotted, a note saying what wasn't counted, and the streets to untick.",
+      "palette": ["#2a3d5e", "#ffffff", "#f4efe7", "#00776d"],
+      "materials": ["big ways out", "tiles in the lower half", "counted on the tap", "map at the end"],
+      "viewport": "Walk: a top bar 'Just walking · 24 min', the map, then the street, the Letterboxing switch, the four tiles and Pause and Finish. Live Activity: Door, Spoke, Handed out, Letterbox and More (Pause and Finish open the app).",
+      "risk": "The street name is small, so a glance tells you less about where you are; Pause and Finish move off the Lock Screen.",
+      "html": ".impeccable/mocks/outreach-v2-walking/b-thumb-reach.html",
+      "htmlFrame": "1440x900"
+    },
+    {
+      "id": "pocket-tally",
+      "kind": "dealt",
+      "label": "The pocket tally",
+      "thesis": "Outreach as counts you build up, like a clicker in your pocket. The Outreach page has Just walk and Plan a walk side by side, and logs tracts right on the page with a counter and 'Log 6 tracts'. On the walk, At a door, Spoke and Handed out are counters you tap. With letterboxing off the head turns sand; with it on it's navy, with No junk mail as a fourth counter. The conversation sheet opens after the count goes up and can be left for Later. The end leads with the counts.",
+      "palette": ["#2a3d5e", "#f4efe7", "#ffffff", "#00776d"],
+      "materials": ["counters", "sand head while off", "tracts logged on the page", "counts first at the end"],
+      "viewport": "Outreach: Just walk and Plan a walk; 'Handed out today' with − 6 + and Log 6 tracts. Walk: sand head with Kingfisher Street, the Letterboxing switch, counters 3 At a door, 2 Spoke, 6 Handed out. Live Activity: the three counters, then Letterboxing, Pause and Finish.",
+      "risk": "Counts can read like a score, which the leaderboards' removal steered away from; logging on the page is quick but easy to tap by mistake.",
+      "html": ".impeccable/mocks/outreach-v2-walking/c-pocket-tally.html",
+      "htmlFrame": "1440x900"
+    }
+  ]
+}

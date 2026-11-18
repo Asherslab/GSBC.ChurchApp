@@ -17,6 +17,7 @@ public static class OutreachClientExtensions
             .AddSingleton<RegionMaps>()
             .AddSingleton<WalkSession>()
             .AddSingleton<WalkActions>()
+            .AddSingleton<OutreachEntries>()
             .AddSingleton<WalkCompanion>()
             .AddSingleton<IClientStartupTask>(provider => provider.GetRequiredService<WalkCompanion>())
             .AddSingleton<WhereYouAre>()

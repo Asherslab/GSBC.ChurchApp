@@ -2,7 +2,7 @@ using GSBC.ChurchApp.Features.Outreach.Contracts;
 
 namespace GSBC.ChurchApp.Features.Outreach.Client.Phone;
 
-public sealed class WalkActions(WalkSession walk, TimeProvider time)
+public sealed class WalkActions(WalkSession walk, OutreachEntries entries, TimeProvider time)
 {
     public static readonly TimeSpan SaidFor = TimeSpan.FromSeconds(12);
     private const string TakenBack = "Taken back.";
@@ -46,6 +46,33 @@ public sealed class WalkActions(WalkSession walk, TimeProvider time)
         await walk.SpokeAsync();
         Say($"Counted. {OutreachWords.Plural(walk.Current?.Conversations ?? 0, "conversation", "conversations")} on this walk.",
             async () => await walk.UnspokeAsync() ? TakenBack : "That conversation was already sent, so it stays counted.");
+    }
+
+    public async Task HandedOutAsync()
+    {
+        await walk.HandedOutAsync();
+        Say($"Counted. {OutreachPhoneWords.HandedOut(walk.Current?.Tracts ?? 0)} on this walk.",
+            async () => await walk.UnhandedOutAsync() ? TakenBack : "That was already sent, so it stays counted.");
+    }
+
+    public async Task LetterboxingAsync(bool on)
+    {
+        if (walk.Current is not { Finished: false } state || state.Letterboxing == on)
+            return;
+        await walk.SetLetterboxingAsync(on);
+        Say(on ? "Letterboxing. Streets you walk are marked done from here." : "Not letterboxing. Streets you walk aren't marked from here.",
+            async () =>
+            {
+                await walk.SetLetterboxingAsync(!on);
+                return TakenBack;
+            });
+    }
+
+    public async Task<string?> ConversationAsync(ConversationDraft draft, AddressPoint? door = null)
+    {
+        if (walk.Current is not { } state)
+            return null;
+        return await entries.RecordAsync(draft, walk.DoorCampaign, state.WalkId, address: door);
     }
 
     public async Task SkipAsync()

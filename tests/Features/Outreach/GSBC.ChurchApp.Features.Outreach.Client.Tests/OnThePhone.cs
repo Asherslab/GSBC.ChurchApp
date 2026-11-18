@@ -30,14 +30,14 @@ internal sealed class StoredFeeds : ILocalFeeds
     {
     }
 
-    public void Put<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T>(string feed, string id, T record, TypeModel model)
+    public void Put<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T>(string feed, string id, T record, TypeModel model, long version = 1)
     {
         using MemoryStream stream = new();
         model.Serialize(stream, record);
         if (!_feeds.TryGetValue(feed, out List<StoredRecord>? rows))
             _feeds[feed] = rows = [];
         rows.RemoveAll(row => row.Id == id);
-        rows.Add(new StoredRecord(id, 1, stream.ToArray(), null, null, null, null));
+        rows.Add(new StoredRecord(id, version, stream.ToArray(), null, null, null, null));
     }
 
     public ValueTask<IReadOnlyList<StoredRecord>> ReadPageAsync(FeedPageQuery query) =>
@@ -199,11 +199,14 @@ internal sealed class Phone
         Store = new OutreachStore(Feeds, new SignedOut());
         Regions = new RegionMaps(new RegionFiles(Fixture.AlbanyCreekBytes()), Preferences);
         Walk = new WalkSession(Location, Outbox, Preferences, Regions, Store, Clock);
-        Actions = new WalkActions(Walk, Clock);
+        Entries = new OutreachEntries(Outbox, Preferences, Feeds, new SignedOut(), Clock);
+        Actions = new WalkActions(Walk, Entries, Clock);
         Companion = new WalkCompanion(Walk, Actions, Location, LockScreen, Pages, Clock);
     }
 
     public WalkActions Actions { get; }
+
+    public OutreachEntries Entries { get; }
 
     public WalkCompanion Companion { get; }
 

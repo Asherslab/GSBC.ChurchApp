@@ -13,6 +13,7 @@ public static class OutreachPhoneWords
     public const string Note = "Letterboxing with the church, at your own pace";
     public const string AskTitle = "Got an hour? Walk from your door";
     public const string AskBody = "The app makes a loop of streets the church hasn't walked lately. Put your phone away and walk: it marks the streets as you pass.";
+    public const string JustWalkName = "Just walking";
 
     public static string Time(DateTime utc) => ChurchTime.ToChurch(utc).ToString("h:mmtt", English).Replace("AM", "am").Replace("PM", "pm").Replace(":00", "");
 
@@ -40,6 +41,8 @@ public static class OutreachPhoneWords
     public static string Letterboxes(int count) => OutreachWords.Plural(count, "letterbox", "letterboxes");
 
     public static string Doors(int count) => OutreachWords.Plural(count, "door", "doors");
+
+    public static string HandedOut(int count) => $"{OutreachWords.Count(count)} handed out";
 
     public static string Bundles(int count, int bundleSize) =>
         count == 0 ? "No bundles needed" : $"Take {OutreachWords.Plural(count, "bundle", "bundles")} of {bundleSize}";

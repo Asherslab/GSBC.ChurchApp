@@ -13,7 +13,8 @@ public static class WalkActivityWords
         string status = $"{(state.Paused ? "Paused" : "Walking")} · {OutreachPhoneWords.Duration(now - state.StartedAt)}";
         string planned = doorknock ? OutreachPhoneWords.Doors(state.PlannedLetterboxes) : OutreachPhoneWords.Letterboxes(state.PlannedLetterboxes);
         string totals = $"{OutreachWords.Count(progress?.LetterboxesDone ?? 0)} of {planned} · {OutreachPhoneWords.Distance(progress?.Metres ?? 0)}";
-        WalkActivityState shown = new(WalkPhase.Walking, status, totals, "", "", 0, WalkTurn.None, "", said ?? "", canUndo && said is not null, doorknock);
+        WalkActivityState shown = new(WalkPhase.Walking, status, totals, "", "", 0, WalkTurn.None, "", said ?? "", canUndo && said is not null, doorknock,
+            state.Letterboxing, state.Tracts, state.Conversations, state.Doors);
         if (step is null)
             return progress?.HasFixes == false
                 ? shown with { Phase = WalkPhase.Finding, Street = OutreachPhoneWords.FindingYou, Side = OutreachPhoneWords.FindingYouNote }
