@@ -305,6 +305,12 @@ The owner: "delete nothing historical, keep it all". What the code deletes today
   records batch, a goal, a line), which is what create means delete asks for; and a deleted account's link to its
   walks, conversations and logs (`IPersonData`, required by the app's rules).
 - **Settings that only deleted** (how long done follow-ups are kept) go; *how long No junk mail marks skip* stays.
+- **A timelapse later** (owner, 2026-11-18: "we do not at all need to build it now ... church might want to do
+  something like a timelapse video to show the progress the church made on the map"). Not built; the data must allow
+  it. Coverage is one row per walk's stretch with its date (`CoverageRecord.At`), never merged into "newest only" or
+  overwritten, and old records carry the map's date, so the map can be replayed day by day. Streets are stable
+  OpenStreetMap keys, so they draw from today's region files. Keep it that way: no change may aggregate, overwrite or
+  thin out coverage rows. Walks' GPS tracks aren't kept and aren't needed for it.
 
 ### Leaderboards and *Count me by name* go (#43)
 
