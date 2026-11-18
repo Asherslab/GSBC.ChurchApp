@@ -48,7 +48,11 @@ else
                             <Button Variant="ButtonVariant.Quiet" Icon="@AppIcons.Undo" AriaLabel="Undo" Tooltip="Undo" Disabled="!_planner.Draft.CanUndo" Class="plan-rail__tool" OnClick="UndoAsync" />
                             <Button Variant="ButtonVariant.Quiet" Icon="@AppIcons.Redo" AriaLabel="Redo" Tooltip="Redo" Disabled="!_planner.Draft.CanRedo" Class="plan-rail__tool" OnClick="RedoAsync" />
                         </div>
-                        @if (Outlining)
+                        @if (_cutting is { } cutting)
+                        {
+                            <MapCutBar Class="plan-draw-bar" Cutting="cutting" Sketch="_sketch" OnCut="CutAsync" OnCancel="StopCutting" />
+                        }
+                        else if (Outlining)
                         {
                             <MapDrawBar Class="plan-draw-bar" Text="@OutlineText" OnUndo="() => _sketch?.UndoPointAsync() ?? Task.CompletedTask" CanUndo="@(_placed > 0)"
                                         OnCancel="Cancelled" OnFinish="() => _sketch?.FinishAsync() ?? Task.CompletedTask" CanFinish="@(_placed >= 3)" />
@@ -120,7 +124,7 @@ else
                 </Overlay>
                 <Outside><OutreachMapOutside /></Outside>
             </MapView>
-            <MapSketch @ref="_sketch" Map="_map" Tool="SketchTool" Labels="_labels" Preview="_preview" BrushColour="@BrushColour"
+            <MapSketch @ref="_sketch" Map="_map" Tool="SketchTool" Cut="_cutting" Labels="_labels" Preview="_preview" BrushColour="@BrushColour"
                        OnDrawn="DrawnAsync" OnDrawing="Drawing" OnHover="Hover" OnHoverEnded="() => _hovered = null" OnCancelled="Cancelled" />
         </Map>
         <Drawer>
@@ -203,7 +207,8 @@ else
 
     private MapSketch? _sketch;
     private int _placed;
-    private int? _redrawing, _namingArea;
+    private int? _redrawing, _namingArea, _cuttingArea;
+    private MapCutting? _cutting;
     private readonly List<SavedArea> _savedHere = [];
     private bool _open = true;
 
@@ -309,6 +314,7 @@ else
         this.Item("Make it one route", () => EditAsync(planner => planner.SetOneRoute(area.Id, true)), AppIcons.DrawRoute,
             OutreachWords.Plural(_planner!.LetterboxesIn(area), "letterbox", "letterboxes"), @checked: area.OneRoute),
         this.Item("Redraw the outline", () => StartRedraw(area.Id), AppIcons.ReplaceIt, startsGroup: true),
+        this.Item("Cut along a line", () => StartCutting(area), AppIcons.CutAlongALine),
         .. area.SavedId.Length == 0 ? [this.Item("Save for next time…", () => { _namingArea = area.Id; _open = true; }, AppIcons.SavedAreas)] : Array.Empty<MenuItem>(),
         this.Item(area.OneRoute ? "Delete this route" : "Take it off the day", () => EditAsync(planner => planner.RemoveArea(area.Id)), AppIcons.TakeOut,
             area.OneRoute ? "Undo brings it back" : "Its routes go too", danger: true, startsGroup: true),
@@ -579,6 +585,23 @@ else
             PlanTool.Start when _selected is { } route && points.Count > 0 => EditAsync(planner => planner.Apply(planner.Draft.MoveStart(route, points[0]))),
             _ => Task.CompletedTask,
         };
+    }
+
+    private void StartCutting(DraftArea area)
+    {
+        _tool = PlanTool.Select;
+        _cuttingArea = area.Id;
+        _cutting = new MapCutting([.. area.Outline.Select(point => new MapPoint(point.Lat, point.Lon))],
+            [.. Setup.Lines.Select(line => new MapSavedLine(line.Id, line.Name, [.. line.Points.Select(point => new MapPoint(point.Lat, point.Lng))]))]);
+    }
+
+    private void StopCutting() => (_cutting, _cuttingArea) = (null, null);
+
+    private Task CutAsync(MapCutResult result)
+    {
+        int? area = _cuttingArea;
+        StopCutting();
+        return area is { } id ? EditAsync(planner => planner.RedrawArea(id, PlanDrawing.Points(result.Area))) : Task.CompletedTask;
     }
 
     private Task UndoAsync() => EditAsync(planner => planner.Undo());

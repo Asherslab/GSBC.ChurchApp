@@ -15,6 +15,7 @@ public sealed record PlanSetup(
     int BundleSize,
     DayPlan Plan,
     IReadOnlyList<SavedArea> Areas,
+    IReadOnlyList<Boundary> Lines,
     OutreachRegion? Region,
     OutreachAtlas Atlas,
     StreetGraph? Graph,
@@ -35,7 +36,7 @@ public sealed record PlanSetup(
         Task<PlanningMarks> marks = outreach.PlanningMarksAsync(scope);
         await Task.WhenAll(graph, coverage, marks);
         Campaign? campaign = desk.Campaigns.FirstOrDefault(found => found.Id == day.Campaign);
-        return new PlanSetup(scope, day, campaign?.Name ?? "", campaign?.HandedOut ?? "", desk.Settings, CampaignStages.BundleSizeOf(campaign, desk.Settings), plan, desk.Areas, region, new OutreachAtlas(regions, []), graph.Result, coverage.Result, marks.Result);
+        return new PlanSetup(scope, day, campaign?.Name ?? "", campaign?.HandedOut ?? "", desk.Settings, CampaignStages.BundleSizeOf(campaign, desk.Settings), plan, desk.Areas, desk.Boundaries, region, new OutreachAtlas(regions, []), graph.Result, coverage.Result, marks.Result);
     }
 
     private static async Task<StreetGraph?> LoadAsync(StreetGraphLoader streets, OutreachRegion region) => await streets.LoadAsync(region);
