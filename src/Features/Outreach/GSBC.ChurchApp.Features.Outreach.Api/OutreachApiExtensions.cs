@@ -26,7 +26,7 @@ public static class OutreachApiExtensions
         services.AddScoped<OutreachMinistries>().AddScoped<OutreachPublisher>().AddScoped<OutreachSettingsStore>().AddScoped<OutreachMedia>()
             .AddScoped<OutreachTelling>().AddScoped<OutreachNames>().AddScoped<Walking>().AddScoped<OutreachPlanning>().AddScoped<OutreachReview>()
             .AddScoped<OutreachConversations>().AddScoped<OutreachLogs>().AddScoped<OutreachGoals>().AddScoped<OutreachOldRecords>().AddScoped<OutreachKeeping>();
-        services.AddScoped<IGoalProgress, NoGoalProgressYet>();
+        services.AddScoped<IGoalProgress, EngineGoalProgress>();
         services.AddScoped<IPersonData, OutreachPersonData>();
         services.AddScoped<IRegionUses, OutreachRegionUses>();
         services.AddScoped<ILocationUses, OutreachLocationUses>();

@@ -83,5 +83,9 @@ internal sealed class BuiltSquares : IRegionSquares
 {
     public List<RegionSquare> Built { get; } = [];
 
+    public Dictionary<string, byte[]> Streets { get; } = [];
+
     public Task<IReadOnlyList<RegionSquare>> BuiltAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<RegionSquare>>(Built);
+
+    public Task<byte[]?> StreetsAsync(string regionId, CancellationToken cancellationToken) => Task.FromResult(Streets.GetValueOrDefault(regionId));
 }

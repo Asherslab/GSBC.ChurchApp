@@ -71,10 +71,10 @@ internal static class TotalsRules
     {
         public List<WalkRecord> Walks { get; } = [];
         public List<LogRecord> Logs { get; } = [];
-        public List<ConversationRecord> Conversations { get; } = [];
+        public List<ConversationRecord> Talks { get; } = [];
         public DateTime Earliest { get; set; } = DateTime.MaxValue;
 
-        public static implicit operator OutreachDone(Bucket bucket) => new(bucket.Walks, bucket.Logs, bucket.Conversations);
+        public static implicit operator OutreachDone(Bucket bucket) => new(bucket.Walks, bucket.Logs, bucket.Talks);
     }
 
     private static Dictionary<TKey, Bucket> Grouped<TKey>(OutreachDone done, Func<WalkRecord, IEnumerable<TKey>> walkKeys, Func<LogRecord, TKey> logKey,
@@ -94,7 +94,7 @@ internal static class TotalsRules
         foreach (LogRecord log in done.Logs)
             Into(logKey(log), log.At).Logs.Add(log);
         foreach (ConversationRecord talk in done.Conversations)
-            Into(talkKey(talk), talk.At).Conversations.Add(talk);
+            Into(talkKey(talk), talk.At).Talks.Add(talk);
         return buckets;
     }
 

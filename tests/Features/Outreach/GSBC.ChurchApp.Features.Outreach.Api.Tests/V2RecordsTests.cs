@@ -1,6 +1,9 @@
 using GSBC.ChurchApp.Features.Outreach.Api.Data;
 using GSBC.ChurchApp.Features.Outreach.Contracts;
 using GSBC.ChurchApp.Features.Outreach.Maps.Contracts;
+using GSBC.ChurchApp.Features.Outreach.Routing;
+using GeoPoint = GSBC.ChurchApp.Features.Outreach.Contracts.GeoPoint;
+using Stretch = GSBC.ChurchApp.Features.Outreach.Contracts.Stretch;
 using GSBC.ChurchApp.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -65,6 +68,40 @@ public sealed class V2RecordsTests : OutreachHost
         GoalStanding standing = Assert.Single(await FeedAsync<Goal>(OutreachFeeds.Goals)).Standing!;
         Assert.Equal((25, 0.25), (standing.Counted, standing.Share));
         Assert.Equal("2026-12-23", standing.OnPaceFor);
+    }
+
+    [Fact]
+    public async Task AnAreaGoalCountsTheLetterboxesWalkedInsideItFromTheRegionsStreets()
+    {
+        byte[] bytes = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "albany-creek.streets"), Cancel);
+        StreetGraph graph = StreetGraphFile.Read(bytes);
+        string region = graph.Region.Id;
+        GeoBounds core = graph.Region.Core;
+        Squares.Built.Add(new RegionSquare(region, core.South, core.West, core.North, core.East));
+        Squares.Streets[region] = bytes;
+        (int street, LetterboxRange homes) = Enumerable.Range(0, graph.StreetCount)
+            .Select(index => (index, graph.Letterboxes(index, Routing.Side.Left))).First(pair => pair.Item2.Count >= 5 && graph.Street(pair.index).CanDeliver);
+        GSBC.ChurchApp.Features.Outreach.Routing.GeoPoint middle = graph.Projection.ToGeo(graph.PointAt(street, 0.5));
+        List<GeoPoint> around =
+        [
+            new() { Lat = middle.Lat - 0.004, Lng = middle.Lon - 0.004 }, new() { Lat = middle.Lat - 0.004, Lng = middle.Lon + 0.004 },
+            new() { Lat = middle.Lat + 0.004, Lng = middle.Lon + 0.004 }, new() { Lat = middle.Lat + 0.004, Lng = middle.Lon - 0.004 },
+        ];
+        await WithAsync(provider => provider.GetRequiredService<OutreachGoals>().SaveGoalAsync(new GoalSave
+        {
+            Goal = new Goal { Name = "Around the church", Area = around, StartsOn = "2026-11-01" },
+        }, Cancel));
+        Stretch walked = Side(graph.KeyOf(street).ToString(), letterboxes: homes.Count);
+        walked.Region = region;
+
+        await WalkAsync(walking => walking.RecordAsync(Phone, null, Piece(Guid.NewGuid().ToString(), 0, [walked], 300, TimeSpan.FromMinutes(10)), Cancel));
+        await KeepAsync();
+
+        GoalStanding standing = Assert.Single(await FeedAsync<Goal>(OutreachFeeds.Goals)).Standing!;
+        Assert.Equal([region], Assert.Single(await FeedAsync<Goal>(OutreachFeeds.Goals)).Regions);
+        Assert.InRange(standing.AreaLetterboxesDone, 1, homes.Count);
+        Assert.True(standing.AreaLetterboxes > standing.AreaLetterboxesDone);
+        Assert.Equal((double)standing.AreaLetterboxesDone / standing.AreaLetterboxes, standing.Share, 6);
     }
 
     [Fact]

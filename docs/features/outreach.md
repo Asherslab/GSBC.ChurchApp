@@ -465,6 +465,70 @@ What `Outreach.Routing` now gives the phone and the server; wave 2 builds the sc
   (`GoalArea(name, area)`); when nearby is done, the start it offers is inside a goal's area if one can hold the whole
   walk within the usual 4 km, and `StartChoice.Goal` names it. Otherwise the nearest start, as before.
 
+### Foundations v2 (built 2026-11-18)
+
+Slice A of *Building v2*: every record, contract, migration, service and feed for v2, with no new screens. What it settled
+beyond the design above (*Claude's default* unless marked):
+
+- **Follow-ups are conversations.** One `conversations` table holds every conversation; a follow-up is a conversation
+  with *They'd like someone to get in touch*, kept only with their consent and a contact. The migration moved every
+  existing follow-up across (at a door, their note as the prayer point, *followed up* kept). The old door outcome still
+  works for phones on older builds. The admin calls (`FollowUps`, `FollowUpDone`, `DeleteFollowUp`) read the new table.
+- **An edit from the phone never wipes a contact:** the phone is never sent a contact back, so an edit without one keeps
+  the stored one; unticking *get in touch* drops it.
+- **Counting conversations:** on a walk, *Spoke to someone* is still the walk's count; a conversation recorded on a walk
+  (it carries the walk's id) is the detail of one of those taps, not another. Conversations with no walk (*Log outreach*,
+  or recorded later) add to it. Tracts handed out = letterboxes + tracts handed out on walks + tracts logged.
+- **Deleting a log deletes the conversations recorded with it.** A conversation's time is never in the future and never
+  more than eight days back; a log's day is in the last week, though an older log can still be edited.
+- **The prayer list feed** (`outreach.prayer`, one row per running ministry, audience `outreach.prayer.view`) carries no
+  contact or address. The keeping job adds and takes away points as the *Prayer list shows the last …* setting (6 months)
+  and retiring change. Admin calls: `PrayerList` (`outreach.prayer.view`), `RetiredPrayer` and `ChangePrayerPoint`
+  (`outreach.review`). `outreach.prayer.view` goes to the ministry's Team, Leader and Admin roles.
+- **Retired feeds:** `outreach.leaderboards` and `outreach.follow-ups` stay registered only so phones on older builds
+  get their rows taken away; the keeping job removes any row still live. The phone no longer syncs either.
+- **`Counting` stays as a call that does nothing** until no TestFlight build that sends it is installed
+  ([environments.md](../architecture/environments.md): backend changes stay additive); `Campaign.Leaderboard`,
+  `YourCounting` and the walkers table are gone.
+- **Keeping:** nothing is deleted by the job any more. A lapsed No junk mail mark leaves the skips feed and is kept
+  (`lapsed_at`); a claim leaves the claims feed when its day ends and is kept (`ended`). A resolved report keeps its photo.
+  The admin coverage map still shows the last year.
+- **A deleted campaign** is marked deleted (a filter keeps it out of every list, feed and choice) and keeps its coverage,
+  days and walks; Numbers and Reporting name it "Carols 2025, deleted". A deleted campaign can't be saved again.
+- **A campaign's and a goal's regions** are the built squares (by their core) that the area touches, worked out on save
+  through `IRegionSquares` (Outreach.Maps); the regions a campaign sends are ignored.
+- **Goals:** a goal with an area and a number is as far along as its slower half. Area progress is Engine v2's
+  `GoalProgress`, summed over the goal's regions from each region's streets file (read from the media bucket through
+  `IRegionSquares`) and the coverage since the goal's start, leaving out letterboxes nobody may deliver. *On pace for* is the
+  day the rate so far reaches it; a reached goal stays on the feed 14 days.
+- **Old records** are coverage at midday on their date (`CoverageSource.OldRecords`) with a batch id; a batch needs a name,
+  a past date (from 2000) and up to 20,000 street sides, sent by the admin map (the server has no streets to find them).
+- **Names for Reporting:** `outreach.names` keeps the display names of the people in Outreach's records, refreshed by the
+  keeping job and forgotten with the account, so the views never reach another feature's tables.
+
+#### Reporting views
+
+The `reporting` schema (made by the `OutreachV2` migration) has `outreach_campaigns`, `outreach_walks`,
+`outreach_coverage`, `outreach_conversations` (no contact, no address), `outreach_logged`, `outreach_days`, `outreach_goals`
+and `outreach_old_records`. Suburbs and street names aren't in the database (they're in the region's streets file), so
+coverage gives the region, the street's id and the stretch's middle point. `ReportingTests` migrates from before v2 and
+reads every view as `reporting_reader`. **A later migration that changes a column a view reads** has to drop and make
+that view again in the same migration (Postgres won't alter a column a view uses); the test catches a view that breaks.
+
+**The read-only login.** The migration makes `reporting_reader` with no login and no password (the repo is public), with
+`SELECT` on the `reporting` views only: it can't read `outreach.*` or any other schema. To let Metabase in, the owner
+gives it a login and a password once per environment:
+
+```sh
+kubectl -n church-app-uat port-forward svc/postgres 15432:5432 &
+psql "postgresql://postgres:<the Postgres password>@localhost:15432/churchapp" \
+  -c "ALTER ROLE reporting_reader WITH LOGIN PASSWORD '<a new password>';"
+```
+
+Production is the same against its namespace once it exists. Keep the password in Metabase (and a cluster secret if
+Metabase runs there), connect it to database `churchapp` as `reporting_reader`, and choose the `reporting` schema.
+`ALTER ROLE reporting_reader NOLOGIN;` turns it off again.
+
 ## What it is
 
 A church member asked for a way to make outreach seamless: put in an address and how far you want to

@@ -8,7 +8,7 @@ internal static class AreaRules
     public static List<string> SquaresTouched(IReadOnlyList<GeoPoint> area, IEnumerable<RegionSquare> squares) =>
         area.Count < 3 ? [] : [.. squares.Where(square => Touches(area, square)).Select(square => square.RegionId).Distinct().Order(StringComparer.Ordinal)];
 
-    public static bool Touches(IReadOnlyList<GeoPoint> area, RegionSquare square)
+    private static bool Touches(IReadOnlyList<GeoPoint> area, RegionSquare square)
     {
         if (area.Any(point => Inside(square, point)))
             return true;

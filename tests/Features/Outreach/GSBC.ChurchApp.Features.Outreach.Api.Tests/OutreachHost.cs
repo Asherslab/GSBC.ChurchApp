@@ -47,7 +47,7 @@ public abstract class OutreachHost : IAsyncLifetime
             .AddScoped<OutreachTelling>().AddScoped<OutreachNames>().AddScoped<Walking>().AddScoped<OutreachPlanning>().AddScoped<OutreachReview>()
             .AddScoped<OutreachConversations>().AddScoped<OutreachLogs>().AddScoped<OutreachGoals>().AddScoped<OutreachOldRecords>()
             .AddScoped<OutreachKeeping>().AddScoped<OutreachPersonData>();
-        services.AddSingleton<IRegionSquares>(Squares).AddSingleton<IGoalProgress, NoGoalProgressYet>();
+        services.AddSingleton<IRegionSquares>(Squares).AddScoped<IGoalProgress, EngineGoalProgress>();
         services.AddSyncData();
         services.AddOutreachData();
         _services = services.BuildServiceProvider();
