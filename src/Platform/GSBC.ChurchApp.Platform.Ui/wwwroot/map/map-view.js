@@ -153,6 +153,8 @@ function overlayLayers(c) {
       paint: { "line-color": c.surface, "line-width": byZoom([[12, 4], [15, 9], [18, 26]]) } },
     { id: "covered", type: "line", source: "lines", filter: styleIs("covered"), layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": ["interpolate-hcl", ["linear"], ["get", "age"], 0, c.walk, 1, c.land], "line-width": byZoom([[12, 1.5], [15, 3.5], [18, 9]]) } },
+    { id: "to-do", type: "line", source: "lines", filter: styleIs("to-do"), layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": c.ink, "line-width": byZoom([[12, 1.5], [15, 3], [18, 7]]), "line-dasharray": [0.1, 2] } },
     { id: "walked", type: "line", source: "lines", filter: styleIs("walked"), layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": c.walked, "line-opacity": 0.45, "line-width": byZoom([[13, 2], [16, 5], [18, 12]]) } },
     { id: "route-through", type: "line", source: "lines", filter: styleIs("route-through"), layout: { "line-cap": "round", "line-join": "round" },

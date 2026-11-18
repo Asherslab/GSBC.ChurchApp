@@ -97,6 +97,9 @@ public static class EngineInputs
                 : (RoutingCovered?)null)
             .OfType<RoutingCovered>()]);
 
+    public static CampaignCoverage Coverage(StreetGraph graph, Campaign campaign, IEnumerable<StreetCoverage> streets) =>
+        Coverage(graph, campaign.Id, streets) with { Area = campaign.General ? [] : [.. campaign.Area.Select(Point)] };
+
     public static OutreachMarks Marks(IEnumerable<Skip> skips, IEnumerable<Exclusion> exclusions)
     {
         List<Skip> kept = [.. skips.Where(skip => skip.Address.AddressKey != 0)];

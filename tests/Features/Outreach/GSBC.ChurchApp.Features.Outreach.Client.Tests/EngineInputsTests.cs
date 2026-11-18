@@ -34,4 +34,15 @@ public sealed class EngineInputsTests
         Assert.Equal([22u], marks.Hostile);
         Assert.Equal([33u], marks.ShownToWalkers);
     }
+
+    [Fact]
+    public void ACampaignWithAnAreaPlansOnlyInsideItAndTheGeneralCampaignEverywhere()
+    {
+        StreetGraph graph = Fixture.AlbanyCreek();
+        Campaign carols = new() { Id = "carols", Area = [new() { Lat = -27.35, Lng = 152.96 }, new() { Lat = -27.35, Lng = 152.97 }, new() { Lat = -27.34, Lng = 152.97 }] };
+        Campaign general = new() { Id = OutreachCampaigns.GeneralId.ToString(), General = true, Area = carols.Area };
+
+        Assert.Equal(3, EngineInputs.Coverage(graph, carols, []).Area.Count);
+        Assert.Empty(EngineInputs.Coverage(graph, general, []).Area);
+    }
 }
