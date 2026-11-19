@@ -11,8 +11,7 @@ public static class OutreachPhoneWords
     private static readonly CultureInfo English = CultureInfo.InvariantCulture;
 
     public const string Note = "Letterboxing with the church, at your own pace";
-    public const string AskTitle = "Got an hour? Walk from your door";
-    public const string AskBody = "The app makes a loop of streets the church hasn't walked lately. Put your phone away and walk: it marks the streets as you pass.";
+    public const string JustWalkName = "Just walking";
 
     public static string Time(DateTime utc) => ChurchTime.ToChurch(utc).ToString("h:mmtt", English).Replace("AM", "am").Replace("PM", "pm").Replace(":00", "");
 
@@ -40,6 +39,47 @@ public static class OutreachPhoneWords
     public static string Letterboxes(int count) => OutreachWords.Plural(count, "letterbox", "letterboxes");
 
     public static string Doors(int count) => OutreachWords.Plural(count, "door", "doors");
+
+    public static string HandedOut(int count) => $"{OutreachWords.Count(count)} handed out";
+
+    public static string GoodNews(int letterboxes, int doors, int spokenTo, int handedOut)
+    {
+        List<string> parts = [];
+        if (letterboxes > 0)
+            parts.Add(Letterboxes(letterboxes));
+        if (doors > 0)
+            parts.Add(Doors(doors));
+        if (spokenTo > 0)
+            parts.Add($"{OutreachWords.Count(spokenTo)} spoken to");
+        if (handedOut > 0)
+            parts.Add(HandedOut(handedOut));
+        return parts.Count == 0 ? Letterboxes(0) : string.Join(" · ", parts.Select(part => part.Replace(' ', '\u00a0')));
+    }
+
+    public static string Tracts(int count) => $"{OutreachWords.Plural(count, "tract", "tracts")} handed out";
+
+    public static string Talk(ConversationDraft talk) => Talk(talk.FirstName);
+
+    public static string Talk(Conversation talk) => Talk(talk.FirstName);
+
+    private static string Talk(string firstName) => firstName.Trim().Length > 0 ? $"Spoke to {firstName.Trim()}" : "Spoke to someone";
+
+    public static string TalkLine(ConversationDraft talk) => TalkLine(talk.Happened, talk.PrayerPoint, talk.FollowUpWanted);
+
+    public static string TalkLine(Conversation talk) => TalkLine(talk.Happened, talk.PrayerPoint, talk.FollowUpWanted);
+
+    private static string TalkLine(IEnumerable<WhatHappened> happened, string prayerPoint, bool followUp)
+    {
+        List<string> parts = [.. happened.Order().Select(OutreachWords.Happened)];
+        if (prayerPoint.Trim().Length > 0)
+            parts.Add("a prayer point");
+        if (followUp)
+            parts.Add("would like someone to get in touch");
+        return parts.Count == 0 ? "Nothing more added" : string.Join(" · ", parts);
+    }
+
+    public static string DayChoice(DateOnly day, DateOnly today) =>
+        day == today ? "Today" : day == today.AddDays(-1) ? "Yesterday" : day.ToString("dddd d MMMM", English);
 
     public static string Bundles(int count, int bundleSize) =>
         count == 0 ? "No bundles needed" : $"Take {OutreachWords.Plural(count, "bundle", "bundles")} of {bundleSize}";

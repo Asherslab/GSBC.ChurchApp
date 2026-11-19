@@ -101,6 +101,15 @@ public sealed class WalkCompanion(
             case WalkTapKind.Door:
                 navigation.NavigateTo($"{OutreachLinks.Walking}?{DoorQuery}=1");
                 break;
+            case WalkTapKind.LetterboxingOn:
+                await actions.LetterboxingAsync(true);
+                break;
+            case WalkTapKind.LetterboxingOff:
+                await actions.LetterboxingAsync(false);
+                break;
+            case WalkTapKind.HandedOut:
+                await actions.HandedOutAsync();
+                break;
             case WalkTapKind.Open:
                 navigation.NavigateTo(OutreachLinks.Walking);
                 break;

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum WalkTapKind: String, Codable, CaseIterable, Sendable {
-    case noJunkMail, spoke, undo, pause, resume, finish, door, open
+    case noJunkMail, spoke, undo, pause, resume, finish, door, open, letterboxingOn, letterboxingOff, handedOut
 
     public var opensApp: Bool { self == .finish || self == .door || self == .open }
 }

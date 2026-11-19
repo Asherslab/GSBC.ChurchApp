@@ -1,0 +1,146 @@
+@using System.Globalization
+@inject OutreachEntries Entries
+@inject LogCampaigns Campaigns
+
+<UnsavedGuard Changed="() => Open && _touched" State="() => (_tracts, _campaign, _day, _talks.Count)" What="this outreach" />
+
+<Sheet Open="Open" OpenChanged="CloseAsync" Title="@(Editing is null ? "Log tracts" : "Change this outreach")"
+       Lead="@(Editing is null ? "Tracts you handed out without a walk. No place is kept." : null)" Tools="Tools" ActionsInView="true">
+    <ChildContent>
+        <LiveData TValue="IReadOnlyList<Campaign>" Load="Campaigns.LoadAsync" Feeds="LogCampaigns.Feeds">
+            @{
+                IReadOnlyList<Campaign> campaigns = context.Value;
+                Seed(campaigns);
+            }
+            <TextField Label="Tracts handed out" Type="number" Unit="tracts" Min="0" Max="@OutreachRules.MostTractsAtOnce.ToString(CultureInfo.InvariantCulture)"
+                       Value="@_tracts" ValueChanged="Tracts" />
+            @if (campaigns.Count > 1)
+            {
+                <SelectField Label="For" Options="@([.. campaigns.Select(campaign => new FieldOption(campaign.Id, campaign.Name))])" Value="@_campaign" ValueChanged="Campaign" />
+            }
+            <SelectField Label="When" Options="Days" Value="@_day" ValueChanged="Day" />
+        </LiveData>
+        @if (Editing is null)
+        {
+            @if (_talks.Count > 0)
+            {
+                <ListGroup>
+                    @foreach ((ConversationDraft talk, int index) in _talks.Select((talk, index) => (talk, index)))
+                    {
+                        <ListRow @key="index" Title="@OutreachPhoneWords.Talk(talk)" Subtitle="@OutreachPhoneWords.TalkLine(talk)" Icon="message-square" />
+                    }
+                </ListGroup>
+            }
+            <Button Class="outreach-talk__more" Variant="ButtonVariant.Link" Icon="plus" OnClick="() => _talking = true">Add a conversation</Button>
+        }
+    </ChildContent>
+    <Actions>
+        <SaveBar Block="true" Label="@(Editing is null ? "Save" : "Save the change")" Busy="_busy" Blocked="@WhyNot" OnSave="SaveAsync" OnCancel="() => CloseAsync(false)" />
+    </Actions>
+</Sheet>
+
+<ConversationSheet @bind-Open="_talking" Title="Spoke to someone" DoneLabel="Add it" CancelLabel="Back" OnDone="AddTalk" />
+
+@code {
+    private readonly List<ConversationDraft> _talks = [];
+    private string _tracts = "";
+    private string _campaign = "";
+    private string _day = "";
+    private bool _touched;
+    private bool _busy;
+    private bool _talking;
+    private bool _seeded;
+    private bool _wasOpen;
+
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public LoggedOutreach? Editing { get; set; }
+    [Parameter] public RenderFragment? Tools { get; set; }
+
+    private DateOnly Today => Entries.Today;
+
+    private DateOnly? KeptDay => Editing is { } log ? OutreachRules.DateOf(log.On) : null;
+
+    private IReadOnlyList<FieldOption> Days =>
+    [
+        .. KeptDay is { } kept && kept < Today.AddDays(-OutreachRules.LogDaysBack) ? [new FieldOption(OutreachRules.Format(kept), OutreachWords.Day(kept))] : Array.Empty<FieldOption>(),
+        .. Enumerable.Range(0, OutreachRules.LogDaysBack + 1).Select(back => Today.AddDays(-back))
+            .Select(day => new FieldOption(OutreachRules.Format(day), OutreachPhoneWords.DayChoice(day, Today))),
+    ];
+
+    private LogDraft Draft => new(_campaign, OutreachRules.DateOf(_day) ?? Today, int.TryParse(_tracts, NumberStyles.Integer, CultureInfo.InvariantCulture, out int tracts) ? tracts : -1);
+
+    private string? WhyNot => _tracts.Trim().Length == 0 ? "Say how many tracts you handed out, 0 if none." : Draft.WhyNot(Today, KeptDay);
+
+    protected override void OnParametersSet()
+    {
+        if (Open && !_wasOpen)
+        {
+            _seeded = false;
+            _talks.Clear();
+            _touched = false;
+            _tracts = Editing is { } log ? log.Tracts.ToString(CultureInfo.InvariantCulture) : "";
+            _day = Editing?.On ?? OutreachRules.Format(Today);
+            _campaign = Editing?.Campaign ?? "";
+        }
+        _wasOpen = Open;
+    }
+
+    private void Seed(IReadOnlyList<Campaign> campaigns)
+    {
+        if (_seeded)
+            return;
+        if (_campaign.Length == 0 || campaigns.All(campaign => campaign.Id != _campaign))
+            _campaign = Editing?.Campaign is { Length: > 0 } kept ? kept : campaigns.FirstOrDefault()?.Id ?? OutreachCampaigns.GeneralId.ToString();
+        _seeded = true;
+    }
+
+    private void Tracts(string value) => Touch(() => _tracts = value);
+
+    private void Campaign(string value) => Touch(() => _campaign = value);
+
+    private void Day(string value) => Touch(() => _day = value);
+
+    private void Touch(Action change)
+    {
+        change();
+        _touched = true;
+    }
+
+    private Task AddTalk(ConversationDraft talk)
+    {
+        if (!talk.IsEmpty)
+        {
+            _talks.Add(talk);
+            _touched = true;
+        }
+        return Task.CompletedTask;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (WhyNot is not null)
+            return;
+        _busy = true;
+        try
+        {
+            if (Editing is { } log)
+                await Entries.ChangeLogAsync(log, Draft);
+            else
+                await Entries.LogAsync(Draft, [.. _talks]);
+            _touched = false;
+            await OpenChanged.InvokeAsync(false);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task CloseAsync(bool open)
+    {
+        if (!open)
+            _touched = false;
+        await OpenChanged.InvokeAsync(open);
+    }
+}

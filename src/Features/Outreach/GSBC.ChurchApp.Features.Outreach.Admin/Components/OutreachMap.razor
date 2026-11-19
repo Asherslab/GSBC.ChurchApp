@@ -146,7 +146,7 @@
     [
         new(OutreachMapJobs.Slug(OutreachMapJob.Coverage), "Coverage", AppIcons.Coverage),
         .. CanSeePlaces ? [new MapWorkspaceJob(OutreachMapJobs.Slug(OutreachMapJob.Places), "Places", AppIcons.PlacesSkipped)] : Array.Empty<MapWorkspaceJob>(),
-        .. CanPlan ? [new MapWorkspaceJob(OutreachMapJobs.Slug(OutreachMapJob.Goals), "Goals", AppIcons.Goals)] : Array.Empty<MapWorkspaceJob>(),
+        .. CanPlan ? [new MapWorkspaceJob(OutreachMapJobs.Slug(OutreachMapJob.Goals), "Goals", AppIcons.Goal)] : Array.Empty<MapWorkspaceJob>(),
         .. CanPlan ? [new MapWorkspaceJob(OutreachMapJobs.Slug(OutreachMapJob.SavedAreas), "Saved areas", AppIcons.SavedAreas)] : Array.Empty<MapWorkspaceJob>(),
         .. CanReview ? [new MapWorkspaceJob(OutreachMapJobs.Slug(OutreachMapJob.Reports), "Reports", AppIcons.WalkersReports, _desk?.NewReports ?? 0)] : Array.Empty<MapWorkspaceJob>(),
         .. CanManageMaps ? [new MapWorkspaceJob(OutreachMapJobs.Slug(OutreachMapJob.MapAreas), "Map areas", AppIcons.MapAreas)] : Array.Empty<MapWorkspaceJob>(),

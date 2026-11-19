@@ -230,6 +230,9 @@ Mark each chip `data-map-cover` so labels keep off it.
 - `MapLineStyle.Covered` with `MapLine.Age` (0 today, 1 the rest period over) draws a street side in the walk colour
   fading to `--map-land`, the base map's land colour in each scheme, so a side at the end of its rest period disappears
   into the map.
+- `MapLineStyle.ToDo` draws what an outreach goal still needs as round dots in `--marker-ink` (light orange at night)
+  above the coverage, so a street side reads as "still to do" beside the solid "done lately" (2026-11-19,
+  `.impeccable/mocks/outreach-phone-coverage/`).
 - `MapArea.Dashed` draws the edge dashed: areas outreach skips (in danger) and a drawn selection (in ink).
 - `MapLineStyle.Chosen` draws a chosen street as an ink outline (light ink at night) with the page colour inside, under
   the coverage, so the street stands out and its own coverage still shows (owner's decision page, 2026-11-15,

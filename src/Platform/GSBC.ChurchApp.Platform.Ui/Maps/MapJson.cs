@@ -229,6 +229,7 @@ public static class MapJson
         MapLineStyle.WalkDone => "walk-done",
         MapLineStyle.LongWalk => "long",
         MapLineStyle.RouteWalkedThrough => "route-through",
+        MapLineStyle.ToDo => "to-do",
         _ => style.ToString().ToLowerInvariant(),
     };
 

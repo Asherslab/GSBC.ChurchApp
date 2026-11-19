@@ -2,6 +2,8 @@
 @inject OutreachNearby Nearby
 @inject TimeProvider Clock
 @inject WalkSession Walk
+@inject JustWalking Starting
+@inject NavigationManager Nav
 
 <Page Title="Outreach" Place="outreach">
     <Masthead Title="Outreach" Note="@OutreachPhoneWords.Note" />
@@ -39,18 +41,27 @@
             </Section>
             first = false;
         }
-        <Section First="first">
-            <div class="outreach-ask">
-                <h2 class="outreach-ask__title">@OutreachPhoneWords.AskTitle</h2>
-                <p class="outreach-ask__body">@OutreachPhoneWords.AskBody</p>
-                <Segmented TValue="string" Label="How long" Options="LengthOptions" Value="@LengthKey" ValueChanged="ChooseLength" />
-                @if (!_length.ByTime)
-                {
-                    <Segmented TValue="string" Label="How far" Options="DistanceOptions" Value="@_length.Label" ValueChanged="ChooseDistance" />
-                }
-                <Button Block="true" Icon="footprints" Href="@($"{OutreachLinks.PlanWalk}?{_length.Query}")">Plan my walk</Button>
-            </div>
-        </Section>
+        <OutreachCampaignOffer />
+        @if (near.Walk is null)
+        {
+            <Section First="first">
+                <div class="outreach-start">
+                    <h2 class="outreach-start__title">Go for a walk</h2>
+                    <p class="outreach-start__body">The app follows you. With letterboxing on, the streets you walk are marked done.</p>
+                    <ToggleRow Title="Letterboxing" Description="@(_letterboxing ? "On for this walk" : "Off: you're just walking")" Checked="_letterboxing" CheckedChanged="value => _letterboxing = value" />
+                    <Button Block="true" Icon="footprints" Busy="_starting" OnClick="JustWalkAsync">Start walking</Button>
+                    @if (_problem is not null)
+                    {
+                        <p class="outreach-start__problem" role="alert">@_problem</p>
+                    }
+                </div>
+                <div class="outreach-start__links">
+                    <Button Variant="ButtonVariant.Link" Icon="route" Href="@($"{OutreachLinks.PlanWalk}?{WalkLength.Default.Query}")">Plan a route</Button>
+                    <Button Variant="ButtonVariant.Link" Icon="pencil" OnClick="() => _logging = true">Log tracts</Button>
+                </div>
+            </Section>
+        }
+        <OutreachGoalsCard />
         @if (coming.Count > 0)
         {
             <Section Title="Outreach days">
@@ -64,23 +75,25 @@
         }
         <Section>
             <ListGroup>
-                <ListRow Title="My outreach" Subtitle="Your walks and your totals" Icon="footprints" Chevron="true" Href="@OutreachLinks.Mine" />
+                <PrayingForLink />
+                <OutreachCoverageLink />
+                <ListRow Title="My outreach" Subtitle="Your walks, logs and conversations" Icon="footprints" Chevron="true" Href="@OutreachLinks.Mine" />
                 <ListRow Title="Offline maps" Subtitle="The maps kept on this phone" Icon="map" Chevron="true" Href="@OutreachLinks.OfflineMaps" />
             </ListGroup>
         </Section>
     </LiveData>
 </Page>
 
+<LogOutreachSheet @bind-Open="_logging" />
+
 @code {
     private const ChangeKind Reload = ChangeKind.Reconnected | ChangeKind.Session | ChangeKind.Access | ChangeKind.Outbox;
-    private const string DistanceKey = "distance";
-    private static readonly IReadOnlyList<SegmentOption<string>> LengthOptions =
-        [.. WalkLength.Times.Select(length => new SegmentOption<string>(length.Label, length.Label)), new(DistanceKey, "Distance")];
-    private static readonly IReadOnlyList<SegmentOption<string>> DistanceOptions =
-        [.. WalkLength.Distances.Select(length => new SegmentOption<string>(length.Label, length.Label))];
 
-    private WalkLength _length = WalkLength.Default;
     private WalkHistoryEntry? _saved;
+    private bool _letterboxing = true;
+    private bool _starting;
+    private bool _logging;
+    private string? _problem;
 
     protected override void OnInitialized()
     {
@@ -90,17 +103,27 @@
 
     private static string Saved(WalkHistoryEntry walk)
     {
-        string done = walk.Mode == WalkMode.Doorknock ? OutreachPhoneWords.Doors(walk.Doors) : OutreachPhoneWords.Letterboxes(walk.Letterboxes);
-        string distance = OutreachPhoneWords.Distance(walk.Metres);
-        return distance == OutreachPhoneWords.Distance(0) ? $"{done}. Thank you for walking." : $"{distance} and {done}. Thank you for walking.";
+        string done = OutreachPhoneWords.GoodNews(walk.Letterboxes, walk.Doors, walk.Conversations, walk.Tracts);
+        return walk.Metres == 0 ? $"{done}. Thank you for walking." : $"{OutreachPhoneWords.Distance(walk.Metres)}: {done}. Thank you for walking.";
     }
 
-    private string LengthKey => _length.ByTime ? _length.Label : DistanceKey;
-
-    private void ChooseLength(string key) =>
-        _length = key == DistanceKey ? WalkLength.Distances[1] : WalkLength.Times.First(length => length.Label == key);
-
-    private void ChooseDistance(string label) => _length = WalkLength.Distances.First(length => length.Label == label);
+    private async Task JustWalkAsync()
+    {
+        _starting = true;
+        _problem = null;
+        try
+        {
+            JustWalkStart started = await Starting.StartAsync(_letterboxing);
+            if (started == JustWalkStart.Started)
+                Nav.NavigateTo(OutreachLinks.Walking);
+            else
+                _problem = JustWalking.Problem(started);
+        }
+        finally
+        {
+            _starting = false;
+        }
+    }
 
     private static string CampaignName(Nearby near, OutreachDay day) => near.Now.CampaignOf(day.Campaign)?.Name ?? "Outreach";
 }

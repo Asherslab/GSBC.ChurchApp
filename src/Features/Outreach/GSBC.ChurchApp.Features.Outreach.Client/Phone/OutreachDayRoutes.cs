@@ -104,12 +104,22 @@ public sealed class OutreachDayRoutes(OutreachStore store, OutreachClaims claims
     }
 }
 
-public sealed record MyWalk(string Id, DateTime StartedAt, int Metres, int Letterboxes, int Doors, int Conversations, WalkMode Mode, string Campaigns, bool Counted);
+public sealed record MyWalk(string Id, DateTime StartedAt, int Metres, int Letterboxes, int Doors, int Conversations, WalkMode Mode, string Campaigns, bool Counted,
+    int Tracts = 0, bool Freeform = false);
 
 public sealed record MyOutreachView(IReadOnlyList<MyWalk> Walks, bool SignedIn, int Metres, int Letterboxes, int Conversations, int Doors,
-    int Waiting = 0, int Failed = 0);
+    int Waiting = 0, int Failed = 0, MyEntries? Entries = null, int Tracts = 0, IReadOnlyDictionary<string, string>? CampaignNames = null)
+{
+    public MyEntries Mine => Entries ?? MyEntries.None;
 
-public sealed class MyOutreach(OutreachStore store, WalkSession walk, Platform.Client.Access.IAccess access, Platform.Client.Outbox.IOutbox outbox)
+    public int HandedOut => Tracts - Letterboxes;
+
+    public string CampaignName(string id) => CampaignNames?.GetValueOrDefault(id) ?? "General outreach";
+
+    public bool Empty => Walks.Count == 0 && Mine.Logs.Count == 0 && Mine.Conversations.Count == 0;
+}
+
+public sealed class MyOutreach(OutreachStore store, WalkSession walk, OutreachEntries entries, Platform.Client.Access.IAccess access, Platform.Client.Outbox.IOutbox outbox)
 {
     public static readonly IReadOnlyList<string> Feeds = [OutreachFeeds.Mine, OutreachFeeds.Campaigns];
 
@@ -120,14 +130,19 @@ public sealed class MyOutreach(OutreachStore store, WalkSession walk, Platform.C
         Dictionary<string, MyWalk> walks = [];
         foreach (WalkHistoryEntry entry in kept)
             walks[entry.WalkId] = new MyWalk(entry.WalkId, entry.StartedAt, entry.Metres, entry.Letterboxes, entry.Doors, entry.Conversations, entry.Mode,
-                Names(now, entry.Campaigns), true);
+                Names(now, entry.Campaigns), true, entry.Tracts, entry.Freeform);
         foreach (YourWalk yours in now.Mine)
             walks[yours.Id] = new MyWalk(yours.Id, yours.StartedAt, yours.Metres, yours.Letterboxes, yours.Doors, yours.Conversations, yours.Mode,
-                Names(now, yours.Campaigns), yours.Counted);
+                Names(now, yours.Campaigns), yours.Counted, yours.Tracts, yours.Freeform);
         List<MyWalk> all = [.. walks.Values.OrderByDescending(entry => entry.StartedAt)];
         List<Platform.Client.Outbox.OutboxEntry> queued = await QueuedAsync();
-        return new MyOutreachView(all, access.SignedIn, all.Sum(entry => entry.Metres), all.Sum(entry => entry.Letterboxes),
-            all.Sum(entry => entry.Conversations), all.Sum(entry => entry.Doors), queued.Count(entry => !entry.Failed), queued.Count(entry => entry.Failed));
+        MyEntries mine = await entries.LoadAsync();
+        int letterboxes = all.Sum(entry => entry.Letterboxes);
+        return new MyOutreachView(all, access.SignedIn, all.Sum(entry => entry.Metres), letterboxes,
+            all.Sum(entry => entry.Conversations) + mine.Conversations.Count(conversation => conversation.WalkId.Length == 0), all.Sum(entry => entry.Doors),
+            queued.Count(entry => !entry.Failed), queued.Count(entry => entry.Failed), mine,
+            letterboxes + all.Sum(entry => entry.Tracts) + mine.Logs.Sum(log => log.Tracts),
+            now.Campaigns.ToDictionary(campaign => campaign.Id, campaign => campaign.Name));
     }
 
     public async Task RetryAsync()

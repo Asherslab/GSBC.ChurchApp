@@ -266,16 +266,39 @@ maps; its squares show on the map only while its drawer is out.
   be reached. The foot is the `SaveBar` `New` *Add and build it*.
 ## On the phone
 
-The walker's side of Outreach (`Features.Outreach.App`), built on the decision page's *Words first*
-(`.impeccable/mocks/outreach-walking/`, 2026-11-15): a walk is read at a glance, so the street you're on leads in the
-masthead's navy at display size and the map supports it. Maps are `MapView` ([maps.md](maps.md)).
+The walker's side of Outreach (`Features.Outreach.App`). The walk itself is the owner's pick *The map and one bar*
+(`.impeccable/mocks/outreach-v2-walking/`, board E, 2026-11-19): the map fills the screen and one floating bar carries
+the street and the marks, with the positives (+ Spoke, + Handed out) a tap away and every negative in ⋯. Maps are
+`MapView` ([maps.md](maps.md)).
 
-- **Outreach** (`/outreach`): the masthead, then your walk if one is on (a navy `Card`), or, just after saving one, *Your
-  walk is saved* (a sand `Card` with a deep-aqua tick, the distance and letterboxes, *Thank you for walking* and *See it in
-  My outreach*; shown until you leave the page; owner's pick A, `.impeccable/mocks/outreach-walk-saved/`, #116), the outreach day if one is on
-  (a section with *Pick a route*), then the ask: a sand box with *Got an hour? Walk from your door*, a line on how it
-  works, a `Segmented` length on strong sand, so its track shows on the sand box (30 min, 1 hr, 2 hr, Distance, then 1 to 8 km) and the block *Plan my walk*. Then the next
-  outreach days and the rows My outreach and Offline maps. No map here (owner, 2026-11-17, #110: *Around you* is gone).
+- **Outreach** (`/outreach`): the masthead, then your walk if one is on (a masthead `Card`, *Your walk is on* or *Your
+  walk is waiting to be saved*), or, just after saving one, *Your walk is saved* (a `Card` with a tick, the distance and
+  letterboxes and *See it in My outreach*; shown until you leave the page; #116), the outreach day if one is on (a
+  section with *Pick a route*), then the campaign offer, then, while no walk is on, the start box: one navy card (`outreach-start`, the
+  masthead's navy) with *Go for a walk* at headline size, a caption line on how it works, the *Letterboxing* `ToggleRow`
+  over a hairline (asked before every start) and *Start walking* as a white block, which starts a Just walk where you
+  are. Under the card, *Plan a route* and *Log tracts* as quiet links at either end. Then the next outreach days and the
+  rows My outreach and Offline maps. No map here (#110).
+- **Goals and the offer on Outreach** (owner's pick *Goals lead, the map under each*,
+  `.impeccable/mocks/outreach-phone-coverage/goal-led.html`, 2026-11-19): the campaign offer sits above the start section
+  as a sand `Card` (the outreach icon, "You're in the Carols area", "Carry Carols invitations too?", a small *Carry it* and
+  a quiet *Not today*). Under the start section, the goal that leads is a sand `Card` linking to the goal: its name at
+  title size, the campaign (or *Every campaign*) in ink 2, an 8px orange `ProgressTrack`, the share in bold then on pace
+  ("7% · at this pace 1 July, aiming for 20 December"), and the counts in ink 2 (`GoalProgress`); *N more goals* follows
+  as a link button. The *See what's been done* row (the `AppIcons.Coverage` layers icon) sits in the links group.
+- **See what's been done** (`/outreach/done`, a masthead page: *What's been done*, the campaigns shown as its note):
+  `ToggleChips` for the campaigns, then each goal as a title (the whole entry its link), `GoalProgress`, and for an area
+  goal a 10rem rounded map of its area that doesn't move (the street sides done since the goal started, by its campaign,
+  in deep aqua, newest strongest; the area dashed), a key under the first one, goals for a campaign switched off hidden;
+  then *Around you* with its sentence as the lead, the map edge to edge (38% of the screen), you, the goals'
+  areas dashed, and a key under it (a deep-aqua-to-land ramp: "Done today, fading to open again after 13 weeks").
+- **A goal** (`/outreach/done?goal=…`, solid top bar, ‹ Back): the map first, framed on the area, the letterboxes still to
+  do as round dots in orange ink (`MapLineStyle.ToDo`, light orange in dark), the sides done since it started solid,
+  each side drawn once; then the name at title-lg, the campaign, the share at display size with "done since 1 November",
+  the bar, the pace sentence ("Behind: at this pace done by 1 July 2027, aiming for 20 December"; a year only when it
+  isn't this year, a date never split over two lines), the counts, "659 letterboxes to go, dotted on the map" in orange
+  ink at 600, and the block *Plan a walk here*. ‹ Outreach when opened from the Outreach page, ‹ What's been done
+  otherwise.
 - **Your walk** (`/outreach/walk`, solid top bar): the map full width (38% of the screen, at least 14rem), framed on
   the walk, connectors as round dots, a long walk dotted and labelled, recent coverage and the start; then the figures (distance and time at headline size,
   letterboxes, bundles and *back by* in a caption), the reach note in a sand box with its two ways to get more as link
@@ -285,49 +308,57 @@ masthead's navy at display size and the map supports it. Maps are `MapView` ([ma
   leaves it on and says "Keep at least one on"); doorknocking opens *What you're knocking for*, one campaign in
   `Segmented Rows`. Either redraws the plan at once (owner, 2026-11-17, #113). Empty
   states say why there's no plan (no location, no maps yet, outside the area, getting the map, no street near).
-- **Walking** (`/outreach/walking`, a full-screen task: `Page Focused`, so the tab bar steps aside while a walk is on and
-  ‹ Outreach is the way back, the walk carrying on; the map takes the room the tab bar left and the walk's bar sits just
-  above the home indicator): the masthead is the walk: a status line (Walking or Paused and the time at the
-  left, the campaigns at the right), the street at display size, *Houses on your left · 4 to go* at title size, and the
-  next turn with its arrow over a hairline (*Then left into …* and its letterboxes). Then the map, centred on you at
-  street level while it follows you, framing you, the street you're on and the next one (the whole route and you before the first fix); a drag stops that and puts a quiet small *Follow me* at the map's bottom right. Then
-  progress (letterboxes and distance over the orange `ProgressTrack`), what you just marked as a status line with Undo
-  (for 12 seconds), a warning `Notice` if location is off, two 3.5rem quiet buttons side by side (No junk mail or At a
-  door; Spoke to someone), and a bar: Pause (Carry on when paused) at the left, the walk's ⋯ `Menu` in the middle (Not a
-  home or wrong on the map, Skipped this bit, Follow me on the map or Stop following me), Finish at the right.
-- **The Live Activity** (iOS, the `WalkActivity` widget extension, SwiftUI; owner's pick *Turn sign*,
-  `.impeccable/mocks/outreach-live-activity/`, 2026-11-17): a walk on the Lock Screen and in the Dynamic Island, built
-  from the walking screen's own words (`WalkActivityWords`). **Lock Screen** (the masthead's navy, at most 160pt): a top
-  line in white at 76% (*Walking · 38 min* left; letterboxes or doors done of those planned and the distance so far right, tabular); a 58pt white
-  sign at 24% radius holding the next turn's arrow in navy (the walking screen's `arrow-left`, `arrow-right`, `arrow-up`
-  or `rotate-ccw`; footprints while finding you, a tick at the route's end) over the houses left before it; beside it the
-  street in Montserrat Bold 22, *Houses on your left · 13 to go* in SemiBold 14 and the next turn in beige Regular 12.5;
-  then one row of 44pt buttons: No junk mail (At a door when doorknocking) and Spoke as capsules in white at 14%, Pause
-  (Carry on) a circle in the same, Finish a white circle with a navy tick. Every button runs the walking screen's own action (`WalkActions`); Finish
-  and At a door also open the app on the walking screen. Paused, the top line says *Paused · 38 min* and the sign turns
-  beige; only while a mark's line covers the top line does the side line start *Paused ·*, so it is said once. On the
-  last street the sign holds a flag and the next line reads *That's the last street. Finish when you're done.*
-  A mark (No junk mail or Spoke) replaces the top line with its line and an underlined *Undo*, the whole line the
-  button, for 12 seconds; text is capped at xLarge; in Always-On the sign and Finish turn to outlines; three minutes without an update reads *Open the app to keep marking streets*.
-  **Dynamic Island** (on black): held open, a 48pt sign in bright aqua (white at 16% when paused), street and side
-  (*Paused · …*), the count at the right on the street's line, and the buttons (capsules in white at 16%, Finish in bright aqua), which never
-  move; for a mark's 12 seconds its line (in bright aqua) stands in for the side line and a 44pt bright aqua *Undo*
-  stands in for the count, away from the marks, so a second tap on Spoke never lands on Undo; compact, the arrow and
-  count in bright aqua and the street (*Paused* while paused); minimal, the arrow. The whole card opens the walking screen. Fonts ship in the
-  extension (TTF from the app's subset) and icons are generated from `IconPaths.cs` (`tools/ios/walk-activity-icons.py`).
-- **The end** (on the walking page once finished): a masthead (*Well walked*, or *Thanks for knocking*), the figures, and
-  *Check what you covered*: the planned streets as a line of stops (a 3px rule with a dot per stop, deep aqua once
-  walked), each a `ToggleRow` saying walked, partly walked or not; two stretches of one side of a street add which end
-  ("north side, south end"; a middle one "middle"); the `SaveBar` with *Keep walking* and *Save the walk*, which goes
-  back to Outreach (`Shell.ReturnToAsync`).
-- **Sheets:** *Tell staff about this place* (a stacked `Segmented` reason, a required note, an optional photo in a
-  `FilePick` box, *Send for review*); *At this door* (four block buttons, then the follow-up with its consent
-  `ToggleRow` and fields, or the hostile explanation and *Don't come back here*). Both ask before losing what was typed.
+- **Walking** (`/outreach/walking`, a full-screen task: `Page Focused` with a solid top bar, so the tab bar steps aside
+  while a walk is on and ‹ Outreach is the way back, the walk carrying on): the map fills everything under the top bar
+  (`outreach-walk`), centred on you at street level while it follows you. Along its top, one `MapChipStrip`: the time
+  (tap to pause; *Paused · Carry on* while paused), *Letterboxing* as a filled aqua chip while it's on or a *Start
+  letterboxing* chip while it's off (one tap), and *Follow me* once the map is dragged. **The bar** (`outreach-bar`)
+  floats over the map's foot, inset and above the home indicator, on the surface colour with the map's float shadow:
+  what you just marked with *Undo* (12 seconds), a line if location is off, the street at title size with the distance
+  (of the plan's) at the right, on a planned walk the side, letterboxes to go and the next turn with its arrow over the
+  orange `ProgressTrack`, then the marks: **+ Spoke** and **+ Handed out** as two 4rem buttons and a ⋯ `Menu` beside
+  them. ⋯ holds every negative and the rest: *At a door*, *No junk mail* (while letterboxing), *Not a home, or wrong on
+  the map*, *Skipped this bit* (planned walks), *Stop letterboxing*, then *Follow me* or *Stop following me*, then
+  *Finish the walk*. With no map yet, the chips and bar sit on plain map land.
+- **Spoke to someone** (`ConversationSheet`): + Spoke counts it at once and opens a short `Sheet` (*Counted. Add what
+  happened if you like.*): *What happened* as wrapping `ToggleChips`, *Their first name*, and a link *A prayer point, or
+  get in touch* that opens the prayer point, *They'd like someone to get in touch*, then consent and the phone or email.
+  On a walk, closing it keeps what was typed. *At a door* (`DoorSheet`) offers *Spoke with them* (which opens the same
+  sheet for that door), *Knocked, no answer* and *They want nothing to do with it* (explained, then *Don't come back
+  here*). *Tell staff about this place* (a stacked `Segmented` reason, a required note, an optional photo, *Send for
+  review*) asks before losing what was typed.
+- **The end** (`WalkEnd`, on the walking page once finished): the walk on the map, framed, with one card over its foot in
+  the bar's place (`outreach-bar--end`): *Well walked* (or *Thanks for knocking*) at headline size, the good news in one
+  line at title size, distance · time · what you carried, a car line when part was driven (left out, the dotted line),
+  a `Notice` if parts are waiting to send, a *Check the streets* row saying how many are ticked, and the `SaveBar` with
+  *Keep walking* and *Save the walk*. *Check the streets* is a `Sheet` of the streets as a line of stops, each a
+  `ToggleRow` to untick, and *Done*.
+- **Log tracts** (`LogOutreachSheet`, from Outreach and My outreach): a `Sheet` with *Tracts handed out*, *For* (only
+  with more than one campaign), *When* (a `SelectField` of recent days, not a calendar) and *Add a conversation*, which
+  opens the conversation sheet and lists what was added as rows.
+- **The Live Activity** (iOS, the `WalkActivity` widget extension, SwiftUI; *Turn sign*,
+  `.impeccable/mocks/outreach-live-activity/`, 2026-11-17, its buttons cut to two on 2026-11-19): a walk on the Lock
+  Screen and in the Dynamic Island, built from the walking screen's own words (`WalkActivityWords`). **Lock Screen**
+  (the masthead's navy): a top line in white at 76% (the status left, the totals right, tabular); a 58pt white sign at
+  24% radius holding the next turn's arrow in navy (footprints on a Just walk or while finding you, a tick at the end,
+  a flag on the last street; beige when paused) beside the street in Montserrat Bold 22, the side line (on a planned
+  walk with *· 13 to go*; *Paused ·* first when paused) in SemiBold 14 and the next turn in beige Regular 12.5; then
+  **+ Spoke** and **+ Handed out**, two 48pt capsules in white at 14% sharing the row. Pause and Finish live in the app.
+  Each button runs the screen's own action (`WalkActions`). A mark replaces the top line with its line and an
+  underlined *Undo* for 12 seconds; text is capped at xLarge; in Always-On the sign turns to an outline; a stale card
+  reads *Open the app to keep marking streets*. **Dynamic Island** (on black): held open, the sign in bright aqua
+  (white at 16% when paused), street and side, the count to go at the right (a 44pt bright aqua *Undo* in its place
+  for a mark's 12 seconds, away from the marks), and the same two buttons in white at 16%; compact, the arrow and
+  count with the street (*Paused* while paused); minimal, the arrow. The whole card opens the walking screen. Fonts
+  ship in the extension and icons are generated from `IconPaths.cs` (`tools/ios/walk-activity-icons.py`).
 - **An outreach day** (`/outreach/days/{id}`): masthead with the campaign and when, a `FactList` (meet at, what it is,
   what's handed out), the day's note, *How the day is going* for leaders, and the routes as `ListRow`s: the route's
   number in a 34px disc of its colour, its name, distance · time · letterboxes in tabular figures, then who's on it
   ("Sam and Jo are on it", or *Open: no one on it yet* in deep aqua) and a *Yours* `Pill` on your own. **A route** (`/outreach/r/{code}`, the QR's link): the map with the route and the meeting
   point, the route's title and figures, *Start this route*, *Who's taking it* (first name and *I'll take this route*),
   and its streets.
-- **My outreach** and **Offline maps**: masthead pages; totals at headline size over a caption, walks as rows; *Count me by
-  name* in a grouped section that changes straight away; each region a row with its size and Keep or Remove.
+- **My outreach** (`/outreach/mine`): the masthead, a waiting line with *Try again* if anything hasn't sent, the good
+  news in one line over the totals and *Log tracts*; then *People you spoke to* and *Tracts you logged*, newest first,
+  as `ListRow`s that open the conversation sheet or the log sheet to change them, each with ⋯ *Change* and *Delete*
+  (asking once in a `Sheet`, the red action on top); then *Your walks* as rows.
+- **Offline maps**: a masthead page; each region a row with its size and Keep or Remove.

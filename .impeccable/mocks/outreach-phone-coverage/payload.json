@@ -1,0 +1,27 @@
+{
+  "title": "Coverage and goals on the phone",
+  "question": "#41 and #48 on the phone, design questions 5 and 6 (the phone half). Your answers: the coverage view is mainly for seeing the church's progress; the Outreach page shows one goal and folds the rest; tapping a goal frames its area and its streets still to do. Each sketch shows three screens: the Outreach page's goal card (the start section above it is the Walking station's), See what's been done, and one goal opened. Never who walked a street. Pick the one to build, or steer.",
+  "options": [
+    { "id": "goal-led", "kind": "assigned", "kicker": "THE ROLL", "label": "Goals lead, the map under each",
+      "thesis": "See what's been done is a page of your goals, each with a small map of its area, its bar and its pace; Around you comes last. The ramp from the admin map: done in deep aqua fading to open.",
+      "palette": ["#2a3d5e", "#f4efe7", "#00776d", "#8a5422", "#ffffff"], "materials": ["sand goal card with a bar", "a small map per goal", "dotted streets still to do"],
+      "viewport": "Outreach: start section, then a sand card 'Albany Creek before Christmas', 62% bar, on pace for 14 December, '2 more goals'. Coverage: campaign chips, goals each with a map; a goal opened is a full-width map with the to-do streets dotted and Walk from here.",
+      "risk": "The map of everywhere is below the goals; with no goals the page is just Around you.",
+      "html": ".impeccable/mocks/outreach-phone-coverage/goal-led.html", "htmlFrame": "1240x860" },
+    { "id": "tally", "kind": "dealt", "label": "Map with a tally under it",
+      "thesis": "A campaign switch over a map where open streets lead in navy and done streets recede; under it three figures (this week, share done in view, open in view) and the goals as rows with a ring.",
+      "palette": ["#2a3d5e", "#f4efe7", "#00776d", "#626a79", "#ffffff"], "materials": ["Segmented campaign switch", "three stat tiles", "progress rings"],
+      "viewport": "Outreach: a Goals heading, one goal row with a 62% ring, 'All 3 goals'. Coverage: Carols 2026 | General | Both, the map, the key, 412 · 38% · 2,030, then the goal rows. A goal tapped frames its area in the same map.",
+      "risk": "Open-first reads as 'what's left' more than 'what we did', which you said matters less.",
+      "html": ".impeccable/mocks/outreach-phone-coverage/tally.html", "htmlFrame": "1240x860" },
+    { "id": "sheet", "kind": "dealt", "label": "Whole-screen map, progress in a sheet",
+      "thesis": "The map fills the screen with the campaign chips on it; a sheet at the bottom holds this month's letterboxes, the ramp's key and the goals; tapping a goal frames its area and the sheet turns to that goal.",
+      "palette": ["#2a3d5e", "#ffffff", "#00776d", "#8a5422", "#f4efe7"], "materials": ["full-height map", "a sheet over the map", "the goal's area as the card's picture"],
+      "viewport": "Outreach: the goal card leads with a picture of its area over the bar. Coverage: map edge to edge, chips on top, the sheet with 1,240 letterboxes this month and the goal row. A goal: the area framed, '‹ Every goal', its figures and Walk from here.",
+      "risk": "A sheet over a map is a new pattern on the phone (it would join the pattern map and gallery); less room for figures when the sheet is low.",
+      "html": ".impeccable/mocks/outreach-phone-coverage/sheet.html", "htmlFrame": "1240x860" }
+  ],
+  "buildPath": { "value": "code", "toggle": false },
+  "reroll": true,
+  "steer": true
+}

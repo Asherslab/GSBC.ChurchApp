@@ -442,6 +442,84 @@ list: each adds its own reader class instead of editing the store's list, or the
 **For the owner, outside the repo:** connecting Metabase to the `reporting` views in UAT and production (the cluster and
 the login's secret).
 
+### Walking on the phone (built 2026-11-19, slice D)
+
+Design questions 1–4 went to the decision page. The owner re-rolled the first hand ("while powerful, this feels
+convoluted. I'd like these things to be more streamlined and simple. Positives should be *much* easier to put in than
+negatives (no junk mail, etc)") and picked **The map and one bar** (`.impeccable/mocks/outreach-v2-walking/`, board E).
+That replaces some of the defaults above:
+
+- **Starting (question 1):** the Outreach page has one navy *Go for a walk* card with the *Letterboxing* switch on it
+  (so the walker sees it before every start, the interview's "ask each time") and *Start walking*, which starts a Just
+  walk where you are (`JustWalking`). Under it, *Plan a route* (the plan page, where the length is chosen) and *Log
+  tracts*. The "Got an hour?" box and its length choice moved to the plan page. The card is hidden while a walk is on.
+- **The walking screen (question 2), on every walk, planned or not:** the map fills the screen under a navy top bar.
+  Chips along the map's top: the time (tap to pause; "Paused · Carry on" while paused), *Letterboxing* in aqua while
+  it's on, or a *Start letterboxing* button while it's off, and *Follow me* once the map is dragged. One floating bar
+  at the foot: the street and distance, a planned walk's side, letterboxes to go and next turn with its progress, then
+  **+ Spoke** and **+ Handed out** as the two big buttons, and ⋯. ⋯ holds *Finish the walk*, *At a door*, *No junk
+  mail* (letterboxing only), *Not a home, or wrong on the map*, *Skipped this bit* (planned walks), *Stop
+  letterboxing* and *Follow me*. **Handed one out is a main button, not in ⋯** (the default above), and *At a door* is
+  in ⋯, since the positives come first. Turning letterboxing on is one tap; turning it off is in ⋯. A Just walk's
+  line is drawn as walked while letterboxing, plain grey (the walked colour) while not, and in dots where it was driven
+  (`WalkTrack`).
+- **At a door:** *Spoke with them* (first), *Knocked, no answer*, *They want nothing to do with it* (asks once).
+  *Spoke with them* counts the door and the conversation and opens the conversation sheet with the address; the
+  follow-up is the sheet's *They'd like someone to get in touch*, so the door sheet no longer asks for contacts itself.
+- **The conversation (question 3):** half a sheet. *What happened* as four chips and *Their first name*; *A prayer
+  point, or get in touch* opens the prayer point and *They'd like someone to get in touch* (then *They agreed to us
+  keeping their details* and the phone or email). Every **+ Spoke** records a conversation at once (an empty one,
+  with the walk's id), and the sheet fills it in, so a tap on the Lock Screen can be filled in from My outreach later.
+  *Undo* takes the count back and deletes that conversation. Closing the sheet on a walk keeps what was typed.
+- **The end of a walk (question 4), every walk:** the walk on the map, with one card: *Well walked*, the good news in
+  one line (letterboxes, doors, spoken to, handed out), distance and time, "3.2 km driven or on transport, left out
+  (the dotted line)" when there was any, *Check the streets* (a sheet with each street to untick: the streets the app
+  saw on a Just walk, the plan's streets on a planned one) and *Save the walk*.
+- **Log tracts** is a sheet from the Outreach page and My outreach: how many, *For* (the campaigns you carry first,
+  only when there's more than one), *When* (today, yesterday or a day in the last week, as a choice rather than a
+  calendar), and *Add a conversation* (the same sheet).
+- **My outreach** lists *People you spoke to* and *Tracts you logged*, newest first, each opening to change it and
+  with ⋯ *Change* and *Delete* (asking once; deleting a log deletes its conversations), then your walks. Totals add
+  tracts handed out.
+- **The Live Activity:** just **+ Spoke** and **+ Handed out** (the owner accepted Pause and Finish living in the app).
+  A Just walk shows the street, "Letterboxing" or "Not letterboxing" and its distance and counts, with no "to go".
+
+### Coverage and goals on the phone (built 2026-11-19, slice E)
+
+- **The decision page** (questions 5 and the phone half of 6, `.impeccable/mocks/outreach-phone-coverage/`): the owner
+  picked *Goals lead, the map under each* (2026-11-19) over *a map with a tally* and *a whole-screen map with a sheet*.
+  The interview before it: the coverage view is for seeing the church's progress; the Outreach page shows one goal and
+  folds the rest; a goal can be tapped to see it on the map.
+- **Goals on the Outreach page:** one goal leads (a sand card under the start section), the rest folded behind *N more
+  goals*, which opens *See what's been done*. The one that leads (*Claude's default*): goals not yet reached, then those
+  for a campaign you carry (or any campaign), then one whose area you're in, then the nearest, then the soonest target.
+  A goal shows from its start date until 14 days after it's reached. Read from `outreach.goals` by its own reader
+  (`OutreachGoals`), not through `OutreachStore`'s list. *Carry it* on the offer reloads the card at once.
+- **See what's been done** (`/outreach/done`): every goal with its progress (a goal for a campaign switched off is
+  hidden), an area goal with a small map of its area showing what its campaign did there since it started (only when
+  that area's map is already on the phone; a thumbnail never downloads a map), then *Around you* (or the
+  region's name without a location): the map with the street sides done in the rest period, fading over it, for the
+  campaigns shown, and how many of the letterboxes in view were done ("46% of the 1,514 letterboxes in view done in the
+  last 13 weeks"), which follows the map as it moves. Chips switch the campaigns shown (what you carry to begin with;
+  at least one stays on). Offline, a notice says it's what the phone had when it last had signal. Never who walked.
+- **One goal** (`/outreach/done?goal=…`): the goal's area framed on the map, its streets done lately and the letterboxes
+  it still needs dotted, the share at display size, on pace, the counts, "659 letterboxes to go, dotted on the map", and
+  *Plan a walk here* (from where you are if you're inside the area, otherwise from its middle; *Claude's* words over
+  the sketch's *Walk from here*, since outside the area it doesn't start from here). Opening a goal keeps its
+  region's map on the phone.
+- **What a goal still needs** is worked out on the phone from the coverage it has (`PhoneCoverage.ForGoal`): the open
+  letterboxes in the area not done by the goal's campaign (or any) since it started. The phone only holds coverage for
+  the rest period, so a goal that started before that may dot a few letterboxes the server already counts as done; the
+  figures always come from the server's `GoalStanding`.
+- **The campaign offer:** on the Outreach page above the start section, when you're inside the area of an ongoing
+  campaign you don't carry: "You're in the Carols area · Carry Carols invitations too?" with *Carry it* and *Not today*
+  (hidden for that campaign until tomorrow). Carrying keeps the campaign's regions on the phone, as do the carried
+  campaigns each time the Outreach page loads (`CampaignMaps`).
+- **Walk now plans inside a campaign's area:** the planner reads the campaign's area into the engine's coverage
+  (`EngineInputs.Coverage(graph, campaign, …)`), so a letterbox outside it counts as done for that campaign.
+- **Not built (for later if wanted):** your own walks drawn lightly on the coverage map, and *Walk from here* by tapping
+  the map (the goal page's *Plan a walk here* does that job; a tap on a map that pans would plan walks by accident).
+
 ### Engine v2 (built 2026-11-18, slice B)
 
 What `Outreach.Routing` now gives the phone and the server; wave 2 builds the screens on it.
