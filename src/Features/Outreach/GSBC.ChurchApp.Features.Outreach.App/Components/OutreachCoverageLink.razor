@@ -1,0 +1,14 @@
+@using GSBC.ChurchApp.Platform.Client.Feeds
+@using GSBC.ChurchApp.Platform.Icons
+@inject ILocalFeeds LocalFeeds
+
+<LiveData TValue="bool" Load="() => CoverageLinks.AnyMapsAsync(LocalFeeds)" Feeds="CoverageLinks.Feeds" Remember="outreach.coverage-link" Loading="Nothing" Failed="_ => Nothing">
+    @if (context.Value)
+    {
+        <ListRow Title="See what's been done" Subtitle="Streets done lately and what's still open" Icon="@AppIcons.Coverage" Chevron="true" Href="@CoverageLinks.Done" />
+    }
+</LiveData>
+
+@code {
+    private static readonly RenderFragment Nothing = _ => { };
+}

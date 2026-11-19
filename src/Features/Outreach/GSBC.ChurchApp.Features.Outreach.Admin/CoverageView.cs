@@ -43,7 +43,6 @@ public sealed record CoverageRecord(StreetKey Street, RecordCovered Covered)
 
 public sealed class CoverageView
 {
-    private const double SideOffsetMetres = 3.5;
     private const double CellDegrees = 0.005;
     private readonly StreetGraph _graph;
     private readonly DateOnly _today;
@@ -102,7 +101,7 @@ public sealed class CoverageView
             if (!Owned(piece.Stretch.Street))
                 continue;
             ownedPieces.Add(piece);
-            lines.Add(new MapLine(Shape(graph, piece.Stretch), MapLineStyle.Covered, Age: Math.Clamp((today.DayNumber - piece.Day.DayNumber) / (double)restDays, 0, 1)));
+            lines.Add(new MapLine(SideShape.Of(graph, piece.Stretch), MapLineStyle.Covered, Age: Math.Clamp((today.DayNumber - piece.Day.DayNumber) / (double)restDays, 0, 1)));
         }
         return new CoverageView(graph, today, pieces, ownedPieces, [.. cells.Values], lines);
     }
@@ -177,20 +176,6 @@ public sealed class CoverageView
             if (graph.LetterboxKindOf(box).IsHome())
                 homes++;
         return homes;
-    }
-
-    private static IReadOnlyList<MapPoint> Shape(StreetGraph graph, SideStretch stretch)
-    {
-        IReadOnlyList<Flat> flats = graph.ShapeBetween(stretch.Street, stretch.From, stretch.To);
-        double towards = stretch.Side == Side.Left ? 1 : -1;
-        List<MapPoint> points = new(flats.Count);
-        for (int index = 0; index < flats.Count; index++)
-        {
-            Flat ahead = flats[Math.Min(index + 1, flats.Count - 1)] - flats[Math.Max(index - 1, 0)];
-            Flat across = ahead.Length == 0 ? new Flat(0, 0) : new Flat(-ahead.Y, ahead.X) * (towards * SideOffsetMetres / ahead.Length);
-            points.Add(Map(graph.Projection.ToGeo(flats[index] + across)));
-        }
-        return points;
     }
 
     private static MapPoint Map(RoutingPoint point) => new(point.Lat, point.Lon);

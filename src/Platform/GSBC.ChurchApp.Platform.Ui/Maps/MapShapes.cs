@@ -30,6 +30,7 @@ public enum MapLineStyle
     RouteWalkedThrough,
     Covered,
     Chosen,
+    ToDo,
 }
 
 public sealed record MapLine(IReadOnlyList<MapPoint> Points, MapLineStyle Style, string? Label = null, string? Colour = null, string? Id = null, double? Age = null);
