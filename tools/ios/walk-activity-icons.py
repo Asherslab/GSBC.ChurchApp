@@ -8,8 +8,7 @@ USAGE = """Usage: python3 tools/ios/walk-activity-icons.py
 Writes the Live Activity's icons into the widget extension's asset catalog from the app's own icons
 (src/Platform/GSBC.ChurchApp.Platform.Ui/IconPaths.cs), so both draw the same glyph for each meaning."""
 
-ICONS = ["arrow-left", "arrow-right", "arrow-up", "rotate-ccw", "circle-off", "message-square", "pause", "play", "check",
-         "door-open", "footprints", "flag"]
+ICONS = ["arrow-left", "arrow-right", "arrow-up", "rotate-ccw", "check", "footprints", "flag", "plus"]
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/Platform/GSBC.ChurchApp.Platform.Ui/IconPaths.cs"

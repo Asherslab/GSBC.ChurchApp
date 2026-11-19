@@ -1,0 +1,68 @@
+@using GSBC.ChurchApp.Platform.Icons
+@implements IDisposable
+
+<MapDrawBar Text="@Cutting.Text" Icon="@AppIcons.CutAlongALine" Class="@Class"
+            OnUndo="UndoAsync" CanUndo="@(Cutting.ChoosingSide || Cutting.Placed > 0)" UndoLabel="@(Cutting.ChoosingSide ? "Back to the line" : "Undo last point")"
+            OnCancel="Cutting.Cancel" OnFinish="@(Cutting.ChoosingSide ? default : EventCallback.Factory.Create(this, FinishAsync))" CanFinish="@(Cutting.Placed >= 2)" FinishLabel="Finish line" />
+@if (Cutting.Pieces is { Cuts: true } pieces)
+{
+    @for (int index = 0; index < pieces.Pieces.Count; index++)
+    {
+        int piece = index;
+        bool lit = Cutting.Lit == piece;
+        <MapPin Point="@MapCut.Middle(pieces.Pieces[piece])" Class="map-cut-keep">
+            <span @onmouseenter="() => Cutting.Light(piece)" @onmouseleave="() => Cutting.Light(null)">
+                <Button Variant="@(lit ? ButtonVariant.Primary : ButtonVariant.Quiet)" Small="true" Icon="@(lit ? "check" : null)"
+                        Class="@(lit ? null : "map-cut-keep__other")" OnClick="() => Cutting.Choose(piece)">Keep this side</Button>
+            </span>
+        </MapPin>
+    }
+}
+
+@code {
+    private MapCutting? _listening;
+
+    [Parameter, EditorRequired] public required MapCutting Cutting { get; set; }
+    [Parameter, EditorRequired] public required MapSketch? Sketch { get; set; }
+    [Parameter] public EventCallback<MapCutResult> OnCut { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_listening, Cutting))
+            return;
+        Stop();
+        _listening = Cutting;
+        Cutting.Changed += Redraw;
+        Cutting.Chosen += Kept;
+        Cutting.Cancelled += Stopped;
+    }
+
+    public void Dispose() => Stop();
+
+    private void Stop()
+    {
+        if (_listening is null)
+            return;
+        _listening.Changed -= Redraw;
+        _listening.Chosen -= Kept;
+        _listening.Cancelled -= Stopped;
+    }
+
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
+
+    private void Kept(MapCutResult result) => _ = InvokeAsync(() => OnCut.InvokeAsync(result));
+
+    private void Stopped() => _ = InvokeAsync(() => OnCancel.InvokeAsync());
+
+    private Task UndoAsync()
+    {
+        if (!Cutting.ChoosingSide)
+            return Sketch?.UndoPointAsync() ?? Task.CompletedTask;
+        Cutting.BackToLine();
+        return Task.CompletedTask;
+    }
+
+    private Task FinishAsync() => Sketch?.FinishAsync() ?? Task.CompletedTask;
+}

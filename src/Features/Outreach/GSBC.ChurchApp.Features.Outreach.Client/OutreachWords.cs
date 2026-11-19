@@ -41,6 +41,14 @@ public static class OutreachWords
         _ => "Something else",
     };
 
+    public static string Happened(WhatHappened happened) => happened switch
+    {
+        WhatHappened.SharedTheGospel => "Shared the gospel",
+        WhatHappened.InvitedToChurch => "Invited them to church",
+        WhatHappened.PrayedWithThem => "Prayed with them",
+        _ => "Other",
+    };
+
     public static string State(ReportState state) => state switch
     {
         ReportState.Excluded => "Never delivered to now",
@@ -72,14 +80,6 @@ public static class OutreachWords
         ExclusionReason.WrongData => "Wrong on the map",
         ExclusionReason.Unsafe => "Unsafe",
         ExclusionReason.PrivateEstate => "A private estate",
-        _ => "Something else",
-    };
-
-    public static string Happened(WhatHappened happened) => happened switch
-    {
-        WhatHappened.SharedTheGospel => "Shared the gospel",
-        WhatHappened.InvitedToChurch => "Invited them to church",
-        WhatHappened.PrayedWithThem => "Prayed with them",
         _ => "Something else",
     };
 

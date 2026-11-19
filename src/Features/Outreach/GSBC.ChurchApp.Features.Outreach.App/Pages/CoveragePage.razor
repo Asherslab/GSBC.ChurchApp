@@ -1,0 +1,152 @@
+@page "/outreach/done"
+@inject CoverageScreen Screen
+@using GSBC.ChurchApp.Platform.Icons
+@inject NavigationManager Nav
+
+@if (Goal is null)
+{
+    <Page Title="What's been done" BackHref="@OutreachLinks.Home" BackLabel="Outreach">
+        <LiveData @key="Campaigns" TValue="CoverageScreenView" Load="LoadAsync" Feeds="CoverageScreen.Feeds" ReloadOn="Reload" Remember="@($"outreach.done.{Campaigns}")">
+            <Masthead Title="What's been done" Note="@GoalWords.Shown(context.Value.Shown, context.Value.Choices)" />
+            @Everything(context.Value)
+        </LiveData>
+    </Page>
+}
+else
+{
+    <Page Title="Goal" BackHref="@(FromOutreach ? OutreachLinks.Home : CoverageLinks.Done)" BackLabel="@(FromOutreach ? "Outreach" : "What's been done")" TopBar="TopBarStyle.Solid">
+        <LiveData @key="Goal" TValue="CoverageScreenView" Load="LoadAsync" Feeds="CoverageScreen.Feeds" ReloadOn="Reload">
+            @{
+                CoverageScreenView view = context.Value;
+            }
+            @if (view.Goal is not { } goal)
+            {
+                <Section First="true">
+                    <EmptyState Icon="@AppIcons.Goal" Title="This goal isn't on now" Body="It may have been reached a while ago or taken down.">
+                        <Button Variant="ButtonVariant.Quiet" Href="@CoverageLinks.Done">See what's been done</Button>
+                    </EmptyState>
+                </Section>
+            }
+            else
+            {
+                if (view.Focus is { } map)
+                {
+                    <MapView Class="outreach-plan-map" Source="map.Source" Label="@($"{goal.Name} on the map, the letterboxes still to do dotted")" Lines="map.Lines" Areas="map.Areas" You="view.You" Frame="map.Frame" />
+                }
+                <Section First="true">
+                    <div class="outreach-goal-focus">
+                        <h1 class="outreach-route-title">@goal.Name</h1>
+                        <GoalProgress Goal="goal" Campaign="@GoalWords.Campaign(goal, view.Now)" Large="true" />
+                        @if (view.Focus is not null && GoalWords.ToGo(goal) is { Length: > 0 } toGo)
+                        {
+                            <p class="outreach-goal-focus__to-go">@toGo</p>
+                        }
+                        @if (view.State == CoverageState.GettingTheMap)
+                        {
+                            <p class="outreach-goal-focus__to-go">Getting the map for this area. It stays on this phone.</p>
+                        }
+                    </div>
+                    @if (!GoalChoice.Reached(goal))
+                    {
+                        <Button Block="true" Icon="footprints" Href="@CoverageLinks.WalkIn(goal, view.You?.Point)">Plan a walk here</Button>
+                    }
+                </Section>
+            }
+        </LiveData>
+    </Page>
+}
+
+@code {
+    private const ChangeKind Reload = ChangeKind.Reconnected | ChangeKind.Session | ChangeKind.Access | ChangeKind.Outbox;
+    private LetterboxTally? _inView;
+
+    [SupplyParameterFromQuery(Name = "goal")] public string? Goal { get; set; }
+    [SupplyParameterFromQuery(Name = "campaigns")] public string? Campaigns { get; set; }
+    [SupplyParameterFromQuery(Name = "from")] public string? From { get; set; }
+
+    private bool FromOutreach => From == CoverageLinks.FromOutreach;
+
+    private Task<CoverageScreenView> LoadAsync()
+    {
+        _inView = null;
+        return Screen.LoadAsync(new CoverageRequest(CoverageLinks.Campaigns(Campaigns), Goal));
+    }
+
+    private RenderFragment Everything(CoverageScreenView view) => __builder =>
+    {
+        bool first = true;
+        bool keyed = false;
+        if (view.Choices.Count > 1)
+        {
+            first = false;
+            <Section First="true">
+                <ToggleChips TValue="string" Label="Campaigns shown" Chips="Chips(view)" Toggled="chip => Toggle(view, chip)" />
+            </Section>
+        }
+        if (view.Offline)
+        {
+            <Section First="first">
+                <Notice Text="You're offline. This is what the phone had when it last had signal." />
+            </Section>
+            first = false;
+        }
+        foreach (Goal goal in view.Goals.All.Where(goal => CoverageScreen.Showing(goal, view.Shown)))
+        {
+            AreaMap? map = view.GoalMaps.GetValueOrDefault(goal.Id);
+            <Section @key="goal.Id" First="first">
+                <article class="outreach-goal-entry">
+                    <h2 class="outreach-goal-entry__title"><a href="@CoverageLinks.Goal(goal.Id)">@goal.Name</a></h2>
+                    <GoalProgress Goal="goal" Campaign="@GoalWords.Campaign(goal, view.Now)" />
+                    @if (map is not null)
+                    {
+                        <MapView Class="outreach-goal-entry__map" Source="map.Source" Label="@($"{goal.Name} on the map")" Lines="map.Lines" Areas="map.Areas" Frame="map.Frame" Interactive="false" />
+                    }
+                    @if (map is not null && !keyed)
+                    {
+                        keyed = true;
+                        <CoverageKey Text="Done since the goal started, newest strongest" />
+                    }
+                </article>
+            </Section>
+            first = false;
+        }
+        switch (view.State)
+        {
+            case CoverageState.NoMapsYet:
+                <Section First="first">
+                    <EmptyState Icon="map" Title="No outreach maps yet" Body="Once the church has a map of your area, the streets done lately show here." />
+                </Section>
+                break;
+            case CoverageState.GettingTheMap:
+                <Section First="first">
+                    <EmptyState Icon="download" Title="Getting the map" Body="It stays on this phone, so this works without signal." />
+                </Section>
+                break;
+            default:
+                @Around(view, view.Around!, first)
+                break;
+        }
+    };
+
+    private RenderFragment Around(CoverageScreenView view, AroundMap around, bool first) => __builder =>
+    {
+        LetterboxTally tally = _inView ?? around.Coverage.In(around.Frame);
+        <Section First="first" Title="@(view.You is null ? around.Region.Name : "Around you")" Lead="@GoalWords.InView(tally, view.Now.Settings.RestDays)">
+            <MapView Class="outreach-plan-map outreach-done-map" Source="around.Source" Label="Streets done lately on the map" Lines="around.Coverage.Lines" Areas="GoalAreas(view)" You="view.You" Frame="around.Frame" OnMoved="frame => _inView = around.Coverage.In(frame)" />
+            <CoverageKey Text="@($"Done today, fading to open again after {GoalWords.Lately(view.Now.Settings.RestDays)}")" />
+        </Section>
+    };
+
+    private static IReadOnlyList<MapArea> GoalAreas(CoverageScreenView view) => [.. view.GoalMaps.Values.SelectMany(map => map.Areas)];
+
+    private static IReadOnlyList<ToggleChip<string>> Chips(CoverageScreenView view) =>
+        [.. view.Choices.Select(campaign => new ToggleChip<string>(campaign.Id, campaign.Name, view.Shown.Contains(campaign.Id)))];
+
+    private void Toggle(CoverageScreenView view, ToggleChip<string> chip)
+    {
+        List<string> shown = chip.On ? [.. view.Shown.Where(id => id != chip.Value)] : [.. view.Shown, chip.Value];
+        if (shown.Count == 0)
+            return;
+        Nav.NavigateTo(CoverageLinks.Showing(shown), replace: true);
+    }
+}

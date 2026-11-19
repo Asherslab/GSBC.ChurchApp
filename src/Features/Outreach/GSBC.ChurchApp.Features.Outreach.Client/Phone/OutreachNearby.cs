@@ -6,11 +6,12 @@ namespace GSBC.ChurchApp.Features.Outreach.Client.Phone;
 
 public sealed record Nearby(OutreachNow Now, WalkState? Walk);
 
-public sealed class OutreachNearby(OutreachStore store, WhereYouAre where, RegionMaps regions, WalkSession walk)
+public sealed class OutreachNearby(OutreachStore store, WhereYouAre where, RegionMaps regions, CampaignMaps campaignMaps, WalkSession walk)
 {
     public static readonly IReadOnlyList<string> Feeds = OutreachStore.Feeds;
 
     private Task<bool>? _keeping;
+    private Task? _keepingCampaigns;
 
     public async Task<Nearby> LoadAsync()
     {
@@ -18,6 +19,8 @@ public sealed class OutreachNearby(OutreachStore store, WhereYouAre where, Regio
         OutreachNow now = await store.LoadAsync();
         if (_keeping is null || _keeping is { IsCompletedSuccessfully: true, Result: false })
             _keeping = KeepTheMapHereAsync(now);
+        if (_keepingCampaigns is null or { IsCompleted: true })
+            _keepingCampaigns = campaignMaps.KeepAsync(now);
         return new Nearby(now, walking);
     }
 

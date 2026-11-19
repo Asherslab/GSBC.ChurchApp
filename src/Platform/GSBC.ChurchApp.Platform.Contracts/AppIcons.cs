@@ -76,6 +76,7 @@ public static class AppIcons
     public const string LassoStreets = "lasso";
     public const string LeaveOut = "eraser";
     public const string DrawArea = "pentagon";
+    public const string CutAlongALine = "slice";
     public const string DrawRoute = "pencil";
     public const string RouteStart = "flag-triangle-right";
     public const string PrintMaps = "printer";
@@ -88,6 +89,7 @@ public static class AppIcons
     public const string Redo = "redo";
     public const string Regenerate = "shuffle";
     public const string Coverage = "layers";
+    public const string Goal = "target";
     public const string PlacesSkipped = "ban";
     public const string SavedAreas = "bookmark";
     public const string WalkersReports = "flag";
