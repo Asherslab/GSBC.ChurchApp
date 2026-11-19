@@ -609,6 +609,7 @@ public sealed class TotalsRow
     [ProtoMember(7)] public int Conversations { get; set; }
     [ProtoMember(8)] public int Walkers { get; set; }
     [ProtoMember(9)] public int Tracts { get; set; }
+    [ProtoMember(10)] public int TractsLogged { get; set; }
 }
 
 [ProtoContract]

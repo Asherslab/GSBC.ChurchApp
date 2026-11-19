@@ -30,6 +30,7 @@ else
 
     [Parameter, EditorRequired] public required string Title { get; set; }
     [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public int SubtitleLines { get; set; }
     [Parameter] public string? Icon { get; set; }
     [Parameter] public RowTone IconTone { get; set; } = RowTone.Primary;
     [Parameter] public RenderFragment? Leading { get; set; }
@@ -86,7 +87,7 @@ else
             </span>
             @if (Subtitle is not null)
             {
-                <span class="row__subtitle">@Subtitle</span>
+                <span class="row__subtitle @(SubtitleLines > 0 ? "row__subtitle--clamped" : "")" style="@(SubtitleLines > 0 ? $"--row-subtitle-lines: {SubtitleLines}" : null)">@Subtitle</span>
             }
             @Below
         </span>

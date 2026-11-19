@@ -83,5 +83,16 @@ public static class OutreachWords
         _ => "Something else",
     };
 
+    public static string Happened(IEnumerable<WhatHappened> happened) => string.Join(" · ", happened.Select(Happened));
+
+    public static string Met(DateTime utc, DateTime nowUtc) => (ChurchTime.DayOf(nowUtc).DayNumber - ChurchTime.DayOf(utc).DayNumber) switch
+    {
+        0 => "Today",
+        1 => "Yesterday",
+        _ => Kept(ChurchTime.ToChurch(utc).ToString("ddd d MMM", English)),
+    };
+
+    public static string Someone(string firstName) => firstName.Length > 0 ? firstName : "Someone we met";
+
     public static string Place(AddressPoint place) => place.Label.Length > 0 ? place.Label : "A place on the map";
 }

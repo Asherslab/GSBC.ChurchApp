@@ -113,6 +113,7 @@ internal static class TotalsRules
         row.Doors = done.Walks.Sum(walk => walk.Doors);
         row.Conversations = Conversations(done);
         row.Tracts = Tracts(done);
+        row.TractsLogged = done.Logs.Sum(log => log.Tracts);
         row.Walkers = done.Walks.Select(walk => walk.UserId?.ToString() ?? walk.InstallId?.ToString() ?? walk.Id.ToString())
             .Concat(done.Logs.Select(log => log.UserId?.ToString() ?? log.InstallId?.ToString() ?? log.Id.ToString())).Distinct().Count();
         return row;

@@ -1,0 +1,43 @@
+{
+  "title": "Who we're praying for, and the Follow-ups tab",
+  "question": "Outreach v2, design question 7. Each sketch shows the phone page (left) and the admin panel's Follow-ups tab with the prayer list (right). You chose: read the list through, two lists switched in the admin panel, answered marked quietly. Pick the layout to build.",
+  "options": [
+    {
+      "id": "by-campaign",
+      "kind": "assigned",
+      "kicker": "THE ROLL",
+      "label": "Grouped by campaign",
+      "thesis": "The list is read campaign by campaign, so Carols points sit together.",
+      "palette": ["#2a3d5e", "#ffffff", "#f4efe7", "#00776d"],
+      "materials": ["section per campaign", "hairline rows", "Segmented over the workbench"],
+      "viewport": "Phone: chips for On the list / Answered, then a section per campaign with each point in full. Admin: Follow-ups | Prayer list switch and On the list / Retired chips above a list grouped by campaign; the point on the right with Mark answered and Retire it.",
+      "risk": "With one campaign running most of the year, the grouping adds a heading and little else.",
+      "html": ".impeccable/mocks/outreach-prayer/a-by-campaign.html"
+    },
+    {
+      "id": "by-week",
+      "kind": "dealt",
+      "label": "Week by week, read like a letter",
+      "thesis": "Each point is one paragraph led by the first name, under quiet week headings.",
+      "palette": ["#2a3d5e", "#ffffff", "#f4efe7", "#00776d"],
+      "materials": ["prose paragraphs", "week headings", "sand filter rail"],
+      "viewport": "Phone: campaign chips, then This week / Last week / Earlier, each point as a sentence. Admin: a sand rail with the Follow-ups | Prayer list switch, what's showing (on the list, answered, retired) and campaign; the points in a table; the point on the right.",
+      "risk": "Paragraphs make a long list longer to scroll than rows.",
+      "html": ".impeccable/mocks/outreach-prayer/b-by-week.html"
+    },
+    {
+      "id": "plain-list",
+      "kind": "dealt",
+      "label": "One plain list, a page for each",
+      "thesis": "Rows like My outreach, newest first; a row opens the point on its own page.",
+      "palette": ["#2a3d5e", "#ffffff", "#f4efe7", "#00776d"],
+      "materials": ["ListRow with icon", "two-line clip", "point page"],
+      "viewport": "Phone: campaign chips, then rows (name, the point in two lines, the day); your own point's page has Mark answered and Take it off the list. Admin: the same plain list under the Follow-ups | Prayer list switch, the point on the right.",
+      "risk": "Reading the list through means opening each point, or reading clipped text.",
+      "html": ".impeccable/mocks/outreach-prayer/c-plain-list.html"
+    }
+  ],
+  "reroll": true,
+  "steer": true,
+  "buildPath": { "value": "code", "toggle": false }
+}

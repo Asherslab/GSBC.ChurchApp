@@ -1,0 +1,19 @@
+@inject OutreachPrayerList Prayer
+
+<LiveData TValue="PrayerListView" Load="Prayer.LoadAsync" Feeds="OutreachPrayerList.Feeds" ReloadOn="Reload">
+    <ChildContent>
+        @if (context.Value.Lines.Count > 0)
+        {
+            <ListRow Title="Who we're praying for" Subtitle="@Line(context.Value)" Icon="prayer" Chevron="true" Href="@OutreachLinks.PrayingFor" />
+        }
+    </ChildContent>
+    <Loading />
+    <Failed />
+</LiveData>
+
+@code {
+    private const ChangeKind Reload = ChangeKind.Reconnected | ChangeKind.Session | ChangeKind.Access | ChangeKind.Outbox;
+
+    private static string Line(PrayerListView view) =>
+        $"{OutreachWords.Plural(view.Lines.Count, "person", "people")} the outreach team has met";
+}

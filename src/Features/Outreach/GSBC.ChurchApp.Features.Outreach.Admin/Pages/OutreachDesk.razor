@@ -25,6 +25,9 @@
             case OutreachTab.Numbers:
                 <NumbersDesk Scope="@scope" />
                 break;
+            case OutreachTab.FollowUps when ShowsPrayerList(scope):
+                <PrayerListDesk Scope="@scope" />
+                break;
             case OutreachTab.FollowUps:
                 <FollowUpsDesk Scope="@scope" />
                 break;
@@ -57,7 +60,12 @@
 
     [SupplyParameterFromQuery(Name = "new")] public string? NewGoal { get; set; }
 
+    [SupplyParameterFromQuery(Name = "list")] public string? List { get; set; }
+
     private OutreachTab Tab => OutreachTabs.Of(Slug);
+
+    private bool ShowsPrayerList(string scope) =>
+        Access.Can(OutreachPermissions.PrayerView, scope) && (List == "prayer" || !Access.Can(OutreachPermissions.Review, scope));
 
     private sealed record Place(string? Scope);
 

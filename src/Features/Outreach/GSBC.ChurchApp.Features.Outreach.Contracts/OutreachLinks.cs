@@ -23,6 +23,11 @@ public static class OutreachLinks
     public const string Walking = "outreach/walking";
     public const string Mine = "outreach/mine";
     public const string OfflineMaps = "outreach/offline-maps";
+    public const string PrayingFor = "outreach/praying-for";
+
+    public static string PrayerPoint(string id) => $"{PrayingFor}/{Uri.EscapeDataString(id)}";
+
+    public const string DeskPrayerList = FollowUps + "?list=prayer";
 
     public static string Day(string dayId) => $"outreach/days/{dayId}";
 

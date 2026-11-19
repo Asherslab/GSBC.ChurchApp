@@ -72,6 +72,13 @@
             </ChildContent>
             <Foot>@Footer(SettingsGroup.Counting)</Foot>
         </Section>
+        <Section Grouped="true" Title="The prayer list" Lead="Who the outreach team is praying for, on the phone and on the Follow-ups tab. Points older than this leave the list and are kept.">
+            <ChildContent>
+                <TextField Label="How far back the list reaches" Type="number" Unit="months" @bind-Value="_form.PrayerListMonths" Disabled="ReadOnly"
+                           Hint="@($"Retired points stay off the list whatever their age. Usually {U.PrayerListMonths}.")" />
+            </ChildContent>
+            <Foot>@Footer(SettingsGroup.PrayerList)</Foot>
+        </Section>
     </div>
 </LiveData>
 

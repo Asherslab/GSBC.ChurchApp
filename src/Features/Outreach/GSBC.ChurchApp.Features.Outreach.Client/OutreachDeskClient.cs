@@ -35,6 +35,15 @@ public sealed class OutreachDeskClient(ChannelBase channel)
 
     public async Task DeleteFollowUpAsync(string ministryId, string id) => await _admin.DeleteFollowUpAsync(new ThingRef { MinistryId = ministryId, Id = id });
 
+    public async Task DeleteConversationAsync(string ministryId, string id) => await _admin.DeleteConversationAsync(new ThingRef { MinistryId = ministryId, Id = id });
+
+    public async Task<PrayerList> PrayerListAsync(string ministryId) => await _admin.PrayerListAsync(new MinistryRef { MinistryId = ministryId });
+
+    public async Task<PrayerList> RetiredPrayerAsync(string ministryId) => await _admin.RetiredPrayerAsync(new MinistryRef { MinistryId = ministryId });
+
+    public async Task ChangePrayerPointAsync(string ministryId, PrayerPointMark mark) =>
+        await _admin.ChangePrayerPointAsync(new PrayerPointChange { MinistryId = ministryId, Mark = mark });
+
     public async Task<Reports> ReportsAsync(string ministryId) => await _admin.ReportsAsync(new MinistryRef { MinistryId = ministryId });
 
     public async Task ResolveReportAsync(string ministryId, string id, ReportState outcome, ExclusionReason excludeAs = ExclusionReason.NotHomes, List<GeoPoint>? area = null) =>
