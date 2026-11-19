@@ -1,5 +1,6 @@
 using GSBC.ChurchApp.Features.Outreach.Contracts;
 using GSBC.ChurchApp.Platform.Client.Feeds;
+using GSBC.ChurchApp.Platform.Common;
 
 namespace GSBC.ChurchApp.Features.Outreach.Client.Phone;
 
@@ -69,5 +70,24 @@ public static class GoalChoice
         double lng = area.Average(corner => corner.Lng);
         double across = (lng - point.Lng) * Math.Cos(point.Lat * Math.PI / 180);
         return Math.Sqrt((lat - point.Lat) * (lat - point.Lat) + across * across);
+    }
+}
+
+public sealed record GoalsForYouView(GoalsShown Goals, OutreachNow Now)
+{
+    public string CampaignOf(Goal goal) => GoalWords.Campaign(goal, Now);
+}
+
+public sealed class GoalsForYou(OutreachStore store, OutreachGoals goals, WhereYouAre where, WalkChoices choices, TimeProvider time)
+{
+    public static readonly IReadOnlyList<string> Feeds = [.. OutreachStore.Feeds, .. OutreachGoals.Feeds];
+
+    public async Task<GoalsForYouView> LoadAsync()
+    {
+        OutreachNow now = await store.LoadAsync();
+        DateOnly today = ChurchTime.Today(time);
+        IReadOnlyList<string> carried = WalkPlanning.Carried(now, await choices.CarryingAsync(), today);
+        Here here = await where.FindAsync(mayAsk: false);
+        return new GoalsForYouView(GoalChoice.For(await goals.LoadAsync(), carried, here.Point is { } point ? EngineInputs.Point(point) : null, today), now);
     }
 }

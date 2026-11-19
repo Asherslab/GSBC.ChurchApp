@@ -299,3 +299,31 @@
   .campaign-board .campaign-card:not(.campaign-card--open) { padding: var(--space-sm); }
   .campaign-board .campaign-card__title { font-size: var(--text-label); }
 }
+
+.outreach-goal { display: grid; gap: var(--space-xs); }
+.outreach-goal__for { color: var(--ink-2); font-size: var(--text-caption); line-height: 1.4; }
+.outreach-goal__track { height: 8px; margin-block: var(--space-2xs); }
+.outreach-goal__line { color: var(--ink); font-size: var(--text-caption); line-height: 1.4; font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.outreach-goal__line strong { font-weight: 700; }
+.outreach-goal__detail { color: var(--ink-2); font-size: var(--text-caption); line-height: 1.4; font-variant-numeric: tabular-nums; }
+.outreach-goal--large .outreach-goal__line { font-size: var(--text-body); }
+.outreach-goal--large .outreach-goal__line strong { display: block; font-size: var(--text-display); letter-spacing: -0.03em; line-height: 1.05; }
+.outreach-goal-card .card__title { font-size: var(--text-title); letter-spacing: -0.015em; }
+.outreach-goal-more { margin: var(--space-sm) 0 0; }
+
+.outreach-goal-entry { position: relative; display: grid; gap: var(--space-xs); }
+.outreach-goal-entry__title { margin: 0; font-size: var(--text-title); font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; text-wrap: balance; }
+.outreach-goal-entry__title a { color: inherit; text-decoration: none; }
+.outreach-goal-entry__title a::after { content: ""; position: absolute; inset: 0; }
+.outreach-goal-entry__title a:focus-visible { outline: none; }
+.outreach-goal-entry:has(a:focus-visible) { border-radius: var(--radius); outline: 2px solid var(--accent); outline-offset: var(--space-xs); }
+.outreach-goal-entry__map { margin-top: var(--space-xs); }
+.outreach-goal-entry__map .map-view__map { min-height: 0; height: 10rem; overflow: hidden; border-radius: var(--radius); }
+.outreach-goal-entry__map .map-view__attribution { position: relative; z-index: 1; }
+
+.outreach-done-map { margin-inline: calc(-1 * var(--gutter)); }
+.outreach-done-key { display: flex; gap: var(--space-sm); align-items: center; margin: var(--space-sm) 0 0; color: var(--ink-2); font-size: var(--text-caption); line-height: 1.4; }
+.outreach-done-key__ramp { flex: none; width: 4.5rem; height: 6px; border-radius: var(--radius-full); background: linear-gradient(90deg, var(--accent), var(--map-land)); box-shadow: inset 0 0 0 1px var(--line); }
+
+.outreach-goal-focus { display: grid; gap: var(--space-xs); margin-bottom: var(--stack); }
+.outreach-goal-focus__to-go { margin: 0; color: var(--marker-ink); font-size: var(--text-caption); font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }

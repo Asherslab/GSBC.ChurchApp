@@ -26,6 +26,7 @@ public static class OutreachClientExtensions
             .AddSingleton<CampaignMaps>()
             .AddSingleton<CampaignOffers>()
             .AddSingleton<CoverageScreen>()
+            .AddSingleton<GoalsForYou>()
             .AddSingleton<WalkPlans>()
             .AddSingleton<WalkScreen>()
             .AddSingleton<OutreachReports>()

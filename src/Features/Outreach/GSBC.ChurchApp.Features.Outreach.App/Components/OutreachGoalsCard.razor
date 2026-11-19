@@ -1,0 +1,24 @@
+@inject GoalsForYou Goals
+
+<LiveData TValue="GoalsForYouView" Load="Goals.LoadAsync" Feeds="GoalsForYou.Feeds" ReloadOn="Reload" Remember="outreach.goals" Loading="Nothing" Failed="_ => Nothing">
+    @if (context.Value.Goals.Featured is { } goal)
+    {
+        int more = context.Value.Goals.Others.Count;
+        <Section>
+            <Card Title="@goal.Name" Href="@CoverageLinks.Goal(goal.Id)" Class="outreach-goal-card">
+                <GoalProgress Goal="goal" Campaign="@context.Value.CampaignOf(goal)" />
+            </Card>
+            @if (more > 0)
+            {
+                <p class="outreach-goal-more">
+                    <Button Variant="ButtonVariant.Link" Href="@CoverageLinks.Done">@(more == 1 ? "1 more goal" : $"{more} more goals")</Button>
+                </p>
+            }
+        </Section>
+    }
+</LiveData>
+
+@code {
+    private const ChangeKind Reload = ChangeKind.Reconnected | ChangeKind.Session | ChangeKind.Access | ChangeKind.Outbox;
+    private static readonly RenderFragment Nothing = _ => { };
+}

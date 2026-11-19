@@ -1,0 +1,17 @@
+<span class="outreach-goal @(Large ? "outreach-goal--large" : "")">
+    <span class="outreach-goal__for">@Campaign</span>
+    <ProgressTrack Fraction="Goal.Standing?.Share ?? 0" Label="@($"How far {Goal.Name} has got")" Class="outreach-goal__track" />
+    <span class="outreach-goal__line"><strong>@GoalWords.Share(Goal)</strong>@Pace</span>
+    @if (GoalWords.Detail(Goal) is { Length: > 0 } detail)
+    {
+        <span class="outreach-goal__detail">@detail</span>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public required Goal Goal { get; set; }
+    [Parameter, EditorRequired] public required string Campaign { get; set; }
+    [Parameter] public bool Large { get; set; }
+
+    private string Pace => GoalWords.Pace(Goal) is { Length: > 0 } pace ? $" · {pace}" : "";
+}

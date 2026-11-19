@@ -25,6 +25,9 @@ public sealed record CoverageMap(IReadOnlyList<MapLine> Lines, IReadOnlyList<Str
                 sum += street.Tally;
         return sum;
     }
+
+    public IReadOnlyList<MapLine> Within(MapFrame frame) =>
+        [.. Lines.Where(line => line.Points.Any(point => point.Lat >= frame.South && point.Lat <= frame.North && point.Lon >= frame.West && point.Lon <= frame.East))];
 }
 
 public sealed record GoalStreets(IReadOnlyList<MapLine> ToDo, MapArea Area, MapFrame Frame);

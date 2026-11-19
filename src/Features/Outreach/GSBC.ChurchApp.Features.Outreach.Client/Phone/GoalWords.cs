@@ -45,5 +45,31 @@ public static class GoalWords
 
     public static string Detail(Goal goal) => string.Join(" · ", new[] { Area(goal), Number(goal) }.OfType<string>());
 
+    public static string Campaign(Goal goal, OutreachNow now) =>
+        goal.Campaign.Length == 0 ? "Every campaign" : now.CampaignOf(goal.Campaign)?.Name ?? "A campaign that has ended";
+
+    public static string ToGo(Goal goal) =>
+        goal.Standing is { AreaLetterboxes: > 0 } standing && GoalChoice.HasArea(goal)
+            ? $"{OutreachPhoneWords.Letterboxes(Math.Max(0, standing.AreaLetterboxes - standing.AreaLetterboxesDone))} to go, dotted on the map"
+            : "";
+
+    public static string InView(LetterboxTally tally, int restDays) =>
+        tally.Letterboxes == 0
+            ? "No letterboxes in view"
+            : $"{(int)Math.Floor(tally.Share * 100)}% of the {OutreachPhoneWords.Letterboxes(tally.Letterboxes)} in view done in the last {Lately(restDays)}";
+
+    public static string Lately(int restDays) => restDays % 7 == 0 ? OutreachWords.Plural(restDays / 7, "week", "weeks") : OutreachWords.Plural(restDays, "day", "days");
+
+    public static string Shown(IReadOnlyList<string> shown, OutreachNow now)
+    {
+        List<string> names = [.. shown.Select(now.CampaignOf).OfType<Campaign>().Select(campaign => campaign.Name)];
+        return names.Count switch
+        {
+            0 => "Streets done lately and what's still open",
+            1 => names[0],
+            _ => $"{string.Join(", ", names[..^1])} and {names[^1]}",
+        };
+    }
+
     private static int Counted(Goal goal) => goal.Standing?.Counted ?? 0;
 }

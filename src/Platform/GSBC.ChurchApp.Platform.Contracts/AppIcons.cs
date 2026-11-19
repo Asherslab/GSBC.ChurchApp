@@ -89,6 +89,7 @@ public static class AppIcons
     public const string Redo = "redo";
     public const string Regenerate = "shuffle";
     public const string Coverage = "layers";
+    public const string Goal = "target";
     public const string PlacesSkipped = "ban";
     public const string SavedAreas = "bookmark";
     public const string WalkersReports = "flag";
