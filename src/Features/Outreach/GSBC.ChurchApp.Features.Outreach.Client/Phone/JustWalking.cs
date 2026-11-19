@@ -1,4 +1,3 @@
-using GSBC.ChurchApp.Features.Outreach.Contracts;
 using GSBC.ChurchApp.Platform.Common;
 
 namespace GSBC.ChurchApp.Features.Outreach.Client.Phone;

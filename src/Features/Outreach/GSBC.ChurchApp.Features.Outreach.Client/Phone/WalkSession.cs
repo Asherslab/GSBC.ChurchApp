@@ -476,9 +476,9 @@ public sealed class WalkSession(
     private async Task HandOverIfLeftAsync(WalkState state, LocationFix fix, HashSet<string> notReady)
     {
         List<StreetRegion> known = [.. _regions.Select(StreetRegionOf)];
-        if (known.FirstOrDefault(region => region.Id == _legs[^1].RegionId) is not { } here
+        if (known.FirstOrDefault(candidate => candidate.Id == _legs[^1].RegionId) is not { } here
             || RegionHandOver.Next(here, known, new RoutingPoint(fix.Lat, fix.Lon)) is not { } next || notReady.Contains(next.Id)
-            || _regions.FirstOrDefault(region => region.Id == next.Id) is not { } region)
+            || _regions.FirstOrDefault(candidate => candidate.Id == next.Id) is not { } region)
             return;
         if (await regions.GraphAsync(region) is not { } graph)
         {
@@ -546,7 +546,7 @@ public sealed class WalkSession(
 
     private async Task ReplayHandOverAsync(SavedHandOver handOver)
     {
-        if (_regions.FirstOrDefault(region => region.Id == handOver.RegionId) is { } region && await regions.GraphAsync(region) is { } graph)
+        if (_regions.FirstOrDefault(candidate => candidate.Id == handOver.RegionId) is { } region && await regions.GraphAsync(region) is { } graph)
             _legs.Add(new Leg(handOver.RegionId, handOver.RegionVersion, graph, Follower!.HandOver(graph, At(handOver.At))));
     }
 
@@ -710,7 +710,7 @@ public sealed class WalkSession(
     }
 
     private sealed record PieceDraft(
-        WalkState State, DateTime At, bool Ended, bool Letterboxing, int Metres = 0, List<RecordStretch>? Covered = null, List<RecordStretch>? Skipped = null,
+        WalkState State, DateTime SentAt, bool Ended, bool Letterboxing, int Metres = 0, List<RecordStretch>? Covered = null, List<RecordStretch>? Skipped = null,
         List<RecordStretch>? Uncovered = null, int Doors = 0, int Conversations = 0, int Tracts = 0, int Driven = 0);
 
     private static PieceDraft Piece(WalkState state, DateTime at, bool ended, bool letterboxing) => new(state, at, ended, letterboxing);
@@ -727,7 +727,7 @@ public sealed class WalkSession(
             DayId = state.DayId,
             RouteId = state.RouteId,
             StartedAt = state.StartedAt,
-            At = draft.At,
+            At = draft.SentAt,
             Metres = draft.Metres,
             Covered = draft.Covered ?? [],
             Skipped = draft.Skipped ?? [],

@@ -5,7 +5,7 @@
 <UnsavedGuard Changed="() => Open && _touched" State="() => (_tracts, _campaign, _day, _talks.Count)" What="this outreach" />
 
 <Sheet Open="Open" OpenChanged="CloseAsync" Title="@(Editing is null ? "Log tracts" : "Change this outreach")"
-       Lead="@(Editing is null ? "Tracts you handed out without a walk. No place is kept." : null)" Tools="Tools">
+       Lead="@(Editing is null ? "Tracts you handed out without a walk. No place is kept." : null)" Tools="Tools" ActionsInView="true">
     <ChildContent>
         <LiveData TValue="IReadOnlyList<Campaign>" Load="Campaigns.LoadAsync" Feeds="LogCampaigns.Feeds">
             @{
@@ -39,7 +39,7 @@
     </Actions>
 </Sheet>
 
-<ConversationSheet @bind-Open="_talking" Title="A conversation" DoneLabel="Add it" CancelLabel="Back" OnDone="AddTalk" />
+<ConversationSheet @bind-Open="_talking" Title="Spoke to someone" DoneLabel="Add it" CancelLabel="Back" OnDone="AddTalk" />
 
 @code {
     private readonly List<ConversationDraft> _talks = [];

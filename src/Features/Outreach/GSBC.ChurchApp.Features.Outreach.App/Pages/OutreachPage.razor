@@ -48,7 +48,7 @@
                 <div class="outreach-start">
                     <h2 class="outreach-start__title">Go for a walk</h2>
                     <p class="outreach-start__body">The app follows you. With letterboxing on, the streets you walk are marked done.</p>
-                    <ToggleRow Title="Letterboxing" Description="@(_letterboxing ? "On for this walk" : "Off: you're just walking")" Checked="_letterboxing" CheckedChanged="on => _letterboxing = on" />
+                    <ToggleRow Title="Letterboxing" Description="@(_letterboxing ? "On for this walk" : "Off: you're just walking")" Checked="_letterboxing" CheckedChanged="value => _letterboxing = value" />
                     <Button Block="true" Icon="footprints" Busy="_starting" OnClick="JustWalkAsync">Start walking</Button>
                     @if (_problem is not null)
                     {

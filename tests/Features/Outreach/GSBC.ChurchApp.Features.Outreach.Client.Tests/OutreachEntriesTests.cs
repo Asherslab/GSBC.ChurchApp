@@ -48,8 +48,8 @@ public sealed class OutreachEntriesTests
     {
         Phone phone = new();
 
-        await phone.Entries.RecordAsync(new ConversationDraft([WhatHappened.Other], "Sam", "", FollowUpWanted: true, Consent: false, Contact: "0400 000 000"), General);
-        await phone.Entries.RecordAsync(new ConversationDraft([WhatHappened.Other], "Ruth", "", FollowUpWanted: true, Consent: true, Contact: "0411 111 111"), General);
+        await phone.Entries.RecordAsync(new ConversationDraft([WhatHappened.Other], "Sam", FollowUpWanted: true, Consent: false, Contact: "0400 000 000"), General);
+        await phone.Entries.RecordAsync(new ConversationDraft([WhatHappened.Other], "Ruth", FollowUpWanted: true, Consent: true, Contact: "0411 111 111"), General);
 
         List<Conversation> sent = Sent<Conversation>(phone, "RecordConversation");
         Assert.Equal("", sent[0].Contact);

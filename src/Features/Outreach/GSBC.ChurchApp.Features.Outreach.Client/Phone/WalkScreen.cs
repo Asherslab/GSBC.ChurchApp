@@ -78,7 +78,7 @@ public sealed class WalkScreen(WalkSession walk, OutreachStore store, RegionMaps
             return MapFrame.Around([you.Point, .. Line(now.Step), .. Line(progress.Next?.Step)], StreetPadding, StreetZoom);
         if (you is not null && state.Freeform)
             return MapFrame.Around([you.Point], StreetPadding, StreetZoom);
-        List<MapPoint> route = [.. state.Steps.SelectMany(step => Line(step))];
+        List<MapPoint> route = [.. state.Steps.SelectMany(Line)];
         return MapFrame.Around(you is null ? route : [.. route, you.Point], RoutePadding);
     }
 }

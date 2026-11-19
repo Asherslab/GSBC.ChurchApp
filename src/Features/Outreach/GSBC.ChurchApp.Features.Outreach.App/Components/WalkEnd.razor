@@ -109,9 +109,12 @@
             {
                 <Notice Text="@($"{OutreachWords.Plural(View.Waiting, "part", "parts")} of this walk {(View.Waiting == 1 ? "is" : "are")} waiting for signal. They send by themselves.")" />
             }
-            <ListGroup>
-                <ListRow Title="Check the streets" Subtitle="@Checked()" Icon="check" Chevron="true" OnClick="() => _checking = true" />
-            </ListGroup>
+            @if (_streets.Count > 0)
+            {
+                <ListGroup>
+                    <ListRow Title="Check the streets" Subtitle="@Checked()" Icon="check" Chevron="true" OnClick="() => _checking = true" />
+                </ListGroup>
+            }
             <SaveBar Block="true" Label="Save the walk" CancelLabel="Keep walking" Busy="_busy" OnSave="SaveAsync" OnCancel="Walk.KeepWalkingAsync" />
         </section>
     };

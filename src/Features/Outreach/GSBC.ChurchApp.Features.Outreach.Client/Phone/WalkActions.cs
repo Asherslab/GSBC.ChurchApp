@@ -4,7 +4,7 @@ namespace GSBC.ChurchApp.Features.Outreach.Client.Phone;
 
 public sealed class WalkActions(WalkSession walk, OutreachEntries entries, TimeProvider time)
 {
-    public static readonly TimeSpan SaidFor = TimeSpan.FromSeconds(12);
+    private static readonly TimeSpan SaidFor = TimeSpan.FromSeconds(12);
     private const string TakenBack = "Taken back.";
 
     private sealed record Talk(string Id, DateTime At, AddressPoint? Door);

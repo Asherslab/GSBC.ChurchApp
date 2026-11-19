@@ -68,7 +68,7 @@
         Nav.NavigateTo(OutreachLinks.Walking, replace: true);
     }
 
-    private string? TalkLead => _door is { } door
+    private string TalkLead => _door is { } door
         ? $"{(door.Label.Length > 0 ? door.Label : "The door nearest you")}. Counted; add what happened if you like."
         : "Counted. Add what happened if you like.";
 
@@ -182,13 +182,13 @@
 
     private IReadOnlyList<MenuItem> More(WalkState state) =>
     [
-        this.Item("Finish the walk", FinishAsync, "check", "See what you did and save it"),
-        this.Item("At a door", () => _atDoor = true, "door-open", "No answer, or they want nothing to do with it", startsGroup: true),
+        this.Item("At a door", () => _atDoor = true, "door-open", "No answer, or they want nothing to do with it"),
         .. state.Letterboxing ? [this.Item("No junk mail", NoJunkMailAsync, "circle-off", "This letterbox says so")] : Array.Empty<MenuItem>(),
         this.Item("Not a home, or wrong on the map", OpenReport, "flag", "Tell staff, with a note"),
         .. state.Freeform ? Array.Empty<MenuItem>() : [this.Item("Skipped this bit", Actions.SkipAsync, "redo", "Leaves this street open for someone else")],
         .. state.Letterboxing ? [this.Item("Stop letterboxing", () => LetterboxingAsync(false), "mailbox", "Streets you walk aren't marked from here")] : Array.Empty<MenuItem>(),
         this.Item(_following ? "Stop following me" : "Follow me on the map", () => _following = !_following, "map-pin", startsGroup: true),
+        this.Item("Finish the walk", FinishAsync, "check", "See what you did and save it", startsGroup: true),
     ];
 
     private async Task SpokeAsync()

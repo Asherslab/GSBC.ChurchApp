@@ -274,7 +274,8 @@
 .outreach-start .toggle-row__description { color: var(--masthead-note); }
 .outreach-start .btn--primary { background: var(--on-masthead); color: var(--masthead); }
 .outreach-start__problem { margin: 0; color: var(--on-masthead); font-size: var(--text-caption); line-height: 1.45; }
-.outreach-start__links { display: flex; justify-content: space-between; gap: var(--space-md); padding: var(--space-xs) var(--space-2xs) 0; }
+.outreach-start__links { display: flex; justify-content: space-between; gap: var(--space-md); padding: var(--space-sm) var(--space-2xs) 0; }
+.outreach-start__links .btn { color: var(--ink-2); font-size: var(--text-label); }
 
 .page-scroll--focused:has(.outreach-walk) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: 0; overflow: hidden; }
 .page-scroll--focused:has(.outreach-walk) > .page { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
@@ -300,7 +301,7 @@
 .outreach-bar__warn { display: flex; align-items: center; gap: var(--space-xs); margin: 0; font-size: var(--text-caption); line-height: 1.4; }
 .outreach-bar__marks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-sm); }
 .outreach-bar__marks > .btn { min-height: 4rem; border-radius: calc(var(--radius) + var(--space-2xs)); font-size: var(--text-label); font-weight: 700; }
-.outreach-bar__more > .btn { width: 3.25rem; height: 4rem; border-radius: calc(var(--radius) + var(--space-2xs)); }
+.outreach-bar__more > .btn { width: 3.25rem; height: 4rem; border-radius: calc(var(--radius) + var(--space-2xs)); background: var(--field); }
 .outreach-walk--end .outreach-walk-map .map-view__map { background: var(--map-land); }
 .outreach-bar--end { gap: var(--space-md); padding: var(--space-lg) var(--space-md) var(--space-md); }
 .outreach-bar__title { margin: 0; font-size: var(--text-headline); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }

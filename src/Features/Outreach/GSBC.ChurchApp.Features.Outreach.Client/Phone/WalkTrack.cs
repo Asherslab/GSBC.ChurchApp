@@ -31,5 +31,5 @@ public static class WalkTrack
     }
 
     private static bool LetterboxingAt(IReadOnlyList<SavedSwitch> switches, DateTimeOffset at) =>
-        switches.LastOrDefault(change => change.At <= at.UtcDateTime) is not { } change || change.On;
+        switches.LastOrDefault(saved => saved.At <= at.UtcDateTime) is not { } change || change.On;
 }

@@ -64,8 +64,6 @@ internal sealed partial class EntriesJson : JsonSerializerContext;
 
 public sealed class OutreachEntries(IOutbox outbox, ILocalPreferences preferences, ILocalFeeds feeds, IAccess access, TimeProvider time)
 {
-    public static readonly IReadOnlyList<string> Feeds = [OutreachFeeds.Mine];
-
     private const string Service = "/gsbc.outreach.Outreach/";
     private const string KeptKey = "outreach.mine.kept";
     private const string ForgottenKey = "outreach.mine.forgotten";
@@ -73,8 +71,6 @@ public sealed class OutreachEntries(IOutbox outbox, ILocalPreferences preference
     private const string LogKind = "log";
     private const int Kept = 400;
     private const int Page = 500;
-
-    public event Action? Changed;
 
     public DateOnly Today => ChurchTime.Today(time);
 
@@ -93,8 +89,8 @@ public sealed class OutreachEntries(IOutbox outbox, ILocalPreferences preference
             FirstName = OutreachRules.Clip(draft.FirstName.Trim(), OutreachRules.LongestFirstName),
             PrayerPoint = OutreachRules.Clip(draft.PrayerPoint.Trim(), OutreachRules.LongestPrayerPoint),
             FollowUpWanted = draft.FollowUpWanted,
-            Consent = draft.FollowUpWanted && draft.Consent,
-            Contact = draft.FollowUpWanted && draft.Consent ? OutreachRules.Clip(draft.Contact.Trim(), OutreachRules.LongestContact) : "",
+            Consent = draft is { FollowUpWanted: true, Consent: true },
+            Contact = draft is { FollowUpWanted: true, Consent: true } ? OutreachRules.Clip(draft.Contact.Trim(), OutreachRules.LongestContact) : "",
         };
         await outbox.EnqueueAsync(Service + "RecordConversation", conversation, OutreachContractsModel.Instance);
         conversation.Contact = "";
@@ -173,7 +169,6 @@ public sealed class OutreachEntries(IOutbox outbox, ILocalPreferences preference
         OutreachContractsModel.Instance.Serialize(stream, value);
         kept.Insert(0, new KeptEntry { Kind = kind, Id = id, Payload = Convert.ToBase64String(stream.ToArray()), EditedAt = time.GetUtcNow().UtcTicks });
         await preferences.SetAsync(KeptKey, JsonSerializer.Serialize(kept.Take(Kept).ToList(), EntriesJson.Default.ListKeptEntry));
-        Changed?.Invoke();
     }
 
     private async Task ForgetAsync(IReadOnlyList<string> ids)
@@ -182,7 +177,6 @@ public sealed class OutreachEntries(IOutbox outbox, ILocalPreferences preference
         await preferences.SetAsync(KeptKey, JsonSerializer.Serialize(kept, EntriesJson.Default.ListKeptEntry));
         List<string> forgotten = [.. ids, .. (await ReadAsync(ForgottenKey, EntriesJson.Default.ListString)).Except(ids)];
         await preferences.SetAsync(ForgottenKey, JsonSerializer.Serialize(forgotten.Take(Kept).ToList(), EntriesJson.Default.ListString));
-        Changed?.Invoke();
     }
 
     private async Task<List<T>> ReadAsync<T>(string key, JsonTypeInfo<List<T>> type)

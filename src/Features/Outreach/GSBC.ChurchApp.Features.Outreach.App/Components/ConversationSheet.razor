@@ -2,7 +2,7 @@
 
 <UnsavedGuard Changed="() => Open && _touched" State="() => (_name, _prayer, _contact, _followUp, _consent, string.Join(',', _happened))" What="this conversation" />
 
-<Sheet Open="Open" OpenChanged="CloseAsync" Title="@Title" Lead="@Lead" Tools="Tools">
+<Sheet Open="Open" OpenChanged="CloseAsync" Title="@Title" Lead="@Lead" Tools="Tools" ActionsInView="true">
     <ChildContent>
         <ToggleChips TValue="WhatHappened" Label="What happened" Chips="Chips" Toggled="Toggle" Class="toggle-chips--wrap" />
         <TextField Label="Their first name" Hint="Optional." MaxLength="OutreachRules.LongestFirstName" AutoComplete="off" Value="@_name" ValueChanged="Name" />
