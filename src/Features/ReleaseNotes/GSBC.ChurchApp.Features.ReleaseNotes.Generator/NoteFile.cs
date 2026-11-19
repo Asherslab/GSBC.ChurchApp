@@ -13,6 +13,7 @@ public static class NoteFile
     private static readonly Regex Slug = new(@"^[a-z0-9]+(-[a-z0-9]+)*$");
     private static readonly Regex Day = new(@"^\d{4}-\d{2}-\d{2}$");
     private static readonly string[] StaffLabels = ["Changed", "Where", "Try"];
+    private static readonly Regex Emphasis = new(@"(\*\*|\*|`)(?=\S)(.+?)(?<=\S)\1");
 
     public static Note Parse(string folder, string fileName, string text)
     {
@@ -94,11 +95,13 @@ public static class NoteFile
                 throw new NoteException($"under \"{StaffHeading}\", start each part with Changed:, Where: or Try: (not \"{line}\")");
             current.Add(line);
         }
-        return parts.ToDictionary(part => part.Key, part => string.Join(" ", part.Value.Where(text => text.Length > 0)));
+        return parts.ToDictionary(part => part.Key, part => Plain(string.Join(" ", part.Value.Where(text => text.Length > 0))));
     }
 
     private static string Paragraph(IEnumerable<string> lines) =>
-        string.Join(" ", lines.Select(line => line.Trim()).Where(line => line.Length > 0));
+        Plain(string.Join(" ", lines.Select(line => line.Trim()).Where(line => line.Length > 0)));
+
+    private static string Plain(string text) => Emphasis.Replace(text, "$2");
 
     private static string Required(Dictionary<string, string> values, string key) =>
         Optional(values, key) ?? throw new NoteException($"add \"{key}:\" to the front matter");

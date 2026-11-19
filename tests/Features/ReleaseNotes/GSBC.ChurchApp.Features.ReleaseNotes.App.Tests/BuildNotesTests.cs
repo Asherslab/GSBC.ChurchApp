@@ -51,6 +51,25 @@ public sealed class BuildNotesTests
     }
 
     [Fact]
+    public void TheAppShowsANoteWithoutItsMarkdownEmphasis()
+    {
+        Note note = NoteFile.Parse("unreleased", "done.md", """
+            ---
+            title: See what's been done
+            audience: everyone
+            added: 2026-11-19
+            ---
+            *See what's been done* maps **every** street.
+
+            ## For staff
+            Where: Outreach → `See what's been done`
+            """);
+
+        Assert.Equal("See what's been done maps every street.", note.Summary);
+        Assert.Equal("Outreach → See what's been done", note.Where);
+    }
+
+    [Fact]
     public void ShowMeOpensAScreenInTheApp()
     {
         Note note = NoteFile.Parse("unreleased", "passkeys.md", Passkeys);
