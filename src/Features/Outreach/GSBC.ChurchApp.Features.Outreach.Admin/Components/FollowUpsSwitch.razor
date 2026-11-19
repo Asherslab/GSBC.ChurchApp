@@ -1,0 +1,16 @@
+@inject NavigationManager Nav
+
+<Segmented TValue="bool" Label="Which list" Options="Options" Value="Prayer" ValueChanged="SwitchAsync" />
+
+@code {
+    [Parameter] public bool Prayer { get; set; }
+    [Parameter] public int OpenFollowUps { get; set; }
+
+    private IReadOnlyList<SegmentOption<bool>> Options => [new(false, "Follow-ups", Count: OpenFollowUps), new(true, "Prayer list")];
+
+    private Task SwitchAsync(bool prayer)
+    {
+        Nav.NavigateTo(prayer ? OutreachLinks.DeskPrayerList : OutreachLinks.FollowUps);
+        return Task.CompletedTask;
+    }
+}

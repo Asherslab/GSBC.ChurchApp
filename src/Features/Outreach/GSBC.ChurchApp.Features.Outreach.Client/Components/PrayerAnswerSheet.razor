@@ -1,0 +1,32 @@
+<UnsavedGuard Changed="() => Open && _answer.Trim().Length > 0" State="() => _answer" What="what happened" />
+
+<Sheet Open="Open" OpenChanged="CloseAsync" Title="@($"Mark {OutreachWords.Someone(FirstName)}'s point answered?")"
+       Lead="It stays on the list, marked answered, so the team can give thanks too.">
+    <ChildContent>
+        <TextField Label="What happened" Multiline="true" MaxLength="OutreachRules.LongestAnswer" @bind-Value="_answer"
+                   Hint="If you like. A line or two the team will read." />
+        <Notice Tone="NoticeTone.Warning" Text="@Problem" />
+    </ChildContent>
+    <Actions>
+        <SaveBar Block="true" Label="Mark it answered" Busy="Busy" OnSave="() => OnAnswered.InvokeAsync(_answer.Trim())" OnCancel="() => CloseAsync(false)" />
+    </Actions>
+</Sheet>
+
+@code {
+    private string _answer = "";
+
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter, EditorRequired] public required string FirstName { get; set; }
+    [Parameter] public EventCallback<string> OnAnswered { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Problem { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (!Open)
+            _answer = "";
+    }
+
+    private Task CloseAsync(bool open) => OpenChanged.InvokeAsync(open);
+}

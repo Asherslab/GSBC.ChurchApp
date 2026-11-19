@@ -1,0 +1,198 @@
+@inject OutreachDeskClient Outreach
+@inject IAccess Access
+
+<LiveData @ref="_live" TValue="Lists" Feeds="Feeds" Load="LoadAsync" Remember="@($"outreach.prayer-list.{Scope}")" FailedTitle="Can't load the prayer list right now">
+    @{
+        Lists lists = context.Value;
+        IReadOnlyList<PrayerPoint> shown = _retired ? lists.Retired : lists.OnList;
+        PrayerPoint? chosen = shown.FirstOrDefault(point => point.Id == _chosen);
+    }
+    <Workbench DetailLabel="The prayer point" Showing="@(chosen is null ? WorkbenchPane.Main : WorkbenchPane.Detail)">
+        <ChildContent>
+            <DataTable TItem="PrayerPoint" Label="Prayer list" Items="shown" Columns="Columns(lists)" Key="point => point.Id"
+                       Selected="chosen" SelectedChanged="point => _chosen = point.Id">
+                <Toolbar>
+                    @if (MayReview)
+                    {
+                        <FollowUpsSwitch Prayer="true" OpenFollowUps="lists.Desk.OpenFollowUps" />
+                    }
+                    @if (MayReview)
+                    {
+                        <FilterChips TValue="bool" Label="Show" ShowLabel="false" Options="Showing(lists)" Value="_retired" ValueChanged="retired => _retired = retired" />
+                    }
+                </Toolbar>
+                <Empty>
+                    @if (_retired)
+                    {
+                        <EmptyState Icon="archive" Title="Nothing taken off the list" Body="Points retired here or by the walker who wrote them are kept here, and can be brought back." />
+                    }
+                    else
+                    {
+                        <EmptyState Icon="prayer" Title="No one on the list"
+                                    Body="When someone a walker meets asks for prayer, their first name and what to pray for come here." />
+                    }
+                </Empty>
+            </DataTable>
+            @if (!_retired)
+            {
+                <p class="outreach-lists__foot">
+                    The list reaches back @OutreachWords.Plural(lists.Desk.Settings.PrayerListMonths, "month", "months").
+                    @if (Access.Can(OutreachPermissions.Settings, Scope))
+                    {
+                        <TextLink Href="@OutreachTabs.Href(OutreachTab.Settings)">Change it in Settings</TextLink>
+                    }
+                </p>
+            }
+        </ChildContent>
+        <Detail>
+            <div class="outreach-desk__edit">
+                @if (chosen is { } point)
+                {
+                    <PaneHead Title="@OutreachWords.Someone(point.FirstName)" Lead="@Met(point)" Actions="@Actions(point)" OnClose="() => _chosen = null" />
+                    <p class="outreach-desk__note">@point.Point</p>
+                    @if (point.AnsweredAt is not null)
+                    {
+                        <div class="outreach-prayer__answer">
+                            <PrayerMarks Answered="true" />
+                            @if (point.Answer.Length > 0)
+                            {
+                                <p>@point.Answer</p>
+                            }
+                        </div>
+                    }
+                    <FactList>
+                        @if (point.Happened.Count > 0)
+                        {
+                            <Fact Label="When they met" Icon="prayer" Text="@OutreachWords.Happened(point.Happened)" />
+                        }
+                        <Fact Label="Campaign" Icon="footprints" Text="@CampaignName(lists, point.Campaign)" />
+                        @if (point.RetiredAt is { } retired)
+                        {
+                            <Fact Label="Taken off the list" Icon="archive" Text="@OutreachWords.At(retired)" />
+                        }
+                    </FactList>
+                    <Notice Tone="NoticeTone.Warning" Text="@_problem" />
+                    @if (MayReview)
+                    {
+                        <div class="outreach-desk__actions outreach-lists__actions">
+                            @if (point.AnsweredAt is null)
+                            {
+                                <Button Variant="ButtonVariant.Quiet" Icon="check-circle" Disabled="_busy" OnClick="() => _answering = true">Mark answered</Button>
+                            }
+                            else
+                            {
+                                <Button Variant="ButtonVariant.Quiet" Icon="rotate-ccw" Busy="_busy" OnClick="() => ChangeAsync(point, point.RetiredAt is not null, false, string.Empty)">Mark as not answered</Button>
+                            }
+                            @if (point.RetiredAt is null)
+                            {
+                                <Button Variant="ButtonVariant.Quiet" Icon="archive" Busy="_busy" OnClick="() => ChangeAsync(point, true, point.AnsweredAt is not null, point.Answer)">Retire it</Button>
+                            }
+                            else
+                            {
+                                <Button Variant="ButtonVariant.Quiet" Icon="undo" Busy="_busy" OnClick="() => ChangeAsync(point, false, point.AnsweredAt is not null, point.Answer)">Bring it back</Button>
+                            }
+                        </div>
+                    }
+                }
+                else
+                {
+                    <EmptyState Icon="prayer" Title="Choose someone" Body="Each one is a first name and what they asked the church to pray for." />
+                }
+            </div>
+        </Detail>
+    </Workbench>
+    @if (chosen is { } answering)
+    {
+        <PrayerAnswerSheet Open="_answering" OpenChanged="open => _answering = open" FirstName="@answering.FirstName" Busy="_busy" Problem="@_problem"
+                           OnAnswered="answer => ChangeAsync(answering, answering.RetiredAt is not null, true, answer)" />
+    }
+    <Sheet Open="_deleting" OpenChanged="open => _deleting = open" Title="Delete this conversation?"
+           Lead="The walker's record of meeting them goes for good: the first name, the prayer point, what happened and any follow-up. This can't be undone.">
+        <Actions>
+            <Button Block="true" Variant="ButtonVariant.Danger" Busy="_busy" OnClick="() => DeleteAsync(chosen)">Delete the conversation</Button>
+            <Button Block="true" Variant="ButtonVariant.Quiet" OnClick="() => _deleting = false">Keep it</Button>
+        </Actions>
+    </Sheet>
+</LiveData>
+
+@code {
+    private static readonly IReadOnlyList<string> Feeds = [OutreachFeeds.Desk, OutreachFeeds.Prayer];
+
+    [Parameter, EditorRequired] public required string Scope { get; set; }
+
+    private sealed record Lists(OutreachDesk Desk, IReadOnlyList<PrayerPoint> OnList, IReadOnlyList<PrayerPoint> Retired);
+
+    private LiveData<Lists>? _live;
+    private string? _chosen;
+    private bool _retired, _busy, _answering, _deleting;
+    private string? _problem;
+
+    private bool MayReview => Access.Can(OutreachPermissions.Review, Scope);
+
+    private async Task<Lists> LoadAsync()
+    {
+        Task<OutreachDesk> desk = Outreach.DeskAsync(Scope);
+        Task<PrayerList> onList = Outreach.PrayerListAsync(Scope);
+        Task<PrayerList> retired = MayReview ? Outreach.RetiredPrayerAsync(Scope) : Task.FromResult(new PrayerList());
+        await Task.WhenAll(desk, onList, retired);
+        return new Lists(await desk, (await onList).Points, (await retired).Points);
+    }
+
+    private static IReadOnlyList<FilterOption<bool>> Showing(Lists lists) =>
+        [new(false, "On the list", lists.OnList.Count), new(true, "Retired", lists.Retired.Count)];
+
+    private static IReadOnlyList<TableColumn<PrayerPoint>> Columns(Lists lists) =>
+    [
+        new("Who and what to pray for", point => @<span class="outreach-desk__cell">
+            <span class="outreach-desk__name">@OutreachWords.Someone(point.FirstName)<PrayerMarks Answered="point.AnsweredAt is not null" /></span>
+            <span class="outreach-lists__point">@point.Point</span>
+        </span>, point => point.FirstName),
+        new("Met", point => @<span class="outreach-desk__cell">
+            <span>@OutreachWords.Date(point.At)</span>
+            <span class="outreach-desk__sub">@CampaignName(lists, point.Campaign)</span>
+        </span>, point => point.At),
+    ];
+
+    private static string CampaignName(Lists lists, string campaign) =>
+        lists.Desk.Campaigns.FirstOrDefault(found => found.Id == campaign)?.Name ?? "A campaign since deleted";
+
+    private static string Met(PrayerPoint point) =>
+        $"Met {OutreachWords.Date(point.At)}{(point.WrittenBy.Length > 0 ? $" by {point.WrittenBy}" : "")}";
+
+    private IReadOnlyList<MenuItem>? Actions(PrayerPoint point) => MayReview
+        ? [this.Item("Delete this conversation…", () => _deleting = true, "trash-2", "The first name and prayer point go too", danger: true, disabled: _busy)]
+        : null;
+
+    private Task ChangeAsync(PrayerPoint point, bool retired, bool answered, string answer) => RunAsync(async () =>
+    {
+        await Outreach.ChangePrayerPointAsync(Scope, new PrayerPointMark { Id = point.Id, Retired = retired, Answered = answered, Answer = answer });
+        _answering = false;
+    });
+
+    private Task DeleteAsync(PrayerPoint? point) => point is null ? Task.CompletedTask : RunAsync(async () =>
+    {
+        await Outreach.DeleteConversationAsync(Scope, point.Id);
+        _deleting = false;
+        _chosen = null;
+    });
+
+    private async Task RunAsync(Func<Task> work)
+    {
+        _busy = true;
+        _problem = null;
+        try
+        {
+            await work();
+            if (_live is not null)
+                await _live.ReloadAsync();
+        }
+        catch (RpcException exception)
+        {
+            _problem = exception.Status.Detail;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

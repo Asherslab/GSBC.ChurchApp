@@ -1,0 +1,13 @@
+@if (Yours)
+{
+    <Pill Tone="PillTone.Quiet">Yours</Pill>
+}
+@if (Answered)
+{
+    <Pill Tone="PillTone.Accent" Icon="check">Answered</Pill>
+}
+
+@code {
+    [Parameter] public bool Yours { get; set; }
+    [Parameter] public bool Answered { get; set; }
+}

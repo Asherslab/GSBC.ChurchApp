@@ -303,3 +303,13 @@
   .campaign-board .campaign-card:not(.campaign-card--open) { padding: var(--space-sm); }
   .campaign-board .campaign-card__title { font-size: var(--text-label); }
 }
+
+.outreach-prayer__point { margin: 0; max-width: 65ch; font-size: var(--text-lead); line-height: 1.55; color: var(--ink); text-wrap: pretty; overflow-wrap: anywhere; }
+.outreach-prayer__answer { display: grid; justify-items: start; gap: var(--space-2xs); margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--line); }
+.outreach-prayer__answer p { margin: 0; max-width: 65ch; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; overflow-wrap: anywhere; }
+.outreach-prayer__actions { display: flex; align-items: center; gap: var(--space-xs); }
+.outreach-prayer__actions > .btn { flex: 1; }
+.outreach-lists__point { display: -webkit-box; max-width: 72ch; overflow: hidden; color: var(--ink-2); font-size: var(--text-caption); line-height: 1.4; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.outreach-lists__foot { margin: var(--space-md) 0 0; color: var(--ink-2); font-size: var(--text-caption); line-height: 1.5; }
+.outreach-lists__actions { justify-content: space-between; }
+.outreach-desk__edit > .outreach-prayer__answer { margin-top: 0; }
