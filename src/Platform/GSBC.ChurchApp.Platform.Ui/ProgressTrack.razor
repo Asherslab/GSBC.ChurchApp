@@ -1,11 +1,19 @@
-<span class="progress-track @Class" role="progressbar" aria-label="@Label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Percent">
+<span class="progress-track @(Mark is null ? "" : "progress-track--marked") @Class" role="progressbar" aria-label="@Label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Percent">
     <i style="width: @Percent%"></i>
+    @if (Mark is { } mark)
+    {
+        <b class="progress-track__mark" style="left: @AsPercent(mark)%" title="@MarkLabel"></b>
+    }
 </span>
 
 @code {
     [Parameter, EditorRequired] public required double Fraction { get; set; }
     [Parameter] public string Label { get; set; } = "How far you got";
     [Parameter] public string? Class { get; set; }
+    [Parameter] public double? Mark { get; set; }
+    [Parameter] public string? MarkLabel { get; set; }
 
-    private int Percent => (int)Math.Round(Math.Clamp(Fraction, 0, 1) * 100);
+    private int Percent => AsPercent(Fraction);
+
+    private static int AsPercent(double fraction) => (int)Math.Round(Math.Clamp(fraction, 0, 1) * 100);
 }

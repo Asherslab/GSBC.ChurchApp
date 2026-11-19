@@ -18,19 +18,31 @@
                 <PaneHead Title="Goals" Lead="What the church is aiming for, and how it's going. Worked out every 15 minutes." />
                 @if (desk.Goals.Count > 0)
                 {
-                    @foreach (IGrouping<string, Goal> group in GoalsByCampaign(desk))
+                    @foreach (IGrouping<GoalSection, Goal> section in GoalWords.Sections(desk.Goals))
                     {
-                        <h3 class="area-desk__group">@group.Key</h3>
-                        <div class="outreach-map__list" role="list" aria-label="@($"Goals for {group.Key}")">
-                            @foreach (Goal goal in group)
-                            {
-                                <ListRow Title="@goal.Name" Current="@(_editing?.Id == goal.Id)" OnClick="() => OpenAsync(goal, fly: true)">
-                                    <Below>
-                                        <GoalProgress Goal="goal" Today="Today" />
-                                    </Below>
-                                </ListRow>
-                            }
-                        </div>
+                        @if (section.Key == GoalSection.Reached)
+                        {
+                            <Button Variant="ButtonVariant.Link" Class="outreach-goals__fold" Icon="@(_showReached ? "chevron-down" : "chevron-right")" Expanded="_showReached" OnClick="() => _showReached = !_showReached">
+                                @($"Reached · {section.Count()}")
+                            </Button>
+                        }
+                        else
+                        {
+                            <h3 class="area-desk__group">@GoalWords.SectionName(section.Key)</h3>
+                        }
+                        @if (section.Key != GoalSection.Reached || _showReached)
+                        {
+                            <div class="outreach-map__list" role="list" aria-label="@($"Goals: {GoalWords.SectionName(section.Key)}")">
+                                @foreach (Goal goal in section)
+                                {
+                                    <ListRow Title="@goal.Name" Subtitle="@GoalWords.CampaignName(goal, desk.Campaigns)" Current="@(_editing?.Id == goal.Id)" OnClick="() => OpenAsync(goal, fly: true)">
+                                        <Below>
+                                            <GoalProgress Goal="goal" Today="Today" />
+                                        </Below>
+                                    </ListRow>
+                                }
+                            </div>
+                        }
                     }
                 }
                 else
@@ -136,7 +148,7 @@
     private Goal? _editing;
     private GoalForm _form = new();
     private GoalKind _kind = GoalKind.Area;
-    private bool _busy, _saved, _deleting;
+    private bool _busy, _saved, _deleting, _showReached;
     private string? _problem;
 
     [Parameter] public string? Campaign { get; set; }
@@ -199,10 +211,6 @@
         Map.Redraw();
         return desk;
     }
-
-    private static IEnumerable<IGrouping<string, Goal>> GoalsByCampaign(OutreachDesk desk) =>
-        desk.Goals.OrderBy(GoalWords.IsReached).ThenBy(goal => goal.TargetOn.Length == 0 ? "9999" : goal.TargetOn)
-            .GroupBy(goal => GoalWords.CampaignName(goal, desk.Campaigns));
 
     private static IReadOnlyList<FieldOption> CampaignOptions(OutreachDesk desk) =>
         [new("", "Any campaign"), .. desk.Campaigns.Select(campaign => new FieldOption(campaign.Id, campaign.Name))];

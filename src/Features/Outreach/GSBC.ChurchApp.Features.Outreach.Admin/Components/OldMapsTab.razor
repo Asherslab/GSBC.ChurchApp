@@ -1,0 +1,235 @@
+@using GSBC.ChurchApp.Features.Outreach.Admin.Map
+@using GSBC.ChurchApp.Features.Outreach.Maps.Contracts
+@using GSBC.ChurchApp.Features.Outreach.Routing
+@using GSBC.ChurchApp.Platform.Icons
+@using GSBC.ChurchApp.Platform.Ui.Maps
+@using MapArea = GSBC.ChurchApp.Platform.Ui.Maps.MapArea
+@inherits OutreachMapPart
+@inject OutreachDeskClient Outreach
+@inject StreetGraphLoader Graphs
+@inject TimeProvider Time
+
+<UnsavedGuard Changed="() => _streets.Streets > 0" What="this old map" Save="SaveBeforeLeavingAsync" />
+
+@if (Map.Open)
+{
+    <StableSection SectionName="@OutreachMap.DrawerSection">
+        @Head
+        <p class="outreach-old-maps__lead">Enter a pile of paper maps in one go. The campaign and month stay for the next map.</p>
+        <div class="outreach-map__stack">
+            <SelectField Label="Campaign" Options="CampaignOptions" Value="@_campaign" ValueChanged="campaign => _campaign = campaign" />
+            <SelectField Label="Month on the map" Options="MonthOptions" Value="@_month.Value" ValueChanged="ChooseMonth"
+                         Hint="Its streets count as done in the middle of that month." />
+            <section class="outreach-old-map" aria-label="The map you're entering">
+                <p class="outreach-old-map__name">@Name</p>
+                <p class="outreach-old-map__count" role="status">@CountLine</p>
+                <div class="outreach-map__foot-actions">
+                    <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.BrushStreets" OnClick="Brush">Brush along streets</Button>
+                    <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.LassoStreets" OnClick="DrawRound">Draw round streets</Button>
+                </div>
+                <TextField Label="Name in the list" @bind-Value="_name" MaxLength="80" Placeholder="@AutoName" Hint="Optional. Without one it's named after the suburb and month." />
+            </section>
+            <Notice Tone="NoticeTone.Warning" Text="@_problem" />
+            <h3 class="area-desk__group">Old maps entered</h3>
+            <LiveData @ref="_live" TValue="IReadOnlyList<OldRecordBatch>" Feeds="Feeds" Load="LoadAsync" Remember="@($"outreach.map.old-maps.{Map.Scope}")" FailedTitle="Can't load the old maps right now">
+                <ChildContent>
+                    <OldMapBatches Scope="@Map.Scope" Batches="context.Value" Campaigns="Desk.Campaigns" Shown="@_shown?.Id" OnShow="Show" OnDeleted="DeletedAsync" />
+                </ChildContent>
+            </LiveData>
+        </div>
+    </StableSection>
+    <StableSection SectionName="@OutreachMap.FootSection">
+        <SaveBar New="true" Label="Save, start the next map" CancelLabel="Clear" Busy="_busy" OnSave="SaveAsync" OnCancel="Clear"
+                 Blocked="@(_streets.Streets == 0 ? "Choose its streets first." : null)" />
+    </StableSection>
+}
+
+@code {
+    private static readonly IReadOnlyList<string> Feeds = [OutreachFeeds.Coverage];
+
+    private readonly OldMapStreets _streets = new();
+    private LiveData<IReadOnlyList<OldRecordBatch>>? _live;
+    private string _campaign = "";
+    private OldMapMonth _month;
+    private string _name = "";
+    private string _id = NewId();
+    private bool _busy;
+    private string? _problem;
+    private OldRecordBatch? _shown;
+
+    [Parameter, EditorRequired] public required OutreachDesk Desk { get; set; }
+    [Parameter, EditorRequired] public required RenderFragment Head { get; set; }
+    [Parameter, EditorRequired] public required IOutreachMapLayer Layer { get; set; }
+
+    public IReadOnlyList<MapLine> Lines => [.. _streets.Shapes().Select(shape => new MapLine(shape, MapLineStyle.Chosen))];
+
+    public IReadOnlyList<MapArea> Areas => _shown is { Area.Count: >= 3 } shown ? [new MapArea(Points(shown), "--ink", Dashed: true)] : [];
+
+    private DateOnly Today => ChurchTime.Today(Time);
+
+    private string AutoName => OldMapWords.Name(_streets.MostlyIn(), _month);
+
+    private string Name => _name.Trim() is { Length: > 0 } typed ? typed : AutoName;
+
+    private string CountLine => _streets.Streets == 0
+        ? "Click streets on the map, brush along them, or draw round them."
+        : $"{OutreachWords.Plural(_streets.Sides, "street side", "street sides")} · {OutreachWords.Plural(_streets.Letterboxes, "letterbox", "letterboxes")}";
+
+    private IReadOnlyList<FieldOption> CampaignOptions => [.. Desk.Campaigns.Select(campaign => new FieldOption(campaign.Id, campaign.Name))];
+
+    private IReadOnlyList<FieldOption> MonthOptions => [.. OldMapMonth.Choices(Today).Select(month => new FieldOption(month.Value, month.Words))];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _campaign = Map.Campaign ?? OutreachCampaigns.GeneralId.ToString();
+        _month = OldMapMonth.LastBefore(Today);
+    }
+
+    private async Task<IReadOnlyList<OldRecordBatch>> LoadAsync() =>
+        [.. (await Outreach.OldRecordBatchesAsync(Map.Scope)).Batches.OrderByDescending(batch => batch.On).ThenByDescending(batch => batch.EnteredAt)];
+
+    private void ChooseMonth(string value)
+    {
+        if (OldMapMonth.Parse(value) is { } month)
+            _month = month;
+    }
+
+    public async Task<bool> TapAsync(MapPoint point, double reachMetres)
+    {
+        if (Map.Atlas.RegionAt(point) is not { } region || await GraphOf(region) is not { } graph)
+            return false;
+        if (OldMapStreets.StreetAt(graph, point, reachMetres) is not { } street)
+            return false;
+        _streets.Toggle(graph, street);
+        Chosen();
+        return true;
+    }
+
+    public void LetGo()
+    {
+        _streets.Clear();
+        (_name, _problem) = ("", null);
+        Map.Redraw();
+    }
+
+    private void Brush() =>
+        Map.Draw(new OutreachMapDrawing(MapSketchTool.Brush, "Brush along the streets, a stroke at a time", BrushedAsync, CancelLabel: "Done"));
+
+    private async Task BrushedAsync(IReadOnlyList<MapPoint> stroke)
+    {
+        foreach (StreetGraph graph in await GraphsInViewAsync())
+            _streets.Add(graph, OldMapStreets.Along(graph, stroke));
+        Chosen();
+        Brush();
+    }
+
+    private void DrawRound() =>
+        Map.Draw(new OutreachMapDrawing(MapSketchTool.Lasso, "Drag a loop round the streets", DrawnRoundAsync));
+
+    private async Task DrawnRoundAsync(IReadOnlyList<MapPoint> area)
+    {
+        if (area.Count < 3)
+            return;
+        foreach (OutreachRegion region in RegionsInView())
+            if (await GraphOf(region) is { } graph)
+                _streets.Add(graph, OldMapStreets.InArea(graph, area, Map.Atlas.Owns(region)));
+        Chosen();
+    }
+
+    private void Chosen()
+    {
+        _problem = null;
+        if (_streets.Streets > 0)
+            Map.Choose(Layer);
+        Map.Redraw();
+        StateHasChanged();
+    }
+
+    private void Clear()
+    {
+        LetGo();
+        Map.LetGo(Layer);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_streets.Streets == 0)
+            return;
+        (_busy, _problem) = (true, null);
+        try
+        {
+            await Outreach.MarkOldRecordsAsync(new OldRecordsMark
+            {
+                MinistryId = Map.Scope,
+                Id = _id,
+                Campaign = _campaign,
+                On = OutreachRules.Format(_month.DayFor(Today)),
+                Name = Name,
+                Stretches = [.. _streets.Stretches()],
+            });
+            _id = NewId();
+            Clear();
+            if (_live is not null)
+                await _live.ReloadAsync();
+        }
+        catch (RpcException exception)
+        {
+            _problem = exception.Status.Detail;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task<bool> SaveBeforeLeavingAsync()
+    {
+        await SaveAsync();
+        return _problem is null;
+    }
+
+    private void Show(OldRecordBatch batch)
+    {
+        _shown = _shown?.Id == batch.Id ? null : batch;
+        if (_shown is { Area.Count: >= 3 } shown)
+            Map.FlyBesideCard(Points(shown));
+        Map.Redraw();
+    }
+
+    private async Task DeletedAsync()
+    {
+        _shown = null;
+        Map.Redraw();
+        if (_live is not null)
+            await _live.ReloadAsync();
+    }
+
+    private IEnumerable<OutreachRegion> RegionsInView() =>
+        (Map.View ?? Map.Frame) is { } view ? Map.Atlas.In(view) : [];
+
+    private async Task<IReadOnlyList<StreetGraph>> GraphsInViewAsync()
+    {
+        List<StreetGraph> graphs = [];
+        foreach (OutreachRegion region in RegionsInView())
+            if (await GraphOf(region) is { } graph)
+                graphs.Add(graph);
+        return graphs;
+    }
+
+    private async Task<StreetGraph?> GraphOf(OutreachRegion region)
+    {
+        try
+        {
+            return await Graphs.LoadAsync(region);
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    private static IReadOnlyList<MapPoint> Points(OldRecordBatch batch) => [.. batch.Area.Select(point => new MapPoint(point.Lat, point.Lng))];
+
+    private static string NewId() => Guid.NewGuid().ToString();
+}

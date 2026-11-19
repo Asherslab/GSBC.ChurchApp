@@ -1267,6 +1267,8 @@ button.text-link:disabled { color: var(--ink-3); cursor: default; }
 
 .progress-track { display: block; height: 4px; overflow: hidden; border-radius: 4px; background: var(--sand-strong); }
 .progress-track i { display: block; height: 100%; border-radius: inherit; background: var(--marker); }
+.progress-track--marked { position: relative; overflow: visible; }
+.progress-track__mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
 
 .avatar { --avatar: 40px; position: relative; display: grid; place-items: center; flex: none; width: var(--avatar); height: var(--avatar); overflow: hidden; border-radius: var(--radius-full); background: var(--fill-on-surface); color: var(--primary); }
 .avatar img, .avatar .media-placeholder { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

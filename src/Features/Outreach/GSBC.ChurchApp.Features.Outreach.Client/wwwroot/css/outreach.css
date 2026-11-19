@@ -315,3 +315,9 @@
 .campaign-record__goal { display: grid; padding: var(--space-xs) 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
 .campaign-record__goal:hover .campaign-record__goal-name { text-decoration: underline; }
 .campaign-record__goal-name { font-weight: 600; }
+.outreach-goals__fold { justify-self: start; margin-top: var(--space-sm); }
+.outreach-old-maps__lead { margin: 0 0 var(--space-sm); color: var(--ink-2); font-size: var(--text-caption); text-wrap: pretty; }
+.outreach-old-map { display: grid; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); border: 1px solid var(--line); border-radius: var(--radius-inner); background: var(--surface); }
+.outreach-old-map .outreach-map__foot-actions .btn { flex: 0 1 auto; }
+.outreach-old-map__name { margin: 0; font-weight: 700; text-wrap: balance; }
+.outreach-old-map__count { margin: 0; color: var(--ink-2); font-size: var(--text-caption); font-variant-numeric: tabular-nums; }

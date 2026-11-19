@@ -12,8 +12,39 @@ public enum GoalPace
     Reached,
 }
 
+public enum GoalSection
+{
+    Behind,
+    OnPace,
+    TooEarly,
+    NoDate,
+    Reached,
+}
+
 public static class GoalWords
 {
+    public static IEnumerable<IGrouping<GoalSection, Goal>> Sections(IEnumerable<Goal> goals) =>
+        goals.OrderBy(goal => goal.TargetOn.Length == 0 ? "9999" : goal.TargetOn).ThenBy(goal => goal.Name, StringComparer.CurrentCulture)
+            .GroupBy(SectionOf).OrderBy(section => section.Key);
+
+    public static string SectionName(GoalSection section) => section switch
+    {
+        GoalSection.Behind => "Behind",
+        GoalSection.OnPace => "On pace",
+        GoalSection.TooEarly => "Too early to tell",
+        GoalSection.NoDate => "No date",
+        _ => "Reached",
+    };
+
+    private static GoalSection SectionOf(Goal goal) => Pace(goal) switch
+    {
+        GoalPace.Reached => GoalSection.Reached,
+        GoalPace.Behind => GoalSection.Behind,
+        GoalPace.NoDate => GoalSection.NoDate,
+        GoalPace.NotYet => GoalSection.TooEarly,
+        _ => GoalSection.OnPace,
+    };
+
     public static bool IsReached(Goal goal) => goal.Standing is { ReachedOn.Length: > 0 };
 
     public static double Share(Goal goal) => Math.Clamp(goal.Standing?.Share ?? 0, 0, 1);

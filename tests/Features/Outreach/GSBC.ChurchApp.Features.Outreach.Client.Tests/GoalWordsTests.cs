@@ -20,6 +20,22 @@ public sealed class GoalWordsTests
     }
 
     [Fact]
+    public void GoalsAreListedBehindFirstWithReachedOnesLast()
+    {
+        Goal behind = Dated(onPaceFor: "2027-01-14");
+        Goal onPace = Dated(onPaceFor: "2026-11-30");
+        Goal tooEarly = Dated(onPaceFor: "");
+        Goal noDate = new() { Name = "200 conversations", StartsOn = "2026-09-01" };
+        Goal reached = Dated(onPaceFor: "", reachedOn: "2026-11-02");
+
+        IEnumerable<(GoalSection, Goal)> listed = GoalWords.Sections([reached, noDate, onPace, tooEarly, behind]).SelectMany(section => section.Select(goal => (section.Key, goal)));
+
+        Assert.Equal(
+            [(GoalSection.Behind, behind), (GoalSection.OnPace, onPace), (GoalSection.TooEarly, tooEarly), (GoalSection.NoDate, noDate), (GoalSection.Reached, reached)],
+            listed);
+    }
+
+    [Fact]
     public void AnAreaGoalNeedsNoNumberButANumberGoalNeedsOne()
     {
         DateOnly today = new(2026, 11, 18);

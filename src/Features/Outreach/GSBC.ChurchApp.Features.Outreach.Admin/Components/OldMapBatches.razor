@@ -41,14 +41,13 @@ else
     private string Line(OldRecordBatch batch) =>
         string.Join(" · ", new[]
         {
-            OldMapWords.Month(batch.On),
+            batch.Name.Contains(OldMapWords.Month(batch.On), StringComparison.Ordinal) ? "" : OldMapWords.Month(batch.On),
             Campaigns.FirstOrDefault(campaign => campaign.Id == batch.Campaign)?.Name ?? "A deleted campaign",
             OutreachWords.Plural(batch.Letterboxes, "letterbox", "letterboxes"),
-            batch.EnteredBy.Length > 0 ? $"entered by {batch.EnteredBy}" : "",
         }.Where(part => part.Length > 0));
 
     private string DeleteWords() => _deleting is not { } batch ? "" :
-        $"Its {OutreachWords.Plural(batch.Stretches, "street side", "street sides")} lose the date from this old map. Walks and other old maps aren't touched. This can't be undone.";
+        $"Entered by {(batch.EnteredBy.Length > 0 ? batch.EnteredBy : "someone no longer here")}. Its {OutreachWords.Plural(batch.Stretches, "street side", "street sides")} lose the date from this old map. Walks and other old maps aren't touched. This can't be undone.";
 
     private async Task DeleteAsync()
     {
