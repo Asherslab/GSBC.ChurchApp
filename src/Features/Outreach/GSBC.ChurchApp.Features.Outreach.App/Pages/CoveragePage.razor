@@ -5,7 +5,7 @@
 
 @if (Goal is null)
 {
-    <Page Title="What's been done" BackHref="@OutreachLinks.Home" BackLabel="Outreach" Place="outreach">
+    <Page Title="What's been done" BackHref="@OutreachLinks.Home" BackLabel="Outreach">
         <LiveData @key="Campaigns" TValue="CoverageScreenView" Load="LoadAsync" Feeds="CoverageScreen.Feeds" ReloadOn="Reload" Remember="@($"outreach.done.{Campaigns}")">
             <Masthead Title="What's been done" Note="@GoalWords.Shown(context.Value.Shown, context.Value.Now)" />
             @Everything(context.Value)
@@ -14,7 +14,7 @@
 }
 else
 {
-    <Page Title="Goal" BackHref="@CoverageLinks.Done" BackLabel="What's been done" TopBar="TopBarStyle.Solid">
+    <Page Title="Goal" BackHref="@CoverageLinks.Done" TopBar="TopBarStyle.Solid">
         <LiveData @key="Goal" TValue="CoverageScreenView" Load="LoadAsync" Feeds="CoverageScreen.Feeds" ReloadOn="Reload">
             @OneGoal(context.Value)
         </LiveData>

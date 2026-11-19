@@ -6,7 +6,7 @@ icon: footprints
 area: Outreach
 highlight: true
 ---
-The Outreach page now shows the church's outreach goals and how close they are, and *See what's been done* shows the streets the church has letterboxed lately and what's still open, even offline. When you're inside a campaign's area, the app asks if you'd like to carry that campaign too.
+Outreach now shows the church's goals and how close they are, and *See what's been done* maps the streets letterboxed lately.
 
 ## For staff
 Changed: Everyone with the app sees the outreach goals set in the admin panel on the Outreach page (one goal leads, the rest under it) and a new *See what's been done* map: streets done lately fade over the rest period, for the campaigns they carry (they can switch), and a goal opens on its area with its streets still to do. It never shows who walked a street. Inside an ongoing campaign's area the Outreach page offers *Carry it*; *Not today* hides the offer until tomorrow. A carried campaign's map areas are kept on the phone, and Walk now only plans inside a campaign's area.

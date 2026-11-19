@@ -1,5 +1,6 @@
 using GSBC.ChurchApp.Features.Outreach.Contracts;
 using GSBC.ChurchApp.Platform.Client.Preferences;
+using GSBC.ChurchApp.Platform.Client.Signals;
 using GSBC.ChurchApp.Platform.Common;
 
 namespace GSBC.ChurchApp.Features.Outreach.Client.Phone;
@@ -26,7 +27,7 @@ public static class CampaignOffer
         $"{OutreachRules.Format(today)}:{string.Join(',', DismissedOn(saved, today).Append(campaign).Distinct())}";
 }
 
-public sealed class CampaignOffers(OutreachStore store, WhereYouAre where, WalkChoices choices, CampaignMaps maps, ILocalPreferences preferences, TimeProvider time)
+public sealed class CampaignOffers(OutreachStore store, WhereYouAre where, WalkChoices choices, CampaignMaps maps, ILocalPreferences preferences, ClientSignals signals, TimeProvider time)
 {
     public static readonly IReadOnlyList<string> Feeds = [OutreachFeeds.Campaigns];
 
@@ -48,6 +49,7 @@ public sealed class CampaignOffers(OutreachStore store, WhereYouAre where, WalkC
         DateOnly today = ChurchTime.Today(time);
         IReadOnlyList<string> carried = WalkPlanning.Carried(now, await choices.CarryingAsync(), today);
         await choices.CarryAsync(carried.Append(campaign.Id).Distinct());
+        signals.ChangedHere(OutreachGoals.Feeds);
         await maps.KeepAsync(now);
     }
 
