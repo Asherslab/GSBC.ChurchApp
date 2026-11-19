@@ -27,6 +27,11 @@ public static class GoalWords
         _ => null,
     };
 
+    public static double? ExpectedShare(Goal goal, DateOnly today) =>
+        OutreachRules.DateOf(goal.StartsOn) is { } starts && OutreachRules.DateOf(goal.TargetOn) is { } target && target > starts && goal.Standing is not { ReachedOn.Length: > 0 }
+            ? Math.Clamp((today.DayNumber - starts.DayNumber) / (double)(target.DayNumber - starts.DayNumber), 0, 1)
+            : null;
+
     public static string Since(Goal goal, DateOnly today) =>
         OutreachRules.DateOf(goal.StartsOn) is { } starts ? $"since {Day(starts, today)}" : "";
 

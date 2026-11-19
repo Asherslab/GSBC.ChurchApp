@@ -1,11 +1,14 @@
 @inject TimeProvider Clock
 
 <span class="outreach-goal @(Large ? "outreach-goal--large" : "")">
-    <span class="outreach-goal__for">@Campaign</span>
+    @if (Campaign is { Length: > 0 })
+    {
+        <span class="outreach-goal__for">@Campaign</span>
+    }
     @if (Large)
     {
         <span class="outreach-goal__share"><strong>@GoalWords.Share(Goal)</strong> @Done</span>
-        <ProgressTrack Fraction="Goal.Standing?.Share ?? 0" Label="@($"How far {Goal.Name} has got")" Class="outreach-goal__track" />
+        <ProgressTrack Fraction="Goal.Standing?.Share ?? 0" Mark="GoalWords.ExpectedShare(Goal, Today)" MarkLabel="Where it should be by now" Label="@($"How far {Goal.Name} has got")" Class="outreach-goal__track" />
         @if (Pace.Length > 0)
         {
             <span class="outreach-goal__line">@Sentence(Pace)</span>
@@ -13,7 +16,7 @@
     }
     else
     {
-        <ProgressTrack Fraction="Goal.Standing?.Share ?? 0" Label="@($"How far {Goal.Name} has got")" Class="outreach-goal__track" />
+        <ProgressTrack Fraction="Goal.Standing?.Share ?? 0" Mark="GoalWords.ExpectedShare(Goal, Today)" MarkLabel="Where it should be by now" Label="@($"How far {Goal.Name} has got")" Class="outreach-goal__track" />
         <span class="outreach-goal__line"><strong>@GoalWords.Share(Goal)</strong>@(Pace.Length > 0 ? $" · {Pace}" : "")</span>
     }
     @if (GoalWords.Detail(Goal) is { Length: > 0 } detail)
@@ -24,7 +27,7 @@
 
 @code {
     [Parameter, EditorRequired] public required Goal Goal { get; set; }
-    [Parameter, EditorRequired] public required string Campaign { get; set; }
+    [Parameter] public string? Campaign { get; set; }
     [Parameter] public bool Large { get; set; }
 
     private DateOnly Today => ChurchTime.Today(Clock);

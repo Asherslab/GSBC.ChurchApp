@@ -1,22 +1,23 @@
 using GSBC.ChurchApp.Features.Outreach.Admin;
 using GSBC.ChurchApp.Features.Outreach.Contracts;
+using PhoneGoalWords = GSBC.ChurchApp.Features.Outreach.Client.Phone.GoalWords;
 
 namespace GSBC.ChurchApp.Features.Outreach.Client.Tests;
 
 public sealed class GoalWordsTests
 {
     [Fact]
-    public void AGoalWithADateSaysWhetherItIsOnPaceBehindOrReached()
+    public void AGoalWithADateIsOnPaceBehindOrReachedAndHasATickWhereItShouldBe()
     {
         Goal onPace = Dated(onPaceFor: "2026-11-30");
         Goal behind = Dated(onPaceFor: "2027-01-14");
         Goal reached = Dated(onPaceFor: "", reachedOn: "2026-11-02");
 
-        Assert.Equal((GoalPace.OnPace, "On pace for 30 Nov"), (GoalWords.Pace(onPace), GoalWords.PaceLine(onPace)));
-        Assert.Equal((GoalPace.Behind, "Behind: at this rate 14 Jan, after 24 Dec"), (GoalWords.Pace(behind), GoalWords.PaceLine(behind)));
-        Assert.Equal((GoalPace.Reached, "Reached 2 Nov"), (GoalWords.Pace(reached), GoalWords.PaceLine(reached)));
-        Assert.Null(GoalWords.ExpectedShare(reached, new DateOnly(2026, 11, 18)));
-        Assert.Equal(0.5, GoalWords.ExpectedShare(onPace, new DateOnly(2026, 11, 12)));
+        Assert.Equal(GoalPace.OnPace, GoalWords.Pace(onPace));
+        Assert.Equal(GoalPace.Behind, GoalWords.Pace(behind));
+        Assert.Equal(GoalPace.Reached, GoalWords.Pace(reached));
+        Assert.Null(PhoneGoalWords.ExpectedShare(reached, new DateOnly(2026, 11, 18)));
+        Assert.Equal(0.5, PhoneGoalWords.ExpectedShare(onPace, new DateOnly(2026, 11, 12)));
     }
 
     [Fact]

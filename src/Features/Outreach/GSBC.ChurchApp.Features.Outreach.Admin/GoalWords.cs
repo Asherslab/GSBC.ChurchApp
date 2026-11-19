@@ -47,41 +47,12 @@ public static class GoalWords
 
     public static bool IsReached(Goal goal) => goal.Standing is { ReachedOn.Length: > 0 };
 
-    public static double Share(Goal goal) => Math.Clamp(goal.Standing?.Share ?? 0, 0, 1);
-
-    public static string Percent(Goal goal) => $"{Math.Floor(Share(goal) * 100):0}%";
-
     public static GoalPace Pace(Goal goal) =>
         IsReached(goal) ? GoalPace.Reached
         : OutreachRules.DateOf(goal.TargetOn) is not { } target ? GoalPace.NoDate
         : OutreachRules.DateOf(goal.Standing?.OnPaceFor) is not { } pace ? GoalPace.NotYet
         : pace <= target ? GoalPace.OnPace
         : GoalPace.Behind;
-
-    public static string PaceLine(Goal goal) => Pace(goal) switch
-    {
-        GoalPace.Reached => $"Reached {Day(goal.Standing!.ReachedOn)}",
-        GoalPace.OnPace => $"On pace for {Day(goal.Standing!.OnPaceFor)}",
-        GoalPace.Behind => $"Behind: at this rate {Day(goal.Standing!.OnPaceFor)}, after {Day(goal.TargetOn)}",
-        GoalPace.NotYet => $"Aiming for {Day(goal.TargetOn)}",
-        _ => $"Since {Day(goal.StartsOn)}",
-    };
-
-    public static double? ExpectedShare(Goal goal, DateOnly today) =>
-        OutreachRules.DateOf(goal.StartsOn) is { } starts && OutreachRules.DateOf(goal.TargetOn) is { } target && target > starts && !IsReached(goal)
-            ? Math.Clamp((today.DayNumber - starts.DayNumber) / (double)(target.DayNumber - starts.DayNumber), 0, 1)
-            : null;
-
-    public static IReadOnlyList<string> Figures(Goal goal)
-    {
-        GoalStanding standing = goal.Standing ?? new GoalStanding();
-        List<string> figures = [];
-        if (goal.Area.Count > 0)
-            figures.Add($"{OutreachWords.Count(standing.AreaLetterboxesDone)} of {OutreachWords.Plural(standing.AreaLetterboxes, "letterbox", "letterboxes")} in the area");
-        if (goal.Counts != GoalCounts.Nothing)
-            figures.Add($"{OutreachWords.Count(standing.Counted)} of {OutreachWords.Count(goal.Target)} {Counted(goal.Counts, goal.Target)}");
-        return figures;
-    }
 
     public static string WhatItCounts(Goal goal, string campaign)
     {

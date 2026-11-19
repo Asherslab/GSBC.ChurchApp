@@ -259,7 +259,7 @@
                         {
                             <a class="campaign-record__goal" href="@OutreachMapJobs.GoalHref(goal.Id)">
                                 <span class="campaign-record__goal-name">@goal.Name</span>
-                                <GoalProgress Goal="goal" Today="today" />
+                                <GoalProgress Goal="goal" />
                             </a>
                         }
                         @if (desk.Goals.All(goal => goal.Campaign != editing.Id))
