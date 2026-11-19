@@ -620,6 +620,40 @@ Production is the same against its namespace once it exists. Keep the password i
 Metabase runs there), connect it to database `churchapp` as `reporting_reader`, and choose the `reporting` schema.
 `ALTER ROLE reporting_reader NOLOGIN;` turns it off again.
 
+### People we meet (built 2026-11-19, slice F)
+
+Who we're praying for on the phone, the prayer list beside Follow-ups in the admin panel, and the new Numbers.
+
+- **The owner's answers** (interview, 2026-11-18): the phone list is for *reading the list through*; the admin panel
+  has *two lists, switched* on the Follow-ups tab; *answered* is marked quietly (a pill), not moved to a list of its
+  own. **The owner's pick** on design question 7 (2026-11-19, `.impeccable/mocks/outreach-prayer/`, C): *one plain
+  list, a page for each*. Each person is a row (first name, the point clipped to two lines, the day), newest first,
+  narrowed by campaign chips when there is more than one campaign; a row opens the point on its own page.
+- **On the phone** (`/outreach/praying-for`, `PrayerListPage`, and `/outreach/praying-for/{id}`, `PrayerPointPage`):
+  read from Sync only, through `OutreachPrayerList` (the `outreach.prayer`, `outreach.mine` and `outreach.campaigns`
+  feeds; it never touches `OutreachStore`'s lists). *Who we're praying for* is the first row of the Outreach page's
+  links (`PrayingForLink`), shown only to those holding `outreach.prayer.view` and only when the list has someone on it
+  (*Claude's default*). A point's page shows the point at reading size, the answer if there is one, what happened and
+  the campaign. **Your own point** (one of your `outreach.mine` conversations) has *Mark it answered* (a sheet with an
+  optional line about what happened) and, in its ⋯, *Take it off the list*; once answered, *Mark as not answered*.
+  Each is a `MarkPrayerPoint` through the outbox. Until the feed shows the change, the phone keeps it (local preferences,
+  `outreach.prayer.marks`, up to 8 days) so the point leaves the list at once or shows answered, with "waiting to send".
+  A retire sends the point's current answer too, since a mark sets both.
+- **Privacy:** the list carries a first name and the point only. Contact details never reach the phone and aren't on
+  the prayer list in the admin panel either; they stay on Follow-ups, which only `outreach.review` sees.
+- **In the admin panel** (Outreach → Follow-ups, `PrayerListDesk`): a `Segmented` switch, *Follow-ups* | *Prayer list*
+  (`?list=prayer`), shown to those who may see both; someone who can see the prayer list but not follow-ups gets the
+  prayer list alone. *On the list* and *Retired* chips (`outreach.review` only). The chosen point sits on the right with
+  *Mark answered* (the same sheet as the phone's) or *Mark as not answered*, *Retire it* or *Bring it back*, and *Delete
+  this conversation…* in its ⋯ (create means delete; it takes the follow-up with it). A retired point offers only *Bring it back*: marking it answered waits until it is on the list again (*Claude's default*, 2026-11-19). Under the list: "The list reaches
+  back 6 months. Change it in Settings" (the link only for `outreach.settings.change`).
+- **The setting** is Settings' last group, *The prayer list*: *How far back the list reaches* in months (1 to 60, usually 6).
+- **Numbers** has a fifth tile, *handed out*: letterboxes plus tracts handed to people, with how many were logged
+  without a walk. **Contract:** `TotalsRow.TractsLogged` (field 10). Old records aren't walks, so they aren't in the
+  tiles; when the period has some, a quiet line under the tiles says how many letterboxes they add.
+- **Shared parts:** `ListRow` gains `SubtitleLines` (the subtitle clamped to that many lines); `PrayerMarks` (the *Yours*
+  and *Answered* pills) and `PrayerAnswerSheet` live in Outreach.Client for both the phone and the admin panel.
+
 ## What it is
 
 A church member asked for a way to make outreach seamless: put in an address and how far you want to

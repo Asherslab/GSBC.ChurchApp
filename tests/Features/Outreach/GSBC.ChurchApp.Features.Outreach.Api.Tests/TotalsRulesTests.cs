@@ -29,7 +29,7 @@ public sealed class TotalsRulesTests
     }
 
     [Fact]
-    public void LoggedOutreachFallsInTheWeekItWasHandedOut()
+    public void LoggedOutreachFallsInTheWeekItWasHandedOutAndIsCountedApartFromWalks()
     {
         OutreachDone done = new([], [new LogRecord { Tracts = 6, On = new DateOnly(2026, 11, 3), At = Now }], []);
 
@@ -37,5 +37,6 @@ public sealed class TotalsRulesTests
 
         Assert.Equal("2 Nov 2026", row.Label);
         Assert.Equal(6, row.Tracts);
+        Assert.Equal(6, row.TractsLogged);
     }
 }

@@ -1,0 +1,103 @@
+@page "/outreach/praying-for/{Id}"
+@inject OutreachPrayerList Prayer
+@inject TimeProvider Time
+@inject NavigationManager Nav
+
+<Page Title="Who we're praying for" BackHref="@OutreachLinks.PrayingFor" BackLabel="Praying for">
+    <LiveData TValue="PrayerListView" Load="Prayer.LoadAsync" Feeds="OutreachPrayerList.Feeds" ReloadOn="Reload">
+        @if (context.Value.Lines.FirstOrDefault(found => found.Id == Id) is { } line)
+        {
+            string name = OutreachWords.Someone(line.FirstName);
+            <Masthead Title="@name" Note="@Met(line)" />
+            <Section First="true">
+                <p class="outreach-prayer__point">@line.Point</p>
+                @if (line.Answered)
+                {
+                    <div class="outreach-prayer__answer">
+                        <PrayerMarks Answered="true" />
+                        @if (line.Answer.Length > 0)
+                        {
+                            <p>@line.Answer</p>
+                        }
+                    </div>
+                }
+            </Section>
+            <Section>
+                <FactList>
+                    @if (line.Happened.Count > 0)
+                    {
+                        <Fact Label="What we did" Icon="prayer" Text="@OutreachWords.Happened(line.Happened)" />
+                    }
+                    <Fact Label="Campaign" Icon="footprints" Text="@context.Value.CampaignName(line.Campaign)" />
+                </FactList>
+            </Section>
+            @if (line.Yours)
+        {
+                <Section Title="Yours to look after" Lead="You wrote this one, so you can mark it answered or take it off the list.">
+                    @if (line.WaitingToSend)
+                    {
+                        <p class="field__hint outreach-prayer__waiting">Your change is waiting to send. It sends by itself when the phone is online.</p>
+                    }
+                    <div class="outreach-prayer__actions">
+                        @if (line.Answered)
+                        {
+                            <Button Block="true" Variant="ButtonVariant.Quiet" Icon="rotate-ccw" OnClick="() => Prayer.MarkNotAnsweredAsync(line.Id)">Mark as not answered</Button>
+                        }
+                        else
+                        {
+                            <Button Block="true" Icon="check-circle" OnClick="() => _answering = true">Mark it answered</Button>
+                        }
+                        <Menu Label="@($"More for {name}")" Items="@([this.Item("Take it off the list", () => _retiring = true, "archive", "It's kept, and the outreach leaders can bring it back")])" />
+                    </div>
+                </Section>
+        }
+            <PrayerAnswerSheet Open="_answering" OpenChanged="open => _answering = open" FirstName="@line.FirstName" OnAnswered="answer => AnswerAsync(line, answer)" />
+            <Sheet Open="_retiring" OpenChanged="open => _retiring = open" Title="Take it off the list?"
+                   Lead="It leaves Who we're praying for on everyone's phone. It's kept, and the outreach leaders can bring it back.">
+                <Actions>
+                    <Button Block="true" Icon="archive" OnClick="() => RetireAsync(line)">Take it off the list</Button>
+                    <Button Block="true" Variant="ButtonVariant.Quiet" OnClick="() => _retiring = false">Keep it on the list</Button>
+                </Actions>
+            </Sheet>
+        }
+        else
+        {
+            <Masthead Title="Not on the list" />
+            <Section First="true">
+                <EmptyState Icon="prayer" Title="This one isn't on the list any more"
+                            Body="It may have been taken off the list, or it's older than the list reaches back.">
+                    <Button Variant="ButtonVariant.Quiet" Href="@OutreachLinks.PrayingFor">See who we're praying for</Button>
+                </EmptyState>
+            </Section>
+        }
+    </LiveData>
+</Page>
+
+@code {
+    private const ChangeKind Reload = ChangeKind.Reconnected | ChangeKind.Session | ChangeKind.Access | ChangeKind.Outbox;
+
+    [Parameter] public string Id { get; set; } = "";
+
+    private bool _answering, _retiring;
+
+    private string Met(PrayerLine line)
+    {
+        string day = OutreachWords.Met(line.At, Time.GetUtcNow().UtcDateTime);
+        string when = day is "Today" or "Yesterday" ? day.ToLowerInvariant() : $"on {day}";
+        string by = line.Yours ? "you" : line.WrittenBy;
+        return by.Length > 0 ? $"Met {when} by {by}" : $"Met {when}";
+    }
+
+    private async Task AnswerAsync(PrayerLine line, string answer)
+    {
+        await Prayer.MarkAnsweredAsync(line.Id, answer);
+        _answering = false;
+    }
+
+    private async Task RetireAsync(PrayerLine line)
+    {
+        await Prayer.RetireAsync(line);
+        _retiring = false;
+        Nav.NavigateTo(OutreachLinks.PrayingFor, replace: true);
+    }
+}

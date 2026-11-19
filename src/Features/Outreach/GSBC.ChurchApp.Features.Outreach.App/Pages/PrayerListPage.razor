@@ -1,0 +1,61 @@
+@page "/outreach/praying-for"
+@inject OutreachPrayerList Prayer
+@inject TimeProvider Time
+
+<Page Title="Who we're praying for" BackHref="@OutreachLinks.Home" BackLabel="Outreach">
+    <Masthead Title="Who we're praying for" Note="People we've met, and what to pray for" />
+    <LiveData TValue="PrayerListView" Load="Prayer.LoadAsync" Feeds="OutreachPrayerList.Feeds" ReloadOn="Reload">
+        @{
+            PrayerListView view = context.Value;
+            IReadOnlyList<FilterOption<string>> campaigns = Campaigns(view);
+            string campaign = campaigns.Any(option => option.Value == _campaign) ? _campaign : "";
+            IReadOnlyList<PrayerLine> shown = view.Lines.Where(line => campaign.Length == 0 || line.Campaign == campaign).ToList();
+            DateTime now = Time.GetUtcNow().UtcDateTime;
+        }
+        @if (!view.MaySee)
+        {
+            <Section First="true">
+                <EmptyState Icon="prayer" Title="For the outreach team" Body="The people the team has met and is praying for show here for those who pray with the outreach team." />
+            </Section>
+        }
+        else if (view.Lines.Count == 0)
+        {
+            <Section First="true">
+                <EmptyState Icon="prayer" Title="No one on the list yet"
+                            Body="When someone a walker meets asks for prayer, their first name and what to pray for come here." />
+            </Section>
+        }
+        else
+        {
+            @if (campaigns.Count > 2)
+            {
+                <Section First="true">
+                    <FilterChips TValue="string" Label="Campaign" ShowLabel="false" Options="campaigns" Value="campaign" ValueChanged="chosen => _campaign = chosen" />
+                </Section>
+            }
+            <Section First="@(campaigns.Count <= 2)">
+                <ListGroup>
+                    @foreach (PrayerLine line in shown)
+                    {
+                        <ListRow @key="line.Id" Title="@OutreachWords.Someone(line.FirstName)" Subtitle="@line.Point" SubtitleLines="2" Icon="prayer"
+                                 Trailing="@OutreachWords.Met(line.At, now)" Href="@OutreachLinks.PrayerPoint(line.Id)">
+                            <TitleExtra><PrayerMarks Yours="line.Yours" Answered="line.Answered" /></TitleExtra>
+                        </ListRow>
+                    }
+                </ListGroup>
+            </Section>
+        }
+    </LiveData>
+</Page>
+
+@code {
+    private const ChangeKind Reload = ChangeKind.Reconnected | ChangeKind.Session | ChangeKind.Access | ChangeKind.Outbox;
+
+    private string _campaign = "";
+
+    private static IReadOnlyList<FilterOption<string>> Campaigns(PrayerListView view) =>
+    [
+        new("", "All campaigns"),
+        .. view.Lines.GroupBy(line => line.Campaign).Select(group => new FilterOption<string>(group.Key, view.CampaignName(group.Key), group.Count())),
+    ];
+}
