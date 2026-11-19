@@ -1,83 +1,142 @@
+@using GSBC.ChurchApp.Features.Outreach.Routing
 @inject WalkSession Walk
 
-<UnsavedGuard Changed="() => _changed" State="() => string.Join(',', _walked.Order())" What="what you covered" />
+<UnsavedGuard Changed="() => _changed" State="() => string.Join(',', _kept.Order())" What="what you covered" />
 
-<Masthead Title="@(View.State!.Mode == WalkMode.Doorknock ? "Thanks for knocking" : "Well walked")" Note="@Note" />
-<Section First="true">
-    <p class="outreach-figures__big">@OutreachPhoneWords.Distance(View.Progress?.Metres ?? 0) · @OutreachPhoneWords.Duration(View.Progress?.Elapsed ?? TimeSpan.Zero)</p>
-    <p class="outreach-figures__line">@Totals()</p>
-    @if (View.Failed > 0)
+<div class="outreach-walk outreach-walk--end">
+    @if (View.Source is not null)
     {
-        <Notice Tone="NoticeTone.Warning" Text="Some of this walk couldn't be sent yet. It's kept on this phone; My outreach shows what's waiting." />
-    }
-    else if (View.Waiting > 0)
-    {
-        <Notice Text="@($"{OutreachWords.Plural(View.Waiting, "part", "parts")} of this walk {(View.Waiting == 1 ? "is" : "are")} waiting for signal. They send by themselves.")" />
-    }
-</Section>
-<Section Title="Check what you covered" Lead="The app marked what it saw you walk. Change anything it got wrong; what you leave unticked stays open for someone else.">
-    @if (Delivering.Count == 0)
-    {
-        <EmptyState Icon="footprints" Title="Nothing on the plan to check" Body="Save the walk to keep what you did." />
+        <MapView Class="outreach-walk-map" Source="View.Source" Label="Your walk" Lines="View.Lines" Markers="View.Markers" Frame="View.Frame" Zoom="16">
+            <Overlay>@Card</Overlay>
+        </MapView>
     }
     else
     {
-        IReadOnlyList<string> sides = OutreachPhoneWords.SidesOf([.. Delivering.Select(step => step.Step)]);
-        <ol class="outreach-order">
-            @foreach ((StepProgress step, string side) in Delivering.Zip(sides))
-            {
-                bool on = _walked.Contains(step.Index);
-                <li @key="step.Index" class="outreach-order__stop @(on ? "outreach-order__stop--done" : "")">
-                    <ToggleRow Title="@side" Description="@StepLine(step, on)" Checked="on" CheckedChanged="value => Toggle(step.Index, value)" />
-                </li>
-            }
-        </ol>
+        <div class="outreach-walk__nomap">@Card</div>
     }
-    <SaveBar Block="true" Label="Save the walk" CancelLabel="Keep walking" Busy="_busy" OnSave="SaveAsync" OnCancel="Walk.KeepWalkingAsync" />
-</Section>
+</div>
+
+<Sheet @bind-Open="_checking" Title="Check the streets" Lead="Untick a street the app got wrong. What you untick stays open for someone else.">
+    <ChildContent>
+        @if (Streets.Count == 0)
+        {
+            <EmptyState Icon="footprints" Title="No streets to check" Body="@(State.Letterboxing || !State.Freeform ? "The app didn't see you walk a street with letterboxes." : "Letterboxing was off, so no streets were marked.")" />
+        }
+        else
+        {
+            <ol class="outreach-order">
+                @foreach (EndStreet street in Streets)
+                {
+                    bool on = _kept.Contains(street.Index);
+                    <li @key="street.Index" class="outreach-order__stop @(on ? "outreach-order__stop--done" : "")">
+                        <ToggleRow Title="@street.Title" Description="@street.Line(on)" Checked="on" CheckedChanged="value => Toggle(street.Index, value)" />
+                    </li>
+                }
+            </ol>
+        }
+    </ChildContent>
+    <Actions>
+        <Button Block="true" OnClick="() => _checking = false">Done</Button>
+    </Actions>
+</Sheet>
 
 @code {
-    private HashSet<int> _walked = [];
+    private HashSet<int> _kept = [];
+    private IReadOnlyList<EndStreet> _streets = [];
+    private IReadOnlyList<DrivenStretch> _driven = [];
     private bool _seeded;
     private bool _changed;
     private bool _busy;
+    private bool _checking;
+
+    private sealed record EndStreet(int Index, string Title, int Letterboxes, string Walked, string NotWalked)
+    {
+        public string Line(bool on) => on ? $"{OutreachPhoneWords.Letterboxes(Letterboxes)} · {Walked}" : NotWalked;
+    }
 
     [Parameter, EditorRequired] public required WalkView View { get; set; }
     [Parameter] public EventCallback OnSaved { get; set; }
 
-    private IReadOnlyList<StepProgress> Delivering => [.. (View.Progress?.Steps ?? []).Where(step => step.Step.Delivers)];
+    private WalkState State => View.State!;
 
-    private string Note => $"{OutreachPhoneWords.Walked(View.State!.StartedAt)}, from {OutreachPhoneWords.Clock(View.State.StartedAt)} · {View.Carrying}";
+    private IReadOnlyList<EndStreet> Streets => _streets;
 
     protected override void OnParametersSet()
     {
         if (_seeded || View.Progress is null)
             return;
-        _walked = [.. Delivering.Where(step => step.Share >= WalkSession.StepDoneShare).Select(step => step.Index)];
+        _driven = Walk.Driven();
+        _streets = State.Freeform ? SeenStreets() : PlannedStreets();
+        _kept = State.Freeform ? [.. _streets.Select(street => street.Index)] : [.. Delivering.Where(step => step.Share >= WalkSession.StepDoneShare).Select(step => step.Index)];
         _seeded = true;
     }
 
-    private string Totals()
+    private IReadOnlyList<StepProgress> Delivering => [.. (View.Progress?.Steps ?? []).Where(step => step.Step.Delivers)];
+
+    private IReadOnlyList<EndStreet> SeenStreets() =>
+        [.. Walk.Seen().Select(seen => new EndStreet(seen.Index, $"{seen.Street.Name}, {Sides(seen.Street.Sides.Count)}", seen.Street.Letterboxes, "walked",
+            "Taken back · stays open for someone else"))];
+
+    private IReadOnlyList<EndStreet> PlannedStreets()
     {
-        WalkState state = View.State!;
-        int letterboxes = Walk.LetterboxesOf(_walked);
-        List<string> parts = [state.Mode == WalkMode.Doorknock ? OutreachPhoneWords.Doors(state.Doors) : OutreachPhoneWords.Letterboxes(letterboxes)];
-        if (state.Conversations > 0)
-            parts.Add(OutreachWords.Plural(state.Conversations, "conversation", "conversations"));
-        return string.Join(" · ", parts);
+        IReadOnlyList<string> sides = OutreachPhoneWords.SidesOf([.. Delivering.Select(step => step.Step)]);
+        return [.. Delivering.Zip(sides).Select(pair => new EndStreet(pair.First.Index, pair.Second, pair.First.Step.Letterboxes,
+            pair.First.Share >= WalkSession.StepDoneShare ? "walked" : "you ticked it",
+            pair.First.Share >= WalkSession.StepDoneShare ? "Walked, but taken back · stays open for someone else"
+            : pair.First.Done > 0 ? $"Partly walked ({pair.First.Done} of {pair.First.Step.Letterboxes}) · stays open" : "Not walked · stays open for someone else"))];
     }
 
-    private static string StepLine(StepProgress step, bool on) =>
-        on ? step.Share >= WalkSession.StepDoneShare ? $"{OutreachPhoneWords.Letterboxes(step.Step.Letterboxes)} · walked" : $"{OutreachPhoneWords.Letterboxes(step.Step.Letterboxes)} · you ticked it"
-        : step.Share >= WalkSession.StepDoneShare ? "Walked, but taken back · stays open for someone else"
-        : step.Done > 0 ? $"Partly walked ({step.Done} of {step.Step.Letterboxes}) · stays open" : "Not walked · stays open for someone else";
+    private static string Sides(int sides) => sides >= 2 ? "both sides" : "one side";
+
+    private RenderFragment Card => __builder =>
+    {
+        int drivenMetres = (int)Math.Round(_driven.Sum(stretch => stretch.Metres));
+        <section class="outreach-bar outreach-bar--end" aria-label="Your walk">
+            <h1 class="outreach-bar__title">@(State.Doors > 0 && State.Mode == WalkMode.Doorknock ? "Thanks for knocking" : "Well walked")</h1>
+            <p class="outreach-bar__sum">@Totals()</p>
+            <p class="outreach-bar__line">@OutreachPhoneWords.Distance(View.Progress?.Metres ?? 0) walked · @OutreachPhoneWords.Duration(View.Progress?.Elapsed ?? TimeSpan.Zero) · @View.Carrying</p>
+            @if (drivenMetres > 0)
+            {
+                <p class="outreach-bar__line"><Icon Name="car" />@($"{OutreachPhoneWords.Distance(drivenMetres)} driven or on transport, left out (the dotted line)")</p>
+            }
+            @if (View.Failed > 0)
+            {
+                <Notice Tone="NoticeTone.Warning" Text="Some of this walk couldn't be sent yet. It's kept on this phone; My outreach shows what's waiting." />
+            }
+            else if (View.Waiting > 0)
+            {
+                <Notice Text="@($"{OutreachWords.Plural(View.Waiting, "part", "parts")} of this walk {(View.Waiting == 1 ? "is" : "are")} waiting for signal. They send by themselves.")" />
+            }
+            <ListGroup>
+                <ListRow Title="Check the streets" Subtitle="@Checked()" Icon="check" Chevron="true" OnClick="() => _checking = true" />
+            </ListGroup>
+            <SaveBar Block="true" Label="Save the walk" CancelLabel="Keep walking" Busy="_busy" OnSave="SaveAsync" OnCancel="Walk.KeepWalkingAsync" />
+        </section>
+    };
+
+    private string Checked() =>
+        _streets.Count == 0 ? "No streets to check"
+        : _kept.Count == _streets.Count ? $"{OutreachWords.Plural(_streets.Count, "street", "streets")}, all ticked"
+        : $"{_kept.Count} of {OutreachWords.Plural(_streets.Count, "street", "streets")} ticked";
+
+    private string Totals()
+    {
+        List<string> parts = [OutreachPhoneWords.Letterboxes(Walk.LetterboxesOf(_kept))];
+        if (State.Doors > 0)
+            parts.Add(OutreachPhoneWords.Doors(State.Doors));
+        if (State.Conversations > 0)
+            parts.Add($"{OutreachWords.Count(State.Conversations)} spoken to");
+        if (State.Tracts > 0)
+            parts.Add(OutreachPhoneWords.HandedOut(State.Tracts));
+        return string.Join(" · ", parts);
+    }
 
     private void Toggle(int index, bool on)
     {
         if (on)
-            _walked.Add(index);
+            _kept.Add(index);
         else
-            _walked.Remove(index);
+            _kept.Remove(index);
         _changed = true;
     }
 
@@ -86,7 +145,7 @@
         _busy = true;
         try
         {
-            await Walk.SaveAsync(_walked);
+            await Walk.SaveAsync(_kept);
             _changed = false;
             await OnSaved.InvokeAsync();
         }

@@ -52,7 +52,8 @@ public sealed record WalkActivityState(
     bool Letterboxing = true,
     int Tracts = 0,
     int Conversations = 0,
-    int Doors = 0);
+    int Doors = 0,
+    bool Planned = true);
 
 public sealed record WalkTap(long Seq, WalkTapKind Kind, DateTimeOffset At);
 

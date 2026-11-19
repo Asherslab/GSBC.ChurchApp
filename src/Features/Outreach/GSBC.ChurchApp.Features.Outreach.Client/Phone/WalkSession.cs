@@ -105,8 +105,7 @@ public sealed class WalkSession(
 
     public IReadOnlyList<DrivenStretch> Driven() => [.. _legs.SelectMany(leg => leg.Follower.Driven).OrderBy(driven => driven.From)];
 
-    public IReadOnlyList<IReadOnlyList<RoutingPoint>> Track() =>
-        [.. _legs.Select(leg => (IReadOnlyList<RoutingPoint>)[.. leg.Follower.Fixes.Select(fix => fix.Point)])];
+    public IReadOnlyList<GpsFix> Fixes() => [.. _legs.SelectMany(leg => leg.Follower.Fixes).DistinctBy(fix => fix.At).OrderBy(fix => fix.At)];
 
     public IReadOnlyList<(StreetGraph Graph, SideStretch Side)> CoveredSides() =>
         [.. _legs.SelectMany(leg => leg.Follower.Covered.Select(side => (leg.Graph, side)))];

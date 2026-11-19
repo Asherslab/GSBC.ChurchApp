@@ -34,11 +34,12 @@ public sealed class WalkScreen(WalkSession walk, OutreachStore store, RegionMaps
         OutreachRegion? region = now.Regions.FirstOrDefault(candidate => candidate.Id == state.CurrentRegionId);
         MapSource? source = region is null ? null : regions.SourceFor(await regions.OnPhoneAsync(region));
         WalkProgress? progress = walk.Progress;
-        List<MapLine> lines = [.. walk.Graph is { } graph ? OutreachNearby.WalkedLines(now, graph, state.Campaigns) : [], .. state.Steps.Select((step, index) => new MapLine(
+        List<MapLine> own = [.. state.Steps.Select((step, index) => new MapLine(
             [.. step.Line.Select(point => new MapPoint(point[0], point[1]))],
             !step.Delivers ? MapLineStyle.Connector
             : progress is not null && index < progress.Steps.Count && progress.Steps[index].Share >= WalkSession.StepDoneShare ? MapLineStyle.WalkDone
-            : MapLineStyle.Walk))];
+            : MapLineStyle.Walk)), .. state.Freeform ? WalkTrack.Lines(walk.Fixes(), state.Switches, walk.Driven()) : []];
+        List<MapLine> lines = [.. walk.Graph is { } graph ? OutreachNearby.WalkedLines(now, graph, state.Campaigns) : [], .. own];
         List<MapMarker> markers = [.. state.Steps.SelectMany(step => step.Markers).Select(marker => new MapMarker(new MapPoint(marker.Lat, marker.Lon),
             (MarkerKind)marker.Kind switch
             {
@@ -48,7 +49,7 @@ public sealed class WalkScreen(WalkSession walk, OutreachStore store, RegionMaps
                 _ => MapMarkerKind.Skip,
             }, (MarkerKind)marker.Kind is MarkerKind.NoJunkMail or MarkerKind.DontLetterbox ? marker.Label : null))];
         MapYou? you = progress?.You is { } at ? new MapYou(new MapPoint(at.Lat, at.Lon), progress.Accuracy) : null;
-        MapFrame frame = Frame(state, progress, you);
+        MapFrame frame = Frame(state, progress, you, own);
         List<Campaign> carried = [.. state.Campaigns.Select(now.CampaignOf).OfType<Campaign>()];
         bool tracking = state.Tracking && (await location.StateAsync()).Running || state.Paused;
         List<OutboxEntry> queued = [.. (await outbox.ListAsync()).Where(entry => entry.Method.StartsWith(OutreachMethods.Under, StringComparison.Ordinal))];
@@ -60,8 +61,10 @@ public sealed class WalkScreen(WalkSession walk, OutreachStore store, RegionMaps
     private const int StreetZoom = 18;
     private const int RoutePadding = 32;
 
-    private static MapFrame Frame(WalkState state, WalkProgress? progress, MapYou? you)
+    private static MapFrame Frame(WalkState state, WalkProgress? progress, MapYou? you, IReadOnlyList<MapLine> own)
     {
+        if (state.Finished && own.Count > 0)
+            return MapFrame.Around([.. own.SelectMany(line => line.Points)], RoutePadding);
         IEnumerable<MapPoint> Line(SavedStep? step) => step?.Line.Select(point => new MapPoint(point[0], point[1])) ?? [];
         if (you is not null && progress?.Now is { } now)
             return MapFrame.Around([you.Point, .. Line(now.Step), .. Line(progress.Next?.Step)], StreetPadding, StreetZoom);

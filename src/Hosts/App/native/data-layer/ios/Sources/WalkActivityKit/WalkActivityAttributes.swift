@@ -27,10 +27,11 @@ public struct WalkActivityState: Codable, Hashable, Sendable {
     public var tracts: Int
     public var conversations: Int
     public var doors: Int
+    public var planned: Bool
 
     public init(phase: WalkPhase, status: String, totals: String, street: String, side: String, toGo: Int, turn: WalkTurn,
                 next: String, said: String, canUndo: Bool, doorknock: Bool, letterboxing: Bool = true, tracts: Int = 0,
-                conversations: Int = 0, doors: Int = 0) {
+                conversations: Int = 0, doors: Int = 0, planned: Bool = true) {
         self.phase = phase
         self.status = status
         self.totals = totals
@@ -46,6 +47,7 @@ public struct WalkActivityState: Codable, Hashable, Sendable {
         self.tracts = tracts
         self.conversations = conversations
         self.doors = doors
+        self.planned = planned
     }
 }
 

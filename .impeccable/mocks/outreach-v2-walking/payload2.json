@@ -1,0 +1,79 @@
+{
+  "title": "Walking v2 on the phone: Just walk, Letterboxing on or off, conversations, Log outreach",
+  "question": "Re-roll: simpler, and the good things much easier to add than the negatives. Same five screens on each: the Outreach page, the walk, the Live Activity, the conversation, the end of a walk. In all three, Spoke to someone and Handed one out are one tap; No junk mail, no answer, not a home and letterboxing off move out of the way, and At a door becomes something you tick on a conversation. Pick the structure to build; steer to borrow a part.",
+  "reroll": true,
+  "steer": true,
+  "buildPath": {
+    "value": "code",
+    "toggle": true
+  },
+  "options": [
+    {
+      "id": "two-buttons",
+      "kind": "assigned",
+      "kicker": "THE ROLL",
+      "label": "Two big buttons",
+      "thesis": "The walk is the street name and two big buttons, Spoke to someone and Handed one out, with Pause and Finish under them. Everything negative (No junk mail, no answer, not a home, letterboxing off) waits in ⋯. Start walking is one big button that asks 'Letterboxing as you go?' with two big answers. The end is one sentence of good news, a quiet line for driving, and the streets already ticked.",
+      "palette": [
+        "#2a3d5e",
+        "#ffffff",
+        "#f4efe7",
+        "#00776d"
+      ],
+      "materials": [
+        "one big Start walking",
+        "two good-news buttons",
+        "negatives in ⋯",
+        "a sentence at the end"
+      ],
+      "viewport": "Walk: the map, then Kingfisher Street, 'Letterboxing · 1.6 km · 2 spoken to · 6 handed out', the two big buttons, Pause and Finish. Live Activity: Spoke to someone, Handed one out, Finish.",
+      "risk": "Pausing and letterboxing off take a step more than now; the map is a little shorter to make room for the buttons.",
+      "html": ".impeccable/mocks/outreach-v2-walking/d-two-buttons.html",
+      "htmlFrame": "1440x900"
+    },
+    {
+      "id": "map-and-bar",
+      "kind": "grounded",
+      "label": "The map and one bar",
+      "thesis": "The map fills the walk. One floating bar at the bottom holds the street, + Spoke and + Handed out, and ⋯ for Finish and every negative. Letterboxing shows as a chip on the map. The Outreach page has one start card with the Letterboxing switch on it. The conversation is half a sheet: three chips and a name, with a prayer point or follow-up only if you open them. The end is the walk on the map with one card of good news.",
+      "palette": [
+        "#2a3d5e",
+        "#ffffff",
+        "#00776d",
+        "#f4efe7"
+      ],
+      "materials": [
+        "full-screen map",
+        "one floating bar",
+        "chip for letterboxing",
+        "half-sheet conversation"
+      ],
+      "viewport": "Walk: the map edge to edge, a '24 min' chip and a 'Letterboxing' chip at the top, and the bar with Kingfisher Street, + Spoke, + Handed out and ⋯. Live Activity: just + Spoke and + Handed out.",
+      "risk": "Finish is behind ⋯, and the Live Activity can't finish a walk; the follow-up is one tap further in.",
+      "html": ".impeccable/mocks/outreach-v2-walking/e-map-and-bar.html",
+      "htmlFrame": "1440x900"
+    },
+    {
+      "id": "one-add",
+      "kind": "grounded",
+      "label": "One Add button",
+      "thesis": "The walk lists what you've done so far ('Spoke to Mel, 4:31', 'Handed one out') with one + Add button. Add opens a sheet with the two good things as big buttons and the rest in small print under 'Less often'. The Outreach page is plain rows with Start walking first. The end is one list of what you did, good news first and driving last, and the streets open from its first row.",
+      "palette": [
+        "#2a3d5e",
+        "#ffffff",
+        "#f4efe7",
+        "#00776d"
+      ],
+      "materials": [
+        "a list of your moments",
+        "one + Add",
+        "small print for negatives",
+        "the end as one list"
+      ],
+      "viewport": "Walk: a short map, Kingfisher Street, your moments, and the Add sheet open: Spoke to someone, Handed one out, then No junk mail, No answer at a door, Not a home, Stop letterboxing in small print. Live Activity: Add, Pause, Finish.",
+      "risk": "Every count is two taps (Add, then which); Add on the Lock Screen has to open the app.",
+      "html": ".impeccable/mocks/outreach-v2-walking/f-one-add.html",
+      "htmlFrame": "1440x900"
+    }
+  ]
+}

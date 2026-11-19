@@ -108,9 +108,13 @@ public sealed record MyWalk(string Id, DateTime StartedAt, int Metres, int Lette
     int Tracts = 0, bool Freeform = false);
 
 public sealed record MyOutreachView(IReadOnlyList<MyWalk> Walks, bool SignedIn, int Metres, int Letterboxes, int Conversations, int Doors,
-    int Waiting = 0, int Failed = 0, MyEntries? Entries = null, int Tracts = 0)
+    int Waiting = 0, int Failed = 0, MyEntries? Entries = null, int Tracts = 0, IReadOnlyDictionary<string, string>? CampaignNames = null)
 {
     public MyEntries Mine => Entries ?? MyEntries.None;
+
+    public int HandedOut => Tracts - Letterboxes;
+
+    public string CampaignName(string id) => CampaignNames?.GetValueOrDefault(id) ?? "General outreach";
 
     public bool Empty => Walks.Count == 0 && Mine.Logs.Count == 0 && Mine.Conversations.Count == 0;
 }
@@ -137,7 +141,8 @@ public sealed class MyOutreach(OutreachStore store, WalkSession walk, OutreachEn
         return new MyOutreachView(all, access.SignedIn, all.Sum(entry => entry.Metres), letterboxes,
             all.Sum(entry => entry.Conversations) + mine.Conversations.Count(conversation => conversation.WalkId.Length == 0), all.Sum(entry => entry.Doors),
             queued.Count(entry => !entry.Failed), queued.Count(entry => entry.Failed), mine,
-            letterboxes + all.Sum(entry => entry.Tracts) + mine.Logs.Sum(log => log.Tracts));
+            letterboxes + all.Sum(entry => entry.Tracts) + mine.Logs.Sum(log => log.Tracts),
+            now.Campaigns.ToDictionary(campaign => campaign.Id, campaign => campaign.Name));
     }
 
     public async Task RetryAsync()

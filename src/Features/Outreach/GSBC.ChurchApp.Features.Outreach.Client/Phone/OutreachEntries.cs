@@ -24,6 +24,8 @@ public sealed record ConversationDraft(
     public static ConversationDraft Of(Conversation conversation) =>
         new([.. conversation.Happened], conversation.FirstName, conversation.PrayerPoint, conversation.FollowUpWanted, conversation.Consent);
 
+    public bool IsEmpty => Happened.Count == 0 && FirstName.Trim().Length == 0 && PrayerPoint.Trim().Length == 0 && !FollowUpWanted;
+
     public string? WhyNot =>
         FollowUpWanted && Consent && Contact.Trim().Length == 0 && FirstName.Trim().Length == 0 ? "Add their first name and their phone or email."
         : FollowUpWanted && Consent && Contact.Trim().Length == 0 ? "Add their phone or email."

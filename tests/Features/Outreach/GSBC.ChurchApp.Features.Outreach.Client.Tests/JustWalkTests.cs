@@ -87,6 +87,21 @@ public sealed class JustWalkTests
     }
 
     [Fact]
+    public void TheMapDrawsDrivingDottedAndWalkingWithLetterboxingOffPlainly()
+    {
+        DateTimeOffset start = new(2026, 11, 18, 5, 0, 0, TimeSpan.Zero);
+        List<GpsFix> fixes = [.. Enumerable.Range(0, 10).Select(minute => new GpsFix(start.AddMinutes(minute), new Routing.GeoPoint(-27.35, 152.96 + minute * 0.001), 5))];
+        List<SavedSwitch> switches = [new() { At = start.AddMinutes(3).UtcDateTime, On = false }, new() { At = start.AddMinutes(7).UtcDateTime, On = true }];
+        List<DrivenStretch> driven = [new(start.AddMinutes(5), start.AddMinutes(6), 900)];
+
+        IReadOnlyList<Platform.Ui.Maps.MapLine> lines = WalkTrack.Lines(fixes, switches, driven);
+
+        Assert.Equal([Platform.Ui.Maps.MapLineStyle.Walk, Platform.Ui.Maps.MapLineStyle.Walked, Platform.Ui.Maps.MapLineStyle.Connector, Platform.Ui.Maps.MapLineStyle.Walk],
+            lines.Select(line => line.Style));
+        Assert.All(lines.Zip(lines.Skip(1)), pair => Assert.Equal(pair.First.Points[^1], pair.Second.Points[0]));
+    }
+
+    [Fact]
     public async Task HandedOneOutCanBeTakenBackOnlyUntilItsSent()
     {
         Phone phone = new();

@@ -24,6 +24,8 @@ public static class OutreachClientExtensions
             .AddSingleton<WalkChoices>()
             .AddSingleton<OutreachNearby>()
             .AddSingleton<WalkPlans>()
+            .AddSingleton<JustWalking>()
+            .AddSingleton<LogCampaigns>()
             .AddSingleton<WalkScreen>()
             .AddSingleton<OutreachReports>()
             .AddSingleton<OutreachClaims>()

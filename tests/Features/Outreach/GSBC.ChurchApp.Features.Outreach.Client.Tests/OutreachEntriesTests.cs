@@ -11,7 +11,7 @@ public sealed class OutreachEntriesTests
     private static readonly string General = OutreachCampaigns.GeneralId.ToString();
 
     [Fact]
-    public async Task AConversationOnAWalkIsTheDetailOfThatWalksCount()
+    public async Task EachSpokeOnAWalkIsAConversationTheSheetFillsIn()
     {
         Phone phone = new();
         OutreachRegion region = (await phone.Store.LoadAsync()).Regions[0];
@@ -20,11 +20,27 @@ public sealed class OutreachEntriesTests
 
         await phone.Actions.ConversationAsync(new ConversationDraft([WhatHappened.PrayedWithThem], "Mel", "Her mum is in hospital."));
 
-        Conversation sent = Sent<Conversation>(phone, "RecordConversation").Single();
-        Assert.Equal(phone.Walk.Current!.WalkId, sent.WalkId);
-        Assert.Equal(General, sent.Campaign);
+        List<Conversation> sent = Sent<Conversation>(phone, "RecordConversation");
+        Assert.Single(sent.Select(conversation => conversation.Id).Distinct());
+        Assert.Equal(phone.Walk.Current!.WalkId, sent[^1].WalkId);
+        Assert.Equal(General, sent[^1].Campaign);
         Assert.Equal(1, phone.Walk.Current.Conversations);
-        Assert.Equal("Mel", Assert.Single((await phone.Entries.LoadAsync()).Of(sent.WalkId)).FirstName);
+        Assert.Equal("Mel", Assert.Single((await phone.Entries.LoadAsync()).Of(sent[^1].WalkId)).FirstName);
+    }
+
+    [Fact]
+    public async Task TakingBackASpokeForgetsItsConversation()
+    {
+        Phone phone = new();
+        OutreachRegion region = (await phone.Store.LoadAsync()).Regions[0];
+        await phone.Walk.StartAsync(WalkStart.JustWalk([General], region, letterboxing: true));
+        await phone.Actions.SpokeAsync();
+
+        await phone.Actions.UndoAsync();
+
+        Assert.Equal(Sent<Conversation>(phone, "RecordConversation").Single().Id, Sent<MarkRef>(phone, "ForgetConversation").Single().Id);
+        Assert.Equal(0, phone.Walk.Current!.Conversations);
+        Assert.Empty((await phone.Entries.LoadAsync()).Conversations);
     }
 
     [Fact]
