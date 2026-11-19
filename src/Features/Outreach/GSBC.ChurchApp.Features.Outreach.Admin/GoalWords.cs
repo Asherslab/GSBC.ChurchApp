@@ -45,7 +45,7 @@ public static class GoalWords
         _ => GoalSection.OnPace,
     };
 
-    public static bool IsReached(Goal goal) => goal.Standing is { ReachedOn.Length: > 0 };
+    private static bool IsReached(Goal goal) => goal.Standing is { ReachedOn.Length: > 0 };
 
     public static GoalPace Pace(Goal goal) =>
         IsReached(goal) ? GoalPace.Reached

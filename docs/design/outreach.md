@@ -111,7 +111,7 @@ The owner's pick *Old maps as a Coverage tab; goals in sections by pace* (`.impe
   one row where the drawer is wide enough, so the first old maps entered show at 1440×900.
   A click toggles a street; chosen streets draw as `MapLineStyle.Chosen`. Brushing goes a stroke at a time and the
   `MapDrawBar`'s Cancel reads *Done* (`CancelLabel`). The foot is the `SaveBar` `New`: *Clear* and *Save, next map*;
-  after a save its status line says "Saved Albany Creek, March 2025. Choose the next map's streets."
+  after a save its status line says "Saved Albany Creek, March 2025."
 - **Old maps entered** (a group heading under the panel) lists every batch as a `ListRow`, newest month first (name
   over month, campaign and letterboxes); a row shows its area dashed in ink on the map, and its ⋯ has *Delete these
   old records…* (red, asking once in a `Sheet`: who entered it, what loses its date, that walks aren't touched).

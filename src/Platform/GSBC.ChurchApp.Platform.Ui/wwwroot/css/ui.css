@@ -577,7 +577,7 @@ button.text-link:disabled { color: var(--ink-3); cursor: default; }
 .save-bar--on-masthead :is(.save-bar__why, .save-status, .save-status > .icon) { color: var(--on-masthead-2); }
 .edit-scope { display: contents; }
 
-.tab-strip { display: flex; align-items: center; gap: var(--space-2xs) 22px; margin-bottom: var(--after-tabs); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; box-shadow: inset 0 -1px 0 var(--line); }
+.tab-strip { display: flex; flex-shrink: 0; align-items: center; gap: var(--space-2xs) 22px; margin-bottom: var(--after-tabs); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; box-shadow: inset 0 -1px 0 var(--line); }
 .tab-strip::-webkit-scrollbar { display: none; }
 .tab-strip__tab { position: relative; display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: var(--touch); padding: 0; border: 0; background: none; color: var(--ink-3); font: inherit; font-size: var(--text-label); font-weight: 600; white-space: nowrap; cursor: pointer; }
 .tab-strip__tab[aria-selected="true"] { color: var(--ink); }

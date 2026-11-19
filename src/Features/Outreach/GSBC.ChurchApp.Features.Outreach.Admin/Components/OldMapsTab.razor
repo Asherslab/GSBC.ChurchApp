@@ -31,7 +31,7 @@
                     @CountLine
                     @if (_streets.CanUndo)
                     {
-                        <text> · </text><Button Variant="ButtonVariant.Link" OnClick="Undo">Undo</Button>
+                        <span class="outreach-old-map__undo"> · <Button Variant="ButtonVariant.Link" OnClick="Undo">Undo</Button></span>
                     }
                 </p>
                 <div class="outreach-map__foot-actions">
@@ -89,7 +89,7 @@
     private bool Naming => _naming || _name.Length > 0;
 
     private string? BlockedLine =>
-        _streets.Streets > 0 ? null : _lastSaved is { } saved ? $"Saved {saved}. Choose the next map's streets." : "Choose its streets first.";
+        _streets.Streets > 0 ? null : _lastSaved is { } saved ? $"Saved {saved}." : "Choose its streets first.";
 
     private string CountLine => _streets.Streets == 0
         ? "Click streets on the map, brush along them, or draw round them."

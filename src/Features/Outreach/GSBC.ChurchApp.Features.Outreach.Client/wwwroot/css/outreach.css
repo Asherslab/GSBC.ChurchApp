@@ -215,7 +215,7 @@
 .outreach-map__key-swatch--overview { background: linear-gradient(var(--map-veil), var(--map-veil)), var(--map-land); }
 .outreach-map__key-swatch--closed { background: repeating-linear-gradient(45deg, transparent 0 3px, color-mix(in srgb, var(--ink-3) 40%, transparent) 3px 4.5px), linear-gradient(var(--map-veil), var(--map-veil)), linear-gradient(var(--map-veil), var(--map-veil)), var(--map-land); }
 .outreach-map__legend { display: grid; gap: var(--space-2xs); width: 100%; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-field); background: var(--page); box-shadow: var(--map-float); }
-.outreach-map__legend-title { display: flex; justify-content: space-between; gap: var(--space-sm); margin: 0; font-size: var(--text-caption); font-weight: 600; font-variant-numeric: tabular-nums; }
+.outreach-map__legend-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-sm); margin: 0; font-size: var(--text-caption); font-weight: 600; font-variant-numeric: tabular-nums; }
 .outreach-map__legend-title span + span { color: var(--ink-2); font-weight: 400; }
 .outreach-map__none { display: grid; place-items: center; height: 100%; padding: var(--section) var(--space-lg); }
 .outreach-map-areas__back { margin: 0 0 var(--space-sm) calc(-1 * var(--space-xs)); }
@@ -286,6 +286,8 @@
 .outreach-old-map .outreach-map__foot-actions .btn { flex: 1 1 auto; padding-inline: var(--space-xs); }
 .outreach-old-map__name { margin: 0; font-weight: 700; text-wrap: balance; }
 .outreach-old-map__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-xs); }
+.outreach-old-map__head > .btn { flex: none; }
+.outreach-old-map__undo { white-space: nowrap; }
 .outreach-old-map__count { margin: 0; color: var(--ink-2); font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
 
 .outreach-prayer__point { margin: 0; max-width: 65ch; font-size: var(--text-lead); line-height: 1.55; color: var(--ink); text-wrap: pretty; overflow-wrap: anywhere; }

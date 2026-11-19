@@ -94,7 +94,7 @@ public sealed class OutreachDeskClient(ChannelBase channel)
 
     public async Task DeleteBoundaryAsync(string ministryId, string id) => await _admin.DeleteBoundaryAsync(new ThingRef { MinistryId = ministryId, Id = id });
 
-    public async Task<OldRecordBatch> MarkOldRecordsAsync(OldRecordsMark mark) => await _admin.MarkOldRecordsAsync(mark);
+    public async Task MarkOldRecordsAsync(OldRecordsMark mark) => await _admin.MarkOldRecordsAsync(mark);
 
     public async Task<OldRecordBatches> OldRecordBatchesAsync(string ministryId) => await _admin.OldRecordBatchesAsync(new MinistryRef { MinistryId = ministryId });
 

@@ -37,7 +37,7 @@ public sealed class OldMapStreets
         return true;
     }
 
-    public int Add(StreetGraph graph, IEnumerable<int> streets)
+    public void Add(StreetGraph graph, IEnumerable<int> streets)
     {
         Dictionary<string, (StreetGraph Graph, int Street)> before = new(_chosen);
         int added = 0;
@@ -46,7 +46,6 @@ public sealed class OldMapStreets
                 added++;
         if (added > 0)
             _before.Push(before);
-        return added;
     }
 
     public void Undo()
