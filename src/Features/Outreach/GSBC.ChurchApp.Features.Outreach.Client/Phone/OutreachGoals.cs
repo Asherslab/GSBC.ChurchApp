@@ -38,7 +38,7 @@ public sealed record GoalsShown(Goal? Featured, IReadOnlyList<Goal> Others)
 
 public static class GoalChoice
 {
-    public const int ShownAfterReachedDays = 14;
+    private const int ShownAfterReachedDays = 14;
 
     public static bool Shown(Goal goal, DateOnly today) =>
         (OutreachRules.DateOf(goal.StartsOn) is not { } starts || starts <= today)
@@ -54,7 +54,7 @@ public static class GoalChoice
         List<Goal> ranked =
         [
             .. goals.Where(goal => Shown(goal, today))
-                .OrderBy(goal => Reached(goal))
+                .OrderBy(Reached)
                 .ThenBy(goal => goal.Campaign.Length == 0 || carrying.Contains(goal.Campaign) ? 0 : 1)
                 .ThenBy(goal => here is { } point && HasArea(goal) ? OutreachRules.Contains(goal.Area, point) ? 0 : 1 : 2)
                 .ThenBy(goal => here is { } point && HasArea(goal) ? Distance(goal.Area, point) : double.MaxValue)

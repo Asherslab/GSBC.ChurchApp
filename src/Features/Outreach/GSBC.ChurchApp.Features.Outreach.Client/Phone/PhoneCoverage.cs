@@ -25,12 +25,9 @@ public sealed record CoverageMap(IReadOnlyList<MapLine> Lines, IReadOnlyList<Str
                 sum += street.Tally;
         return sum;
     }
-
-    public IReadOnlyList<MapLine> Within(MapFrame frame) =>
-        [.. Lines.Where(line => line.Points.Any(point => point.Lat >= frame.South && point.Lat <= frame.North && point.Lon >= frame.West && point.Lon <= frame.East))];
 }
 
-public sealed record GoalStreets(IReadOnlyList<MapLine> ToDo, MapArea Area, MapFrame Frame);
+public sealed record GoalStreets(IReadOnlyList<MapLine> Done, IReadOnlyList<MapLine> ToDo, MapArea Area, MapFrame Frame);
 
 public static class PhoneCoverage
 {
@@ -57,7 +54,7 @@ public static class PhoneCoverage
                         tally += new LetterboxTally(1, done[box] ? 1 : 0);
             }
             if (tally.Letterboxes > 0)
-                streets.Add(new StreetDone(Point(graph.Projection.ToGeo(graph.PointAt(street, graph.Street(street).Length / 2))), tally));
+                streets.Add(new StreetDone(Point(graph.Projection.ToGeo(graph.PointAt(street, Middle))), tally));
         }
 
         List<MapLine> lines =
@@ -68,13 +65,14 @@ public static class PhoneCoverage
         return new CoverageMap(lines, streets);
     }
 
-    public static GoalStreets? ForGoal(StreetGraph graph, Goal goal, IEnumerable<StreetCoverage> coverage, OutreachMarks marks, DateOnly today)
+    public static GoalStreets? ForGoal(StreetGraph graph, Goal goal, IEnumerable<StreetCoverage> coverage, OutreachMarks marks, int restDays, DateOnly today)
     {
         if (!GoalChoice.HasArea(goal))
             return null;
         DateOnly since = OutreachRules.DateOf(goal.StartsOn) ?? today;
         IEnumerable<StreetCoverage> counted = goal.Campaign.Length == 0 ? coverage : coverage.Where(street => street.Campaign == goal.Campaign);
-        bool[] done = DoneLetterboxes(graph, Covered(graph, counted).Where(stretch => stretch.Walked >= since));
+        List<RoutingCovered> doneSince = [.. Covered(graph, counted).Where(stretch => stretch.Walked >= since)];
+        bool[] done = DoneLetterboxes(graph, doneSince);
         Openness open = Deliverable(graph, marks, today);
         Flat[] polygon = [.. goal.Area.Select(point => graph.Projection.ToFlat(EngineInputs.Point(point)))];
 
@@ -104,8 +102,17 @@ public static class PhoneCoverage
             }
         }
         List<MapPoint> area = [.. goal.Area.Select(point => new MapPoint(point.Lat, point.Lng))];
-        return new GoalStreets(toDo, new MapArea(area, Dashed: true, Outline: true), MapFrame.Around(area, 24));
+        List<MapLine> doneLines =
+        [
+            .. doneSince.Where(stretch => Geometry.Inside(polygon, graph.PointAt(stretch.Stretch.Street, (stretch.Stretch.From + stretch.Stretch.To) / 2)))
+                .OrderBy(stretch => stretch.Walked).Select(stretch => new MapLine(SideShape.Of(graph, stretch.Stretch), MapLineStyle.Covered,
+                Age: Math.Min(GoalDoneAge, Math.Max(0, today.DayNumber - stretch.Walked.DayNumber) / (double)Math.Max(1, restDays)))),
+        ];
+        return new GoalStreets(doneLines, toDo, new MapArea(area, Dashed: true, Outline: true), MapFrame.Around(area, 24));
     }
+
+    private const double GoalDoneAge = 0.6;
+    private const double Middle = 0.5;
 
     private static SideStretch Padded(StreetGraph graph, int street, Side side, double from, double to)
     {

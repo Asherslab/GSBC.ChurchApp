@@ -5,7 +5,7 @@
     {
         int more = context.Value.Goals.Others.Count;
         <Section>
-            <Card Title="@goal.Name" Href="@CoverageLinks.Goal(goal.Id)" Class="outreach-goal-card">
+            <Card Title="@goal.Name" Href="@CoverageLinks.Goal(goal.Id, fromOutreach: true)" Class="outreach-goal-card">
                 <GoalProgress Goal="goal" Campaign="@context.Value.CampaignOf(goal)" />
             </Card>
             @if (more > 0)

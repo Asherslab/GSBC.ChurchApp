@@ -44,9 +44,9 @@ public sealed class GoalChoiceTests
         goal.TargetOn = "2026-12-20";
         goal.Standing = new GoalStanding { Share = 0.625, OnPaceFor = "2027-01-04" };
 
-        Assert.Equal("62% · at this pace 4 January, aiming for 20 December", GoalWords.Line(goal));
+        Assert.Equal("62% · behind: at this pace done by 4 January 2027, aiming for 20 December", GoalWords.Line(goal, Today).Replace('\u00A0', ' '));
         goal.Standing.OnPaceFor = "2026-12-14";
-        Assert.Equal("62% · on pace for 14 December", GoalWords.Line(goal));
+        Assert.Equal("62% · on pace for 14 December", GoalWords.Line(goal, Today).Replace('\u00A0', ' '));
     }
 
     private static Goal Named(string name, string campaign) => new() { Id = name, Name = name, Campaign = campaign, StartsOn = "2026-11-01", Standing = new GoalStanding() };

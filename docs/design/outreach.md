@@ -273,9 +273,29 @@ masthead's navy at display size and the map supports it. Maps are `MapView` ([ma
 - **Outreach** (`/outreach`): the masthead, then your walk if one is on (a navy `Card`), or, just after saving one, *Your
   walk is saved* (a sand `Card` with a deep-aqua tick, the distance and letterboxes, *Thank you for walking* and *See it in
   My outreach*; shown until you leave the page; owner's pick A, `.impeccable/mocks/outreach-walk-saved/`, #116), the outreach day if one is on
-  (a section with *Pick a route*), then the ask: a sand box with *Got an hour? Walk from your door*, a line on how it
+  (a section with *Pick a route*), then the campaign offer, then the ask: a sand box with *Got an hour? Walk from your door*, a line on how it
   works, a `Segmented` length on strong sand, so its track shows on the sand box (30 min, 1 hr, 2 hr, Distance, then 1 to 8 km) and the block *Plan my walk*. Then the next
   outreach days and the rows My outreach and Offline maps. No map here (owner, 2026-11-17, #110: *Around you* is gone).
+- **Goals and the offer on Outreach** (owner's pick *Goals lead, the map under each*,
+  `.impeccable/mocks/outreach-phone-coverage/goal-led.html`, 2026-11-19): the campaign offer sits above the start section
+  as a sand `Card` (the outreach icon, "You're in the Carols area", "Carry Carols invitations too?", a small *Carry it* and
+  a quiet *Not today*). Under the start section, the goal that leads is a sand `Card` linking to the goal: its name at
+  title size, the campaign (or *Every campaign*) in ink 2, an 8px orange `ProgressTrack`, the share in bold then on pace
+  ("7% · at this pace 1 July, aiming for 20 December"), and the counts in ink 2 (`GoalProgress`); *N more goals* follows
+  as a link button. The *See what's been done* row (the `AppIcons.Coverage` layers icon) sits in the links group.
+- **See what's been done** (`/outreach/done`, a masthead page: *What's been done*, the campaigns shown as its note):
+  `ToggleChips` for the campaigns, then each goal as a title (the whole entry its link), `GoalProgress`, and for an area
+  goal a 10rem rounded map of its area that doesn't move (the street sides done since the goal started, by its campaign,
+  in deep aqua, newest strongest; the area dashed), a key under the first one, goals for a campaign switched off hidden;
+  then *Around you* with its sentence as the lead, the map edge to edge (38% of the screen), you, the goals'
+  areas dashed, and a key under it (a deep-aqua-to-land ramp: "Done today, fading to open again after 13 weeks").
+- **A goal** (`/outreach/done?goal=…`, solid top bar, ‹ Back): the map first, framed on the area, the letterboxes still to
+  do as round dots in orange ink (`MapLineStyle.ToDo`, light orange in dark), the sides done since it started solid,
+  each side drawn once; then the name at title-lg, the campaign, the share at display size with "done since 1 November",
+  the bar, the pace sentence ("Behind: at this pace done by 1 July 2027, aiming for 20 December"; a year only when it
+  isn't this year, a date never split over two lines), the counts, "659 letterboxes to go, dotted on the map" in orange
+  ink at 600, and the block *Plan a walk here*. ‹ Outreach when opened from the Outreach page, ‹ What's been done
+  otherwise.
 - **Your walk** (`/outreach/walk`, solid top bar): the map full width (38% of the screen, at least 14rem), framed on
   the walk, connectors as round dots, a long walk dotted and labelled, recent coverage and the start; then the figures (distance and time at headline size,
   letterboxes, bundles and *back by* in a caption), the reach note in a sand box with its two ways to get more as link

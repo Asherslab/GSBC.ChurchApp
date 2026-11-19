@@ -32,25 +32,41 @@ public sealed class PhoneCoverageTests
     }
 
     [Fact]
-    public void AGoalStillHasToDoAStreetDoneBeforeItStartedButNotOneDoneSince()
+    public void AGoalShowsAStreetDoneSinceItStartedAsDoneAndOneDoneBeforeAsStillToDo()
     {
         StreetGraph graph = Fixture.AlbanyCreek();
         int street = BusyStreet(graph);
         Goal goal = new() { Name = "Around the church", Campaign = "carols", StartsOn = "2026-11-15", Area = Around(graph, street) };
 
-        int before = ToDo(graph, goal, Done(graph, street, "carols", new DateOnly(2026, 11, 10)));
-        int since = ToDo(graph, goal, Done(graph, street, "carols", new DateOnly(2026, 11, 20)));
-        int otherCampaign = ToDo(graph, goal, Done(graph, street, "easter", new DateOnly(2026, 11, 20)));
+        GoalStreets before = For(graph, goal, Done(graph, street, "carols", new DateOnly(2026, 11, 10)));
+        GoalStreets since = For(graph, goal, Done(graph, street, "carols", new DateOnly(2026, 11, 20)));
+        GoalStreets otherCampaign = For(graph, goal, Done(graph, street, "easter", new DateOnly(2026, 11, 20)));
         goal.Campaign = "";
-        int anyCampaign = ToDo(graph, goal, Done(graph, street, "easter", new DateOnly(2026, 11, 20)));
+        GoalStreets anyCampaign = For(graph, goal, Done(graph, street, "easter", new DateOnly(2026, 11, 20)));
 
-        Assert.True(since < before);
-        Assert.Equal(before, otherCampaign);
-        Assert.Equal(since, anyCampaign);
+        Assert.True(since.ToDo.Count < before.ToDo.Count);
+        Assert.Empty(before.Done);
+        Assert.NotEmpty(since.Done);
+        Assert.Equal(before.ToDo.Count, otherCampaign.ToDo.Count);
+        Assert.Empty(otherCampaign.Done);
+        Assert.Equal(since.ToDo.Count, anyCampaign.ToDo.Count);
     }
 
-    private static int ToDo(StreetGraph graph, Goal goal, StreetCoverage coverage) =>
-        PhoneCoverage.ForGoal(graph, goal, [coverage], OutreachMarks.None, Today)!.ToDo.Count;
+    [Fact]
+    public void AStreetCountsAsInViewWhenTheMiddleOfItIs()
+    {
+        StreetGraph graph = Fixture.AlbanyCreek();
+        int street = BusyStreet(graph);
+        Routing.GeoPoint middle = graph.Projection.ToGeo(graph.PointAt(street, 0.5));
+        MapFrame aroundTheMiddle = new(middle.Lat - 0.0001, middle.Lon - 0.0001, middle.Lat + 0.0001, middle.Lon + 0.0001);
+
+        LetterboxTally inView = PhoneCoverage.Build(graph, [], ["carols"], OutreachMarks.None, RestDays, Today).In(aroundTheMiddle);
+
+        Assert.True(inView.Letterboxes >= graph.Homes(street), $"{inView.Letterboxes} letterboxes in view, {graph.Homes(street)} on the street");
+    }
+
+    private static GoalStreets For(StreetGraph graph, Goal goal, StreetCoverage coverage) =>
+        PhoneCoverage.ForGoal(graph, goal, [coverage], OutreachMarks.None, RestDays, Today)!;
 
     private static int BusyStreet(StreetGraph graph) =>
         Enumerable.Range(0, graph.StreetCount).First(street => graph.Street(street).CanDeliver && graph.Homes(street, Side.Left) >= 6 && graph.Homes(street, Side.Right) >= 6);

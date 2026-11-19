@@ -9,7 +9,7 @@ public sealed class CampaignOfferTests
     private static readonly DateOnly Today = new(2026, 12, 1);
     private static readonly GeoPoint Inside = new() { Lat = -27.345, Lng = 152.965 };
     private static readonly GeoPoint Outside = new() { Lat = -27.30, Lng = 152.90 };
-    private static readonly HashSet<string> NoneDismissed = [];
+    private static readonly IReadOnlySet<string> NoneDismissed = new HashSet<string>();
 
     [Fact]
     public void AnOngoingCampaignIsOfferedInsideItsAreaUntilItIsCarried()

@@ -9,7 +9,10 @@ public static class CoverageLinks
 {
     public const string Done = "outreach/done";
 
-    public static string Goal(string goalId) => $"outreach/done?goal={Uri.EscapeDataString(goalId)}";
+    public const string FromOutreach = "outreach";
+
+    public static string Goal(string goalId, bool fromOutreach = false) =>
+        $"outreach/done?goal={Uri.EscapeDataString(goalId)}{(fromOutreach ? $"&from={FromOutreach}" : "")}";
 
     public static string Showing(IEnumerable<string> campaigns) => $"outreach/done?campaigns={Uri.EscapeDataString(string.Join(',', campaigns))}";
 

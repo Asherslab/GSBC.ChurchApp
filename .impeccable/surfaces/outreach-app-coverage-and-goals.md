@@ -25,7 +25,8 @@ area dashed in navy.
 STORY: On Outreach, under Got an hour?, the goal that matters to you: its name, a bar, "62% of 4,180 letterboxes · on
 pace for 14 December", and *2 more goals*. *See what's been done* lists every goal with its sentence and bar, an area
 goal with a small map of its area under it, then *Around you* on a bigger map. Tap a goal: its area fills the map, the
-streets still to do dotted, the figure large, *Walk from here*.
+streets still to do dotted, the figure large, *Plan a walk here* (the sketch's *Walk from here*, renamed because a
+goal outside where you are doesn't start from here; finish review 2026-11-19).
 
 FIRST VIEWPORT: Outreach page: masthead, the start section, the featured goal's sand box. What's been done: masthead
 "What's been done" with the campaigns shown and when it last synced, the campaign chips, the first goal and its map.

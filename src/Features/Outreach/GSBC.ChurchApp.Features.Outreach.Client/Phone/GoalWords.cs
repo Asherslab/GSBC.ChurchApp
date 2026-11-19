@@ -6,19 +6,20 @@ namespace GSBC.ChurchApp.Features.Outreach.Client.Phone;
 public static class GoalWords
 {
     private static readonly CultureInfo English = CultureInfo.InvariantCulture;
+    private const char KeptTogether = '\u00A0';
 
-    public static int Percent(Goal goal) => (int)Math.Floor(Math.Clamp(goal.Standing?.Share ?? 0, 0, 1) * 100);
+    private static int Percent(Goal goal) => (int)Math.Floor(Math.Clamp(goal.Standing?.Share ?? 0, 0, 1) * 100);
 
     public static string Share(Goal goal) => $"{Percent(goal)}%";
 
-    public static string Day(DateOnly day) => day.ToString("d MMMM", English);
+    private static string Day(DateOnly day, DateOnly today) => day.ToString(day.Year == today.Year ? "d MMMM" : "d MMMM yyyy", English).Replace(' ', KeptTogether);
 
-    public static string? Area(Goal goal) =>
+    private static string? Area(Goal goal) =>
         GoalChoice.HasArea(goal) && goal.Standing is { AreaLetterboxes: > 0 } standing
             ? $"{OutreachWords.Count(standing.AreaLetterboxesDone)} of {OutreachPhoneWords.Letterboxes(standing.AreaLetterboxes)} in the area"
             : null;
 
-    public static string? Number(Goal goal) => goal.Counts switch
+    private static string? Number(Goal goal) => goal.Counts switch
     {
         GoalCounts.Letterboxes => $"{OutreachWords.Count(Counted(goal))} of {OutreachPhoneWords.Letterboxes(goal.Target)}",
         GoalCounts.Tracts => $"{OutreachWords.Count(Counted(goal))} of {OutreachWords.Plural(goal.Target, "tract", "tracts")} handed out",
@@ -26,22 +27,22 @@ public static class GoalWords
         _ => null,
     };
 
-    public static string Since(Goal goal) =>
-        OutreachRules.DateOf(goal.StartsOn) is { } starts ? $"since {Day(starts)}" : "";
+    public static string Since(Goal goal, DateOnly today) =>
+        OutreachRules.DateOf(goal.StartsOn) is { } starts ? $"since {Day(starts, today)}" : "";
 
-    public static string Pace(Goal goal)
+    public static string Pace(Goal goal, DateOnly today)
     {
         DateOnly? target = OutreachRules.DateOf(goal.TargetOn);
         if (OutreachRules.DateOf(goal.Standing?.ReachedOn) is { } reached)
-            return $"reached on {Day(reached)}";
+            return $"reached on {Day(reached, today)}";
         if (target is null)
-            return Since(goal);
+            return Since(goal, today);
         if (OutreachRules.DateOf(goal.Standing?.OnPaceFor) is not { } pace)
-            return $"by {Day(target.Value)}";
-        return pace <= target ? $"on pace for {Day(pace)}" : $"at this pace {Day(pace)}, aiming for {Day(target.Value)}";
+            return $"by {Day(target.Value, today)}";
+        return pace <= target ? $"on pace for {Day(pace, today)}" : $"behind: at this pace done by {Day(pace, today)}, aiming for {Day(target.Value, today)}";
     }
 
-    public static string Line(Goal goal) => string.Join(" · ", new[] { Share(goal), Pace(goal) }.Where(part => part.Length > 0));
+    public static string Line(Goal goal, DateOnly today) => string.Join(" · ", new[] { Share(goal), Pace(goal, today) }.Where(part => part.Length > 0));
 
     public static string Detail(Goal goal) => string.Join(" · ", new[] { Area(goal), Number(goal) }.OfType<string>());
 
@@ -60,9 +61,9 @@ public static class GoalWords
 
     public static string Lately(int restDays) => restDays % 7 == 0 ? OutreachWords.Plural(restDays / 7, "week", "weeks") : OutreachWords.Plural(restDays, "day", "days");
 
-    public static string Shown(IReadOnlyList<string> shown, OutreachNow now)
+    public static string Shown(IReadOnlyList<string> shown, IReadOnlyList<Campaign> choices)
     {
-        List<string> names = [.. shown.Select(now.CampaignOf).OfType<Campaign>().Select(campaign => campaign.Name)];
+        List<string> names = [.. choices.Where(campaign => shown.Contains(campaign.Id)).Select(campaign => campaign.Name)];
         return names.Count switch
         {
             0 => "Streets done lately and what's still open",

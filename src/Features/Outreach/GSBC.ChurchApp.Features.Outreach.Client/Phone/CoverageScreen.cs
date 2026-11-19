@@ -78,15 +78,14 @@ public sealed class CoverageScreen(OutreachStore store, OutreachGoals goals, Whe
             built.TryGetValue(region.Id, out CoverageMap? map) ? map : built[region.Id] = PhoneCoverage.Build(graph, now.Coverage, shown, marks, now.Settings.RestDays, today);
 
         Dictionary<string, AreaMap> goalMaps = [];
-        foreach (Goal each in goalsShown.All.Where(GoalChoice.HasArea))
+        foreach (Goal each in goalsShown.All.Where(GoalChoice.HasArea).Where(each => each == goal || Showing(each, shown)))
         {
             bool focused = each == goal;
             if (await Region(RegionFor(now, each, point, shown), keep: focused) is not ({ } kept, { } graph))
                 continue;
-            if (PhoneCoverage.ForGoal(graph, each, now.Coverage, marks, today) is not { } streets)
+            if (PhoneCoverage.ForGoal(graph, each, now.Coverage, marks, now.Settings.RestDays, today) is not { } streets)
                 continue;
-            CoverageMap map = Built(kept.Region, graph);
-            IReadOnlyList<MapLine> lines = focused ? [.. map.Within(streets.Frame), .. streets.ToDo] : map.Within(streets.Frame);
+            IReadOnlyList<MapLine> lines = focused ? [.. streets.Done, .. streets.ToDo] : streets.Done;
             goalMaps[each.Id] = new AreaMap(regions.SourceFor(kept), lines, [streets.Area], streets.Frame);
         }
 
@@ -108,6 +107,8 @@ public sealed class CoverageScreen(OutreachStore store, OutreachGoals goals, Whe
         return new CoverageScreenView(CoverageState.Ready, now, choosable, shown, goalsShown, null, goalMaps, aroundMap, you, offline);
     }
 
+    public static bool Showing(Goal goal, IReadOnlyList<string> shown) => goal.Campaign.Length == 0 || shown.Contains(goal.Campaign);
+
     public static IReadOnlyList<string> Shown(IReadOnlyList<string>? asked, IReadOnlyList<string> carried, IReadOnlyList<Campaign> choosable)
     {
         HashSet<string> known = [.. choosable.Select(campaign => campaign.Id)];
@@ -119,7 +120,7 @@ public sealed class CoverageScreen(OutreachStore store, OutreachGoals goals, Whe
     {
         if (goal is not null && GoalChoice.HasArea(goal))
         {
-            RoutingPoint middle = new(goal.Area.Average(point => point.Lat), goal.Area.Average(point => point.Lng));
+            RoutingPoint middle = new(goal.Area.Average(corner => corner.Lat), goal.Area.Average(corner => corner.Lng));
             return RegionMaps.RegionAt(now.Regions, middle) ?? now.Regions.FirstOrDefault(region => goal.Regions.Contains(region.Id));
         }
         if (here is { } point && RegionMaps.RegionAt(now.Regions, point) is { } around)
