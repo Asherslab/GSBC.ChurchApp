@@ -429,6 +429,48 @@ list: each adds its own reader class instead of editing the store's list, or the
 **For the owner, outside the repo:** connecting Metabase to the `reporting` views in UAT and production (the cluster and
 the login's secret).
 
+### Walking on the phone (built 2026-11-19, slice D)
+
+Design questions 1–4 went to the decision page. The owner re-rolled the first hand ("while powerful, this feels
+convoluted. I'd like these things to be more streamlined and simple. Positives should be *much* easier to put in than
+negatives (no junk mail, etc)") and picked **The map and one bar** (`.impeccable/mocks/outreach-v2-walking/`, board E).
+That replaces some of the defaults above:
+
+- **Starting (question 1):** the Outreach page has one navy *Go for a walk* card with the *Letterboxing* switch on it
+  (so the walker sees it before every start, the interview's "ask each time") and *Start walking*, which starts a Just
+  walk where you are (`JustWalking`). Under it, *Plan a route* (the plan page, where the length is chosen) and *Log
+  tracts*. The "Got an hour?" box and its length choice moved to the plan page. The card is hidden while a walk is on.
+- **The walking screen (question 2), on every walk, planned or not:** the map fills the screen under a navy top bar.
+  Chips along the map's top: the time (tap to pause; "Paused · Carry on" while paused), *Letterboxing* in aqua while
+  it's on, or a *Start letterboxing* button while it's off, and *Follow me* once the map is dragged. One floating bar
+  at the foot: the street and distance, a planned walk's side, letterboxes to go and next turn with its progress, then
+  **+ Spoke** and **+ Handed out** as the two big buttons, and ⋯. ⋯ holds *Finish the walk*, *At a door*, *No junk
+  mail* (letterboxing only), *Not a home, or wrong on the map*, *Skipped this bit* (planned walks), *Stop
+  letterboxing* and *Follow me*. **Handed one out is a main button, not in ⋯** (the default above), and *At a door* is
+  in ⋯, since the positives come first. Turning letterboxing on is one tap; turning it off is in ⋯. A Just walk's
+  line is drawn as walked while letterboxing, plain grey (the walked colour) while not, and in dots where it was driven
+  (`WalkTrack`).
+- **At a door:** *Spoke with them* (first), *Knocked, no answer*, *They want nothing to do with it* (asks once).
+  *Spoke with them* counts the door and the conversation and opens the conversation sheet with the address; the
+  follow-up is the sheet's *They'd like someone to get in touch*, so the door sheet no longer asks for contacts itself.
+- **The conversation (question 3):** half a sheet. *What happened* as four chips and *Their first name*; *A prayer
+  point, or get in touch* opens the prayer point and *They'd like someone to get in touch* (then *They agreed to us
+  keeping their details* and the phone or email). Every **+ Spoke** records a conversation at once (an empty one,
+  with the walk's id), and the sheet fills it in, so a tap on the Lock Screen can be filled in from My outreach later.
+  *Undo* takes the count back and deletes that conversation. Closing the sheet on a walk keeps what was typed.
+- **The end of a walk (question 4), every walk:** the walk on the map, with one card: *Well walked*, the good news in
+  one line (letterboxes, doors, spoken to, handed out), distance and time, "3.2 km driven or on transport, left out
+  (the dotted line)" when there was any, *Check the streets* (a sheet with each street to untick: the streets the app
+  saw on a Just walk, the plan's streets on a planned one) and *Save the walk*.
+- **Log tracts** is a sheet from the Outreach page and My outreach: how many, *For* (the campaigns you carry first,
+  only when there's more than one), *When* (today, yesterday or a day in the last week, as a choice rather than a
+  calendar), and *Add a conversation* (the same sheet).
+- **My outreach** lists *People you spoke to* and *Tracts you logged*, newest first, each opening to change it and
+  with ⋯ *Change* and *Delete* (asking once; deleting a log deletes its conversations), then your walks. Totals add
+  tracts handed out.
+- **The Live Activity:** just **+ Spoke** and **+ Handed out** (the owner accepted Pause and Finish living in the app).
+  A Just walk shows the street, "Letterboxing" or "Not letterboxing" and its distance and counts, with no "to go".
+
 ### Engine v2 (built 2026-11-18, slice B)
 
 What `Outreach.Routing` now gives the phone and the server; wave 2 builds the screens on it.

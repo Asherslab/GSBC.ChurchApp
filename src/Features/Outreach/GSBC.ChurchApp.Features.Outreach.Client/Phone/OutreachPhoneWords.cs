@@ -42,6 +42,20 @@ public static class OutreachPhoneWords
 
     public static string HandedOut(int count) => $"{OutreachWords.Count(count)} handed out";
 
+    public static string GoodNews(int letterboxes, int doors, int spokenTo, int handedOut)
+    {
+        List<string> parts = [];
+        if (letterboxes > 0)
+            parts.Add(Letterboxes(letterboxes));
+        if (doors > 0)
+            parts.Add(Doors(doors));
+        if (spokenTo > 0)
+            parts.Add($"{OutreachWords.Count(spokenTo)} spoken to");
+        if (handedOut > 0)
+            parts.Add(HandedOut(handedOut));
+        return parts.Count == 0 ? Letterboxes(0) : string.Join(" · ", parts);
+    }
+
     public static string Tracts(int count) => $"{OutreachWords.Plural(count, "tract", "tracts")} handed out";
 
     public static string Talk(ConversationDraft talk) => Talk(talk.FirstName);

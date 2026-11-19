@@ -20,7 +20,7 @@
     <ChildContent>
         @if (Streets.Count == 0)
         {
-            <EmptyState Icon="footprints" Title="No streets to check" Body="@(State.Letterboxing || !State.Freeform ? "The app didn't see you walk a street with letterboxes." : "Letterboxing was off, so no streets were marked.")" />
+            <EmptyState Icon="footprints" Title="No streets to check" Body="@(Letterboxed || !State.Freeform ? "The app didn't see you walk a street with letterboxes." : "Letterboxing was off, so no streets were marked.")" />
         }
         else
         {
@@ -58,6 +58,8 @@
     [Parameter] public EventCallback OnSaved { get; set; }
 
     private WalkState State => View.State!;
+
+    private bool Letterboxed => State.Switches.Count == 0 || State.Switches.Any(change => change.On) || State.Switches[0].At > State.StartedAt;
 
     private IReadOnlyList<EndStreet> Streets => _streets;
 
@@ -97,7 +99,7 @@
             <p class="outreach-bar__line">@OutreachPhoneWords.Distance(View.Progress?.Metres ?? 0) walked · @OutreachPhoneWords.Duration(View.Progress?.Elapsed ?? TimeSpan.Zero) · @View.Carrying</p>
             @if (drivenMetres > 0)
             {
-                <p class="outreach-bar__line"><Icon Name="car" />@($"{OutreachPhoneWords.Distance(drivenMetres)} driven or on transport, left out (the dotted line)")</p>
+                <p class="outreach-bar__note"><Icon Name="car" /><span>@($"{OutreachPhoneWords.Distance(drivenMetres)} driven or on transport, left out (the dotted line)")</span></p>
             }
             @if (View.Failed > 0)
             {
@@ -119,17 +121,7 @@
         : _kept.Count == _streets.Count ? $"{OutreachWords.Plural(_streets.Count, "street", "streets")}, all ticked"
         : $"{_kept.Count} of {OutreachWords.Plural(_streets.Count, "street", "streets")} ticked";
 
-    private string Totals()
-    {
-        List<string> parts = [OutreachPhoneWords.Letterboxes(Walk.LetterboxesOf(_kept))];
-        if (State.Doors > 0)
-            parts.Add(OutreachPhoneWords.Doors(State.Doors));
-        if (State.Conversations > 0)
-            parts.Add($"{OutreachWords.Count(State.Conversations)} spoken to");
-        if (State.Tracts > 0)
-            parts.Add(OutreachPhoneWords.HandedOut(State.Tracts));
-        return string.Join(" · ", parts);
-    }
+    private string Totals() => OutreachPhoneWords.GoodNews(Walk.LetterboxesOf(_kept), State.Doors, State.Conversations, State.Tracts);
 
     private void Toggle(int index, bool on)
     {

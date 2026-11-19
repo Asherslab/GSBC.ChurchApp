@@ -193,6 +193,7 @@ struct TurnGlyph: View {
         case .finding: return "footprints"
         case .done: return "check"
         case .walking, .paused:
+            guard state.planned else { return "footprints" }
             switch state.turn {
             case .left: return "arrow-left"
             case .right: return "arrow-right"

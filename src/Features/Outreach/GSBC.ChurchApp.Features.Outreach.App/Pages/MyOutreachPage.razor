@@ -32,7 +32,7 @@
                 </Section>
             }
             <Section First="@(view.Waiting + view.Failed == 0)">
-                <p class="outreach-figures__big">@OutreachPhoneWords.Letterboxes(view.Letterboxes)</p>
+                <p class="outreach-figures__big">@OutreachPhoneWords.GoodNews(view.Letterboxes, view.Doors, view.Conversations, view.HandedOut)</p>
                 <p class="outreach-figures__line">@Totals(view)</p>
                 <div class="outreach-start__links">
                     <Button Variant="ButtonVariant.Link" Icon="pencil" OnClick="() => Log(null)">Log tracts</Button>
@@ -155,17 +155,8 @@
             ? $"{OutreachWords.Plural(view.Failed, "change", "changes")} from your outreach couldn't be sent yet. They're kept on this phone."
             : $"{OutreachWords.Plural(view.Waiting, "change", "changes")} from your outreach {(view.Waiting == 1 ? "is" : "are")} waiting for signal. They send by themselves.";
 
-    private static string Totals(MyOutreachView view)
-    {
-        List<string> parts = [OutreachWords.Plural(view.Walks.Count, "walk", "walks"), OutreachPhoneWords.Distance(view.Metres)];
-        if (view.Doors > 0)
-            parts.Add(OutreachPhoneWords.Doors(view.Doors));
-        if (view.Conversations > 0)
-            parts.Add(OutreachWords.Plural(view.Conversations, "conversation", "conversations"));
-        if (view.HandedOut > 0)
-            parts.Add(OutreachPhoneWords.Tracts(view.HandedOut));
-        return string.Join(" · ", parts);
-    }
+    private static string Totals(MyOutreachView view) =>
+        $"{OutreachWords.Plural(view.Walks.Count, "walk", "walks")} · {OutreachPhoneWords.Distance(view.Metres)}";
 
     private static string LogLine(MyOutreachView view, LoggedOutreach log)
     {

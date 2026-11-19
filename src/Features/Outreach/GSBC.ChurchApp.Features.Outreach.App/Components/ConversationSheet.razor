@@ -84,9 +84,9 @@
     private void Toggle(ToggleChip<WhatHappened> chip)
     {
         if (chip.On)
-            _happened.Add(chip.Value);
-        else
             _happened.Remove(chip.Value);
+        else
+            _happened.Add(chip.Value);
         _touched = true;
     }
 

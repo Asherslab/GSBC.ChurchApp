@@ -103,9 +103,8 @@
 
     private static string Saved(WalkHistoryEntry walk)
     {
-        string done = walk.Mode == WalkMode.Doorknock ? OutreachPhoneWords.Doors(walk.Doors) : OutreachPhoneWords.Letterboxes(walk.Letterboxes);
-        string distance = OutreachPhoneWords.Distance(walk.Metres);
-        return distance == OutreachPhoneWords.Distance(0) ? $"{done}. Thank you for walking." : $"{distance} and {done}. Thank you for walking.";
+        string done = OutreachPhoneWords.GoodNews(walk.Letterboxes, walk.Doors, walk.Conversations, walk.Tracts);
+        return walk.Metres == 0 ? $"{done}. Thank you for walking." : $"{OutreachPhoneWords.Distance(walk.Metres)}: {done}. Thank you for walking.";
     }
 
     private async Task JustWalkAsync()

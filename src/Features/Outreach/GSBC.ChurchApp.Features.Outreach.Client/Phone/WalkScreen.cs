@@ -60,11 +60,19 @@ public sealed class WalkScreen(WalkSession walk, OutreachStore store, RegionMaps
     private const int StreetPadding = 56;
     private const int StreetZoom = 18;
     private const int RoutePadding = 32;
+    private const int UnderTheBar = 150;
+    private const int UnderTheEnd = 400;
 
     private static MapFrame Frame(WalkState state, WalkProgress? progress, MapYou? you, IReadOnlyList<MapLine> own)
     {
+        MapFrame frame = Framed(state, progress, you, own);
+        return state.Finished ? frame : frame with { BottomPadding = UnderTheBar };
+    }
+
+    private static MapFrame Framed(WalkState state, WalkProgress? progress, MapYou? you, IReadOnlyList<MapLine> own)
+    {
         if (state.Finished && own.Count > 0)
-            return MapFrame.Around([.. own.SelectMany(line => line.Points)], RoutePadding);
+            return MapFrame.Around([.. own.SelectMany(line => line.Points)], RoutePadding) with { BottomPadding = UnderTheEnd };
         IEnumerable<MapPoint> Line(SavedStep? step) => step?.Line.Select(point => new MapPoint(point[0], point[1])) ?? [];
         if (you is not null && progress?.Now is { } now)
             return MapFrame.Around([you.Point, .. Line(now.Step), .. Line(progress.Next?.Step)], StreetPadding, StreetZoom);
