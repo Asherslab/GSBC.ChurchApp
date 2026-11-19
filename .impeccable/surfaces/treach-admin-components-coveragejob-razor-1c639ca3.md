@@ -26,13 +26,13 @@ no permission to change coverage (no Old maps tab); goals: none, behind, on pace
 THESIS: Old paper maps are entered where coverage lives: Coverage's drawer has two tabs, What's done and Old maps, and a
 pile goes through as a sitting where campaign and month stay put. Refuses a separate job, or a wizard per map.
 
-OWN-WORLD: The admin panel's own: white drawer, `TabStrip` underline in orange, sand panel for the map in hand, navy
-primary in the white foot; chosen streets drawn as Chosen lines; goal bars in accent with an ink pace tick.
+OWN-WORLD: The admin panel's own: white drawer, `TabStrip` underline in orange, white panel ruled in a hairline for the map in hand (sand fields and quiet buttons vanish on sand), navy
+primary in the white foot; chosen streets drawn as Chosen lines; goal bars in accent with an ink pace tick, a goal behind in marker ink.
 
 STORY: Staff open Coverage → Old maps, choose campaign and month, click, brush or draw round the streets on a paper map,
 watch the count climb, press Save, start the next map, and repeat; any map entered by mistake is deleted from the list.
 
-FIRST VIEWPORT: drawer: Coverage head, tabs, campaign and month fields, the sand panel (map name, street sides ·
+FIRST VIEWPORT: drawer: Coverage head, tabs, campaign and month fields, the white panel (map name, street sides ·
 letterboxes, the three tools), the list of old maps entered; foot: Clear and Save, start the next map. Goals: sections
 Behind, On pace, No date, Reached folded.
 

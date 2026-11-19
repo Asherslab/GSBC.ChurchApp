@@ -57,9 +57,9 @@ The settings in the work area, each group a `Section Grouped` card with short fi
 single large map admin panel … a map, with a good overlay with tools/etc, collapsable panes … all in one place"). It
 replaced the Coverage, Places, Areas and Reports tabs, the Map areas pages under Settings and the planner's own page.
 
-- **The dock** (80px, white, ruled off): Coverage, Places, Saved areas, Reports (counting new ones), Map areas, then a
-  rule and Plan a day. Each shows only to those who may use it (Places: settings or review; Saved areas and Plan a day:
-  plan; Reports: review; Map areas: `outreach.maps.manage`). The open job is in Selected Fill with an orange bar at its
+- **The dock** (80px, white, ruled off): Coverage, Places, Goals, Saved areas, Reports (counting new ones), Map areas,
+  then a rule and Plan a day. Each shows only to those who may use it (Places: settings or review; Goals, Saved areas and
+  Plan a day: plan; Reports: review; Map areas: `outreach.maps.manage`). The open job is in Selected Fill with an orange bar at its
   edge; pressing it again folds its drawer away, and the drawer's own chevron does too.
 - **The drawer** (320px, 280px at 1200px and under; planning a day 440px, 380px at 1360px and under, 340px at 1200px
   and under; white, ruled off): a `PaneHead` naming the job, its list or settings, and a white foot ruled off by a
@@ -96,6 +96,40 @@ replaced the Coverage, Places, Areas and Reports tabs, the Map areas pages under
   tab (session storage); the panel's side is kept on the computer (local storage). Tools, cards, legends and pins keep
   clear of the panel, the card sits below *Leave full map*, and the button moves beside the panel when it's on the
   right. Framing leaves room for the panel (see *Where it looks* in [maps.md](maps.md)).
+
+### Goals, and entering the old paper maps (2026-11-19)
+The owner's pick *Old maps as a Coverage tab; goals in sections by pace* (`.impeccable/mocks/outreach-v2-admin-map/`,
+`sitting-tab.html`). Product detail: [outreach.md](../features/outreach.md), *Admin map v2*.
+
+- **Coverage's two tabs:** under its `PaneHead`, a `TabStrip` *What's done* | *Old maps*, the second only with
+  `outreach.coverage.expire`. Changing tab with streets chosen asks first.
+- **Old maps** is a sitting through a pile: *Campaign* and *Month on the map* stay set from one paper map to the next.
+  Below them, a white panel ruled in a hairline holds the map in hand: its name in bold (the suburb most of its streets
+  are in and the month, "Albany Creek, March 2025"), the count in caption ("12 street sides · 340 letterboxes", or how
+  to choose before any) with *Undo the last change* as a link at its right (a click, a stroke or a loop), then *Brush
+  along streets* and *Draw round streets* as small quiet buttons, then *Name it…* (a link that opens *Name in the list*).
+  A click toggles a street; chosen streets draw as `MapLineStyle.Chosen`. Brushing goes a stroke at a time and the
+  `MapDrawBar`'s Cancel reads *Done* (`CancelLabel`). The foot is the `SaveBar` `New`: *Clear* and *Save, next map*;
+  after a save its status line says "Saved Albany Creek, March 2025. Choose the next map's streets."
+- **Old maps entered** (a group heading under the panel) lists every batch as a `ListRow`, newest month first (name
+  over month, campaign and letterboxes); a row shows its area dashed in ink on the map, and its ⋯ has *Delete these
+  old records…* (red, asking once in a `Sheet`: who entered it, what loses its date, that walks aren't touched).
+- **Goals** is a dock job (`outreach.plan`), after Places. The drawer lists goals as `ListRow`s (name over campaign, the bar below)
+  in sections by pace: *Behind*, *On pace*, *Too early to tell*, *No date*, then *Reached · 3* folded behind a chevron
+  link. *Add a goal* sits in the foot. A goal's card is its record, with the large `GoalProgress` (the share at display
+  size, "done since …") over its fields.
+- **`GoalProgress`** (Outreach.Client) is shared by the phone and the panel: a `ProgressTrack` with a `Mark`, an ink
+  tick for where it should be by now (titled so), then the share and the pace in caption. The panel's bars are deep
+  aqua (`Accent`), the phone's stay in the marker; a goal behind has its line in marker ink at 600.
+- **Cut along a line** is on every drawn area (a saved area, a skipped area, an area round a report, a goal's, a
+  campaign's, a day's) with `MapCutBar`. After a cut along a line drawn by hand, the card shows `SavedLineOffer`: a sand
+  box with *Name of the line*, *Not now* (link, left) and *Save the line* (small quiet, right). Saved lines are listed
+  under *Lines that cut areas* in Saved areas, each with *Delete this line…* in its ⋯.
+- **A campaign's area** is a hidden job (`?job=campaign-area&campaign=…`) opened from the campaign record's *Where it's
+  for*: draw it, cut it, or *Or use an area already drawn* (a saved area or a goal's); *Clear the area* makes it a
+  campaign for anywhere; the `SaveBar` saves the campaign and Cancel goes back to it.
+- **The drawer's fold chevron** now sits inside the drawer body and scrolls with it, so a tab strip or long head never
+  runs under it.
 
 ## Days
 The same `Workbench` as Campaigns. *New outreach day* in the title band.
