@@ -15,19 +15,31 @@
 {
     <StableSection SectionName="@OutreachMap.DrawerSection">
         @Head
-        <p class="outreach-old-maps__lead">Enter a pile of paper maps in one go. The campaign and month stay for the next map.</p>
+        <p class="outreach-old-maps__lead">Enter a pile of paper maps in one go. The campaign and month stay for the next map; its streets count as done in the middle of that month.</p>
         <div class="outreach-map__stack">
             <SelectField Label="Campaign" Options="CampaignOptions" Value="@_campaign" ValueChanged="campaign => _campaign = campaign" />
-            <SelectField Label="Month on the map" Options="MonthOptions" Value="@_month.Value" ValueChanged="ChooseMonth"
-                         Hint="Its streets count as done in the middle of that month." />
+            <SelectField Label="Month on the map" Options="MonthOptions" Value="@_month.Value" ValueChanged="ChooseMonth" />
             <section class="outreach-old-map" aria-label="The map you're entering">
                 <p class="outreach-old-map__name">@Name</p>
-                <p class="outreach-old-map__count" role="status">@CountLine</p>
+                <p class="outreach-old-map__count" role="status">
+                    @CountLine
+                    @if (_streets.CanUndo)
+                    {
+                        <Button Variant="ButtonVariant.Link" OnClick="Undo">Undo the last change</Button>
+                    }
+                </p>
                 <div class="outreach-map__foot-actions">
                     <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.PaintStreets" OnClick="Brush">Brush along streets</Button>
                     <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.LassoStreets" OnClick="DrawRound">Draw round streets</Button>
                 </div>
-                <TextField Label="Name in the list" @bind-Value="_name" MaxLength="80" Placeholder="@AutoName" Hint="Optional. Without one it's named after the suburb and month." />
+                @if (_naming || _name.Length > 0)
+                {
+                    <TextField Label="Name in the list" @bind-Value="_name" MaxLength="80" Placeholder="@AutoName" Hint="Without one it's named after the suburb and month." />
+                }
+                else
+                {
+                    <Button Variant="ButtonVariant.Link" Class="outreach-old-map__name-it" OnClick="() => _naming = true">Name it…</Button>
+                }
             </section>
             <Notice Tone="NoticeTone.Warning" Text="@_problem" />
             <h3 class="area-desk__group">Old maps entered</h3>
@@ -40,7 +52,7 @@
     </StableSection>
     <StableSection SectionName="@OutreachMap.FootSection">
         <SaveBar New="true" Label="Save, next map" CancelLabel="Clear" Busy="_busy" OnSave="SaveAsync" OnCancel="Clear"
-                 Blocked="@(_streets.Streets == 0 ? "Choose its streets first." : null)" />
+                 Blocked="@BlockedLine" />
     </StableSection>
 }
 
@@ -53,7 +65,8 @@
     private OldMapMonth _month;
     private string _name = "";
     private string _id = NewId();
-    private bool _busy;
+    private bool _busy, _naming;
+    private string? _lastSaved;
     private string? _problem;
     private OldRecordBatch? _shown;
 
@@ -70,6 +83,9 @@
     private string AutoName => OldMapWords.Name(_streets.MostlyIn(), _month);
 
     private string Name => _name.Trim() is { Length: > 0 } typed ? typed : AutoName;
+
+    private string? BlockedLine =>
+        _streets.Streets > 0 ? null : _lastSaved is { } saved ? $"Saved {saved}. Choose the next map's streets." : "Choose its streets first.";
 
     private string CountLine => _streets.Streets == 0
         ? "Click streets on the map, brush along them, or draw round them."
@@ -109,7 +125,7 @@
     public void LetGo()
     {
         _streets.Clear();
-        (_name, _problem) = ("", null);
+        (_name, _problem, _naming) = ("", null, false);
         Map.Redraw();
     }
 
@@ -137,9 +153,15 @@
         Chosen();
     }
 
+    private void Undo()
+    {
+        _streets.Undo();
+        Chosen();
+    }
+
     private void Chosen()
     {
-        _problem = null;
+        (_problem, _lastSaved) = (null, null);
         if (_streets.Streets > 0)
             Map.Choose(Layer);
         Map.Redraw();
@@ -168,8 +190,10 @@
                 Name = Name,
                 Stretches = [.. _streets.Stretches()],
             });
+            string saved = Name;
             _id = NewId();
             Clear();
+            _lastSaved = saved;
             if (_live is not null)
                 await _live.ReloadAsync();
         }

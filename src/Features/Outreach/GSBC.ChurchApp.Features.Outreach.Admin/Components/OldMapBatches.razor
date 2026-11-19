@@ -1,4 +1,3 @@
-@using GSBC.ChurchApp.Platform.Icons
 @inject OutreachDeskClient Outreach
 
 @if (Batches.Count > 0)
@@ -6,7 +5,7 @@
     <div class="outreach-map__list" role="list" aria-label="Old maps entered">
         @foreach (OldRecordBatch batch in Batches)
         {
-            <ListRow Title="@batch.Name" Subtitle="@Line(batch)" Icon="@AppIcons.OldMaps" OnClick="() => OnShow.InvokeAsync(batch)" Current="@(Shown == batch.Id)"
+            <ListRow Title="@batch.Name" Subtitle="@Line(batch)" OnClick="() => OnShow.InvokeAsync(batch)" Current="@(Shown == batch.Id)"
                      Actions="@([this.Item("Delete these old records…", () => _deleting = batch, "trash-2", "Takes its streets' dates away", danger: true)])" />
         }
     </div>

@@ -35,14 +35,16 @@
                             AriaLabel="@(Open ? "Fold this away" : "Show the panel")" Expanded="Open" OnClick="() => OpenChanged.InvokeAsync(!Open)" />
                 </div>
             }
-            else
-            {
-                <Button Variant="ButtonVariant.Quiet" Icon="@AppIcons.HideDrawer" Small="true" Class="map-workspace__fold" Tooltip="Fold this away" AriaLabel="Fold this away"
-                        OnClick="() => OpenChanged.InvokeAsync(false)" />
-            }
             @if (Open)
             {
-                <div class="map-workspace__body">@Drawer</div>
+                <div class="map-workspace__body">
+                    @if (!_full)
+                    {
+                        <Button Variant="ButtonVariant.Quiet" Icon="@AppIcons.HideDrawer" Small="true" Class="map-workspace__fold" Tooltip="Fold this away" AriaLabel="Fold this away"
+                                OnClick="() => OpenChanged.InvokeAsync(false)" />
+                    }
+                    @Drawer
+                </div>
                 @if (DrawerFoot is not null)
                 {
                     <div class="map-workspace__foot">@DrawerFoot</div>

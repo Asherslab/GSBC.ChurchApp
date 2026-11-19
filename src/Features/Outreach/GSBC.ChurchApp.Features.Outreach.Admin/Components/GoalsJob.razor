@@ -37,7 +37,7 @@
                                 {
                                     <ListRow Title="@goal.Name" Subtitle="@GoalWords.CampaignName(goal, desk.Campaigns)" Current="@(_editing?.Id == goal.Id)" OnClick="() => OpenAsync(goal, fly: true)">
                                         <Below>
-                                            <GoalProgress Goal="goal" />
+                                            <GoalProgress Goal="goal" Accent="true" />
                                         </Below>
                                     </ListRow>
                                 }
@@ -64,7 +64,7 @@
                                   Actions="CardActions" OnClose="CloseAsync" />
                         @if (!IsNew)
                         {
-                            <GoalProgress Goal="editing" Large="true" />
+                            <GoalProgress Goal="editing" Accent="true" Large="true" />
                         }
                         <SavedLineOffer />
                         <div class="outreach-map__stack">

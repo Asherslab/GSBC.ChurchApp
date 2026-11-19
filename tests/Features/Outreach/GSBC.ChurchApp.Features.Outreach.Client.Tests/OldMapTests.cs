@@ -27,7 +27,7 @@ public sealed class OldMapTests
     }
 
     [Fact]
-    public void BrushingAlongAStreetChoosesItAndClickingItAgainTakesItAway()
+    public void BrushingAlongAStreetChoosesItClickingItAgainTakesItAwayAndUndoPutsEachBack()
     {
         StreetGraph graph = Fixture.AlbanyCreek();
         int street = Enumerable.Range(0, graph.StreetCount).First(each => graph.Street(each).CanDeliver && graph.Homes(each) > 10 && graph.Street(each).Length > 150);
@@ -39,6 +39,11 @@ public sealed class OldMapTests
         Assert.True(chosen.Has(graph, street));
         Assert.False(chosen.Toggle(graph, street));
         Assert.False(chosen.Has(graph, street));
+        chosen.Undo();
+        Assert.True(chosen.Has(graph, street));
+        chosen.Undo();
+        Assert.Equal(0, chosen.Streets);
+        Assert.False(chosen.CanUndo);
     }
 
     [Fact]

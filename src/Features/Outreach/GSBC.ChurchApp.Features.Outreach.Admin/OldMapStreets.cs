@@ -13,6 +13,7 @@ public sealed class OldMapStreets
     private const double BrushReachMetres = 20;
     private const double BrushStepMetres = 8;
     private readonly Dictionary<string, (StreetGraph Graph, int Street)> _chosen = [];
+    private readonly Stack<Dictionary<string, (StreetGraph Graph, int Street)>> _before = [];
 
     public int Streets => _chosen.Count;
 
@@ -20,14 +21,17 @@ public sealed class OldMapStreets
 
     public int Letterboxes => _chosen.Values.Sum(each => each.Graph.Homes(each.Street));
 
+    public bool CanUndo => _before.Count > 0;
+
     public bool Has(StreetGraph graph, int street) => _chosen.ContainsKey(Key(graph, street));
 
     public bool Toggle(StreetGraph graph, int street)
     {
         string key = Key(graph, street);
-        if (_chosen.Remove(key))
+        if (!_chosen.ContainsKey(key) && !Deliverable(graph, street))
             return false;
-        if (!Deliverable(graph, street))
+        _before.Push(new(_chosen));
+        if (_chosen.Remove(key))
             return false;
         _chosen[key] = (graph, street);
         return true;
@@ -35,14 +39,30 @@ public sealed class OldMapStreets
 
     public int Add(StreetGraph graph, IEnumerable<int> streets)
     {
+        Dictionary<string, (StreetGraph Graph, int Street)> before = new(_chosen);
         int added = 0;
         foreach (int street in streets.Where(street => Deliverable(graph, street)))
             if (_chosen.TryAdd(Key(graph, street), (graph, street)))
                 added++;
+        if (added > 0)
+            _before.Push(before);
         return added;
     }
 
-    public void Clear() => _chosen.Clear();
+    public void Undo()
+    {
+        if (!_before.TryPop(out Dictionary<string, (StreetGraph Graph, int Street)>? before))
+            return;
+        _chosen.Clear();
+        foreach ((string key, (StreetGraph Graph, int Street) street) in before)
+            _chosen[key] = street;
+    }
+
+    public void Clear()
+    {
+        _chosen.Clear();
+        _before.Clear();
+    }
 
     public IReadOnlyList<RecordStretch> Stretches() =>
     [

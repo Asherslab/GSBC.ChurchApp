@@ -1267,6 +1267,7 @@ button.text-link:disabled { color: var(--ink-3); cursor: default; }
 
 .progress-track { display: block; height: 4px; overflow: hidden; border-radius: 4px; background: var(--sand-strong); }
 .progress-track i { display: block; height: 100%; border-radius: inherit; background: var(--marker); }
+.progress-track--accent i { background: var(--accent); }
 .progress-track--marked { position: relative; overflow: visible; }
 .progress-track__mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
 
@@ -1847,8 +1848,8 @@ span.stage-pipeline__stage { pointer-events: none; }
 .map-workspace__rule { flex: none; width: 40px; height: 1px; margin: var(--space-2xs) 0; background: var(--line); }
 .map-workspace__drawer { position: relative; display: flex; flex-direction: column; width: var(--drawer); min-height: 0; border-right: 1px solid var(--line); background: var(--page); }
 .map-workspace__fold.btn { position: absolute; top: var(--space-md); right: var(--space-sm); z-index: 1; }
-.map-workspace__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: var(--space-lg) var(--space-lg) var(--space-xl); }
-.map-workspace__body > :first-child { padding-right: var(--space-3xl); }
+.map-workspace__body { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: var(--space-lg) var(--space-lg) var(--space-xl); }
+.map-workspace__fold + * { padding-right: var(--space-3xl); }
 .map-workspace__foot:empty { display: none; }
 .map-workspace__foot .save-bar__row { flex-wrap: nowrap; }
 .map-workspace__foot .save-bar__row > .btn { padding-inline: var(--space-md); }
