@@ -1,0 +1,37 @@
+@inject TimeProvider Clock
+
+<span class="outreach-goal @(Large ? "outreach-goal--large" : "")">
+    <span class="outreach-goal__for">@Campaign</span>
+    @if (Large)
+    {
+        <span class="outreach-goal__share"><strong>@GoalWords.Share(Goal)</strong> @Done</span>
+        <ProgressTrack Fraction="Goal.Standing?.Share ?? 0" Label="@($"How far {Goal.Name} has got")" Class="outreach-goal__track" />
+        @if (Pace.Length > 0)
+        {
+            <span class="outreach-goal__line">@Sentence(Pace)</span>
+        }
+    }
+    else
+    {
+        <ProgressTrack Fraction="Goal.Standing?.Share ?? 0" Label="@($"How far {Goal.Name} has got")" Class="outreach-goal__track" />
+        <span class="outreach-goal__line"><strong>@GoalWords.Share(Goal)</strong>@(Pace.Length > 0 ? $" · {Pace}" : "")</span>
+    }
+    @if (GoalWords.Detail(Goal) is { Length: > 0 } detail)
+    {
+        <span class="outreach-goal__detail">@detail</span>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public required Goal Goal { get; set; }
+    [Parameter, EditorRequired] public required string Campaign { get; set; }
+    [Parameter] public bool Large { get; set; }
+
+    private DateOnly Today => ChurchTime.Today(Clock);
+
+    private string Pace => GoalWords.Pace(Goal, Today);
+
+    private string Done => GoalWords.Since(Goal, Today) is { Length: > 0 } since ? $"done {since}" : "done";
+
+    private static string Sentence(string words) => char.ToUpperInvariant(words[0]) + words[1..];
+}

@@ -442,6 +442,42 @@ list: each adds its own reader class instead of editing the store's list, or the
 **For the owner, outside the repo:** connecting Metabase to the `reporting` views in UAT and production (the cluster and
 the login's secret).
 
+### Coverage and goals on the phone (built 2026-11-19, slice E)
+
+- **The decision page** (questions 5 and the phone half of 6, `.impeccable/mocks/outreach-phone-coverage/`): the owner
+  picked *Goals lead, the map under each* (2026-11-19) over *a map with a tally* and *a whole-screen map with a sheet*.
+  The interview before it: the coverage view is for seeing the church's progress; the Outreach page shows one goal and
+  folds the rest; a goal can be tapped to see it on the map.
+- **Goals on the Outreach page:** one goal leads (a sand card under the start section), the rest folded behind *N more
+  goals*, which opens *See what's been done*. The one that leads (*Claude's default*): goals not yet reached, then those
+  for a campaign you carry (or any campaign), then one whose area you're in, then the nearest, then the soonest target.
+  A goal shows from its start date until 14 days after it's reached. Read from `outreach.goals` by its own reader
+  (`OutreachGoals`), not through `OutreachStore`'s list. *Carry it* on the offer reloads the card at once.
+- **See what's been done** (`/outreach/done`): every goal with its progress (a goal for a campaign switched off is
+  hidden), an area goal with a small map of its area showing what its campaign did there since it started (only when
+  that area's map is already on the phone; a thumbnail never downloads a map), then *Around you* (or the
+  region's name without a location): the map with the street sides done in the rest period, fading over it, for the
+  campaigns shown, and how many of the letterboxes in view were done ("46% of the 1,514 letterboxes in view done in the
+  last 13 weeks"), which follows the map as it moves. Chips switch the campaigns shown (what you carry to begin with;
+  at least one stays on). Offline, a notice says it's what the phone had when it last had signal. Never who walked.
+- **One goal** (`/outreach/done?goal=…`): the goal's area framed on the map, its streets done lately and the letterboxes
+  it still needs dotted, the share at display size, on pace, the counts, "659 letterboxes to go, dotted on the map", and
+  *Plan a walk here* (from where you are if you're inside the area, otherwise from its middle; *Claude's* words over
+  the sketch's *Walk from here*, since outside the area it doesn't start from here). Opening a goal keeps its
+  region's map on the phone.
+- **What a goal still needs** is worked out on the phone from the coverage it has (`PhoneCoverage.ForGoal`): the open
+  letterboxes in the area not done by the goal's campaign (or any) since it started. The phone only holds coverage for
+  the rest period, so a goal that started before that may dot a few letterboxes the server already counts as done; the
+  figures always come from the server's `GoalStanding`.
+- **The campaign offer:** on the Outreach page above the start section, when you're inside the area of an ongoing
+  campaign you don't carry: "You're in the Carols area · Carry Carols invitations too?" with *Carry it* and *Not today*
+  (hidden for that campaign until tomorrow). Carrying keeps the campaign's regions on the phone, as do the carried
+  campaigns each time the Outreach page loads (`CampaignMaps`).
+- **Walk now plans inside a campaign's area:** the planner reads the campaign's area into the engine's coverage
+  (`EngineInputs.Coverage(graph, campaign, …)`), so a letterbox outside it counts as done for that campaign.
+- **Not built (for later if wanted):** your own walks drawn lightly on the coverage map, and *Walk from here* by tapping
+  the map (the goal page's *Plan a walk here* does that job; a tap on a map that pans would plan walks by accident).
+
 ### Engine v2 (built 2026-11-18, slice B)
 
 What `Outreach.Routing` now gives the phone and the server; wave 2 builds the screens on it.
