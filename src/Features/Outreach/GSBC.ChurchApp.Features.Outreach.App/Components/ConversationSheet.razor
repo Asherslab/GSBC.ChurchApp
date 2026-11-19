@@ -1,0 +1,136 @@
+@inject Shell Shell
+
+<UnsavedGuard Changed="() => Open && _touched" State="() => (_name, _prayer, _contact, _followUp, _consent, string.Join(',', _happened))" What="this conversation" />
+
+<Sheet Open="Open" OpenChanged="CloseAsync" Title="@Title" Lead="@Lead" Tools="Tools" ActionsInView="true">
+    <ChildContent>
+        <ToggleChips TValue="WhatHappened" Label="What happened" Chips="Chips" Toggled="Toggle" Class="toggle-chips--wrap" />
+        <TextField Label="Their first name" Hint="Optional." MaxLength="OutreachRules.LongestFirstName" AutoComplete="off" Value="@_name" ValueChanged="Name" />
+        @if (_more)
+        {
+            <TextField Label="A prayer point" Hint="Optional. It goes on the team's prayer list, with their first name and never an address."
+                       Multiline="true" MaxLength="OutreachRules.LongestPrayerPoint" Value="@_prayer" ValueChanged="Prayer" />
+            <ToggleRow Title="They'd like someone to get in touch" Description="The outreach leaders follow it up." Checked="_followUp" CheckedChanged="FollowUp" />
+            @if (_followUp)
+            {
+                <ToggleRow Title="They agreed to us keeping their details" Description="Only then are their first name and phone or email kept, for the outreach leaders."
+                           Checked="_consent" CheckedChanged="Consent" />
+                @if (_consent)
+                {
+                    <TextField Label="Phone or email" MaxLength="OutreachRules.LongestContact" AutoComplete="off" AutoCapitalize="off" Value="@_contact" ValueChanged="Contact" />
+                }
+            }
+        }
+        else
+        {
+            <Button Class="outreach-talk__more" Variant="ButtonVariant.Link" Icon="plus" OnClick="() => _more = true">A prayer point, or get in touch</Button>
+        }
+    </ChildContent>
+    <Actions>
+        <SaveBar Block="true" Label="@DoneLabel" CancelLabel="@CancelLabel" Busy="_busy" Blocked="@Draft.WhyNot" OnSave="DoneAsync" OnCancel="() => CloseAsync(false)" />
+    </Actions>
+</Sheet>
+
+@code {
+    private static readonly WhatHappened[] Kinds = [WhatHappened.SharedTheGospel, WhatHappened.InvitedToChurch, WhatHappened.PrayedWithThem, WhatHappened.Other];
+
+    private readonly HashSet<WhatHappened> _happened = [];
+    private string _name = "";
+    private string _prayer = "";
+    private string _contact = "";
+    private bool _followUp;
+    private bool _consent;
+    private bool _more;
+    private bool _touched;
+    private bool _busy;
+    private bool _wasOpen;
+
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public string Title { get; set; } = "Spoke to someone";
+    [Parameter] public string? Lead { get; set; }
+    [Parameter] public string DoneLabel { get; set; } = "Done";
+    [Parameter] public string CancelLabel { get; set; } = "Close";
+    [Parameter] public ConversationDraft Start { get; set; } = ConversationDraft.Nothing;
+    [Parameter] public bool FollowUpAtStart { get; set; }
+    [Parameter] public bool SavesOnClose { get; set; }
+    [Parameter] public RenderFragment? Tools { get; set; }
+    [Parameter, EditorRequired] public required Func<ConversationDraft, Task> OnDone { get; set; }
+
+    private ConversationDraft Draft => new([.. _happened.Order()], _name, _prayer, _followUp, _consent, _contact);
+
+    private IReadOnlyList<ToggleChip<WhatHappened>> Chips => [.. Kinds.Select(kind => new ToggleChip<WhatHappened>(kind, OutreachWords.Happened(kind), _happened.Contains(kind)))];
+
+    protected override void OnParametersSet()
+    {
+        if (Open && !_wasOpen)
+            Fill(Start);
+        _wasOpen = Open;
+    }
+
+    private void Fill(ConversationDraft start)
+    {
+        _happened.Clear();
+        _happened.UnionWith(start.Happened);
+        _name = start.FirstName;
+        _prayer = start.PrayerPoint;
+        _followUp = start.FollowUpWanted || FollowUpAtStart;
+        _consent = start.Consent;
+        _contact = start.Contact;
+        _more = _prayer.Length > 0 || _followUp;
+        _touched = false;
+    }
+
+    private void Toggle(ToggleChip<WhatHappened> chip)
+    {
+        if (chip.On)
+            _happened.Remove(chip.Value);
+        else
+            _happened.Add(chip.Value);
+        _touched = true;
+    }
+
+    private void Name(string value) => Touch(() => _name = value);
+
+    private void Prayer(string value) => Touch(() => _prayer = value);
+
+    private void Contact(string value) => Touch(() => _contact = value);
+
+    private void FollowUp(bool on) => Touch(() => _followUp = on);
+
+    private void Consent(bool on) => Touch(() => _consent = on);
+
+    private void Touch(Action change)
+    {
+        change();
+        _touched = true;
+    }
+
+    private async Task DoneAsync()
+    {
+        _busy = true;
+        try
+        {
+            await OnDone(Draft);
+            await Shell.HapticAsync();
+            _touched = false;
+            await OpenChanged.InvokeAsync(false);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task CloseAsync(bool open)
+    {
+        if (!open && _touched && SavesOnClose && Draft.WhyNot is null)
+        {
+            await DoneAsync();
+            return;
+        }
+        if (!open)
+            _touched = false;
+        await OpenChanged.InvokeAsync(open);
+    }
+}

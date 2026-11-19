@@ -37,6 +37,19 @@ public sealed class SavedStep
     public List<SavedMarker> Markers { get; set; } = [];
 }
 
+public sealed class SavedSwitch
+{
+    public DateTime At { get; set; }
+    public bool On { get; set; }
+}
+
+public sealed class SavedHandOver
+{
+    public string RegionId { get; set; } = "";
+    public long RegionVersion { get; set; }
+    public DateTime At { get; set; }
+}
+
 public sealed class WalkState
 {
     public string WalkId { get; set; } = "";
@@ -70,6 +83,15 @@ public sealed class WalkState
     public DateTime LastSentAt { get; set; }
     public List<SavedSide> Skipped { get; set; } = [];
     public List<string> Marked { get; set; } = [];
+    public bool Freeform { get; set; }
+    public bool Letterboxing { get; set; } = true;
+    public List<SavedSwitch> Switches { get; set; } = [];
+    public int Tracts { get; set; }
+    public int SentTracts { get; set; }
+    public int SentDriven { get; set; }
+    public List<SavedHandOver> HandOvers { get; set; } = [];
+
+    public string CurrentRegionId => HandOvers.Count > 0 ? HandOvers[^1].RegionId : RegionId;
 
     public static List<SavedStep> StepsOf(RouteSummary summary) =>
     [
@@ -100,6 +122,8 @@ public sealed class WalkHistoryEntry
     public WalkMode Mode { get; set; }
     public List<string> Campaigns { get; set; } = [];
     public string Name { get; set; } = "";
+    public int Tracts { get; set; }
+    public bool Freeform { get; set; }
 }
 
 [JsonSerializable(typeof(WalkState))]

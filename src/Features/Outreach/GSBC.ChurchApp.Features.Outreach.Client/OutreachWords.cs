@@ -41,6 +41,14 @@ public static class OutreachWords
         _ => "Something else",
     };
 
+    public static string Happened(WhatHappened happened) => happened switch
+    {
+        WhatHappened.SharedTheGospel => "Shared the gospel",
+        WhatHappened.InvitedToChurch => "Invited them to church",
+        WhatHappened.PrayedWithThem => "Prayed with them",
+        _ => "Other",
+    };
+
     public static string State(ReportState state) => state switch
     {
         ReportState.Excluded => "Never delivered to now",

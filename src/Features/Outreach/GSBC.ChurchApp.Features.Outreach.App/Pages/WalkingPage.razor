@@ -8,14 +8,15 @@
 @inject NavigationManager Nav
 @inject TimeProvider Clock
 
-<Page Title="Walking" BackHref="@OutreachLinks.Home" BackLabel="Outreach" OnBack="ToOutreachAsync" Focused="@(Walk.Current is not null)">
+<Page Title="Walking" BackHref="@OutreachLinks.Home" BackLabel="Outreach" OnBack="ToOutreachAsync" Focused="@(Walk.Current is not null)"
+      TopBar="@(Walk.Current is not null ? TopBarStyle.Solid : TopBarStyle.OverMasthead)">
     <LiveData @ref="_live" TValue="WalkView" Load="Screen.LoadAsync" Feeds="WalkScreen.Feeds" ReloadOn="Reload">
         @{
             WalkView view = context.Value;
         }
         @if (view.State is not { } state)
         {
-            <Masthead Title="No walk on" Note="Plan one from the Outreach page." />
+            <Masthead Title="No walk on" Note="Start one from the Outreach page." />
             <Section>
                 <Button Block="true" Icon="footprints" OnClick="ToOutreachAsync">Go to Outreach</Button>
             </Section>
@@ -31,17 +32,21 @@
     </LiveData>
 </Page>
 
+<ConversationSheet @bind-Open="_talking" Title="@(_door is null ? "Spoke to someone" : "At the door")" Lead="@TalkLead" Start="ConversationDraft.Nothing"
+                   SavesOnClose="true" CancelLabel="Close" OnDone="TalkedAsync" />
 <ReportSheet @bind-Open="_reporting" Place="_reportPlace" />
-<DoorSheet @bind-Open="_door" />
+<DoorSheet @bind-Open="_atDoor" OnSpoke="SpokeAtDoorAsync" />
 
 @code {
     private const ChangeKind Reload = ChangeKind.Reconnected | ChangeKind.Session | ChangeKind.Outbox;
 
     private LiveData<WalkView>? _live;
     private bool _reporting;
-    private bool _door;
+    private bool _atDoor;
+    private bool _talking;
     private bool _following = true;
     private AddressPoint? _reportPlace;
+    private AddressPoint? _door;
 
     [SupplyParameterFromQuery(Name = WalkCompanion.DoorQuery)]
     public string? AtDoor { get; set; }
@@ -59,61 +64,75 @@
     {
         if (AtDoor is null)
             return;
-        _door = true;
+        _atDoor = true;
         Nav.NavigateTo(OutreachLinks.Walking, replace: true);
     }
+
+    private string TalkLead => _door is { } door
+        ? $"{(door.Label.Length > 0 ? door.Label : "The door nearest you")}. Counted; add what happened if you like."
+        : "Counted. Add what happened if you like.";
 
     private RenderFragment Walking(WalkView view, WalkState state) => __builder =>
     {
         WalkProgress? progress = view.Progress;
-        StepProgress? now = progress?.Now;
-        StepProgress? next = progress?.Next;
-        int left = Math.Max(0, state.PlannedLetterboxes - (progress?.LetterboxesDone ?? 0));
-        bool doorknock = state.Mode == WalkMode.Doorknock;
-        <header class="masthead outreach-now">
-            <p class="outreach-now__status">
-                <span>@(state.Paused ? "Paused" : "Walking") · @OutreachPhoneWords.Duration(Clock.GetUtcNow().UtcDateTime - state.StartedAt)</span>
-                <span>@view.Carrying</span>
-            </p>
-            @if (now is null)
+        <div class="outreach-walk">
+            @if (view.Source is not null)
             {
-                <h1 class="outreach-now__street">@(progress?.HasFixes == false ? OutreachPhoneWords.FindingYou : OutreachPhoneWords.RouteDone)</h1>
-                <p class="outreach-now__side">@(progress?.HasFixes == false ? OutreachPhoneWords.FindingYouNote : OutreachPhoneWords.RouteDoneNote)</p>
+                <MapView Class="outreach-walk-map" Source="view.Source" Label="Your walk, with you on it" Lines="view.Lines" Markers="view.Markers" Frame="view.Frame"
+                         You="view.You" Follow="_following" ShowsHeading="true" OnStoppedFollowing="() => _following = false" Zoom="17">
+                    <Overlay>
+                        @Chips(state)
+                        @Bar(view, state, progress)
+                    </Overlay>
+                </MapView>
             }
             else
             {
-                <h1 class="outreach-now__street">@now.Step.Title</h1>
-                <p class="outreach-now__side">@OutreachPhoneWords.Side(now.Step.Delivers) · @OutreachPhoneWords.Remaining(now.Step.Letterboxes - now.Done)</p>
-                @if (next is not null)
-                {
-                    <p class="outreach-now__next"><Icon Name="@OutreachPhoneWords.TurnIcon(now.Step, next.Step)" />@OutreachPhoneWords.Turn(now.Step, next.Step) · @next.Step.Letterboxes</p>
-                }
+                <div class="outreach-walk__nomap">
+                    @Chips(state)
+                    @Bar(view, state, progress)
+                </div>
             }
-        </header>
-        @if (view.Source is not null)
-        {
-            <MapView Class="outreach-walk-map" Source="view.Source" Label="Your walk, with you on it" Lines="view.Lines" Markers="view.Markers" Frame="view.Frame"
-                     You="view.You" Follow="_following" ShowsHeading="true" OnStoppedFollowing="() => _following = false" Zoom="17">
-                <Overlay>
-                    @if (!_following)
-                    {
-                        <Button Class="outreach-walk-map__follow" Variant="ButtonVariant.Quiet" Small="true" Icon="map-pin" OnClick="() => _following = true">Follow me</Button>
-                    }
-                </Overlay>
-            </MapView>
-        }
-        <div class="outreach-walk-foot">
-            <div class="outreach-walk-foot__progress">
-                <p>
-                    <span>@($"{OutreachWords.Count(progress?.LetterboxesDone ?? 0)} of {(doorknock ? OutreachPhoneWords.Doors(state.PlannedLetterboxes) : OutreachPhoneWords.Letterboxes(state.PlannedLetterboxes))}")</span>
-                    <span>@($"{OutreachPhoneWords.Distance(progress?.Metres ?? 0)} of {OutreachPhoneWords.Distance(state.PlannedMetres)}")</span>
-                </p>
-                <ProgressTrack Fraction="@(state.PlannedLetterboxes == 0 ? 0 : (double)(state.PlannedLetterboxes - left) / state.PlannedLetterboxes)" Label="Letterboxes done" />
-            </div>
+        </div>
+    };
+
+    private RenderFragment Chips(WalkState state) => __builder =>
+    {
+        <MapChipStrip Label="This walk">
+            <span class="map-chip">
+                <Button Small="true" Variant="ButtonVariant.Quiet" Icon="@(state.Paused ? "play" : "pause")" OnClick="() => Actions.PauseAsync(!state.Paused)"
+                        AriaLabel="@(state.Paused ? "Carry on walking" : "Pause the walk")">
+                    @(state.Paused ? "Paused · Carry on" : OutreachPhoneWords.Duration(Clock.GetUtcNow().UtcDateTime - state.StartedAt))
+                </Button>
+            </span>
+            @if (state.Letterboxing)
+            {
+                <span class="map-chip map-chip--on"><span class="outreach-walk__state"><Icon Name="mailbox" />Letterboxing</span></span>
+            }
+            else
+            {
+                <span class="map-chip">
+                    <Button Small="true" Variant="ButtonVariant.Quiet" Icon="mailbox" OnClick="() => LetterboxingAsync(true)">Start letterboxing</Button>
+                </span>
+            }
+            @if (!_following)
+            {
+                <span class="map-chip">
+                    <Button Small="true" Variant="ButtonVariant.Quiet" Icon="map-pin" OnClick="() => _following = true">Follow me</Button>
+                </span>
+            }
+        </MapChipStrip>
+    };
+
+    private RenderFragment Bar(WalkView view, WalkState state, WalkProgress? progress) => __builder =>
+    {
+        StepProgress? now = progress?.Now;
+        StepProgress? next = progress?.Next;
+        <section class="outreach-bar" aria-label="Your walk">
             @if (Actions.Said is { } said)
             {
-                <p class="outreach-walk-foot__said" role="status">
-                    @said
+                <p class="outreach-bar__said" role="status">
+                    <span>@said</span>
                     @if (Actions.CanUndo)
                     {
                         <Button Variant="ButtonVariant.Link" OnClick="Actions.UndoAsync">Undo</Button>
@@ -122,33 +141,83 @@
             }
             @if (!view.Tracking)
             {
-                <Notice Tone="NoticeTone.Warning" Text="Location is off, so the app can't mark streets as you walk. You can mark what you covered when you finish." />
+                <p class="outreach-bar__warn"><Icon Name="alert" />Location is off, so the app can't follow your walk.</p>
             }
-            <div class="outreach-walk-foot__marks">
-                @if (doorknock)
-                {
-                    <Button Variant="ButtonVariant.Quiet" Icon="door-open" OnClick="() => _door = true">At a door</Button>
-                }
-                else
-                {
-                    <Button Variant="ButtonVariant.Quiet" Icon="circle-off" OnClick="NoJunkMailAsync">No junk mail</Button>
-                }
-                <Button Variant="ButtonVariant.Quiet" Icon="message-square" OnClick="SpokeAsync">Spoke to someone</Button>
+            <div class="outreach-bar__where">
+                <p class="outreach-bar__street">@Where(state, progress)</p>
+                <p class="outreach-bar__figure">@Figure(state, progress)</p>
             </div>
-            <div class="outreach-walk-foot__bar">
-                <Button Variant="ButtonVariant.Link" Icon="@(state.Paused ? "play" : "pause")" OnClick="() => Actions.PauseAsync(!state.Paused)">@(state.Paused ? "Carry on" : "Pause")</Button>
-                <Menu Label="More for this walk" Items="More()" />
-                <Button Variant="ButtonVariant.Link" Icon="check" OnClick="FinishAsync">Finish</Button>
+            @if (now is not null)
+            {
+                <p class="outreach-bar__line">
+                    @OutreachPhoneWords.Side(now.Step.Delivers) · @OutreachPhoneWords.Remaining(now.Step.Letterboxes - now.Done)
+                    @if (next is not null)
+                    {
+                        <span class="outreach-bar__next"><Icon Name="@OutreachPhoneWords.TurnIcon(now.Step, next.Step)" />@OutreachPhoneWords.Turn(now.Step, next.Step)</span>
+                    }
+                </p>
+                <ProgressTrack Fraction="@Done(state, progress)" Label="Letterboxes done" />
+            }
+            <div class="outreach-bar__marks">
+                <Button Icon="plus" OnClick="SpokeAsync" AriaLabel="Spoke to someone">Spoke</Button>
+                <Button Icon="plus" OnClick="HandedOutAsync" AriaLabel="Handed one out">Handed out</Button>
+                <Menu Label="More for this walk" Items="More(state)" Class="outreach-bar__more" />
             </div>
-        </div>
+        </section>
     };
 
-    private IReadOnlyList<MenuItem> More() =>
+    private static string Where(WalkState state, WalkProgress? progress) =>
+        progress?.Now is { } now ? now.Step.Title
+        : progress?.HasFixes == false ? OutreachPhoneWords.FindingYou
+        : progress is { Street.Length: > 0 } ? progress.Street
+        : state.Freeform ? OutreachPhoneWords.JustWalkName : OutreachPhoneWords.RouteDone;
+
+    private static string Figure(WalkState state, WalkProgress? progress) =>
+        state.Freeform || state.PlannedMetres == 0
+            ? OutreachPhoneWords.Distance(progress?.Metres ?? 0)
+            : $"{OutreachPhoneWords.Distance(progress?.Metres ?? 0)} of {OutreachPhoneWords.Distance(state.PlannedMetres)}";
+
+    private static double Done(WalkState state, WalkProgress? progress) =>
+        state.PlannedLetterboxes == 0 ? 0 : Math.Min(1, (double)(progress?.LetterboxesDone ?? 0) / state.PlannedLetterboxes);
+
+    private IReadOnlyList<MenuItem> More(WalkState state) =>
     [
+        this.Item("At a door", () => _atDoor = true, "door-open", "No answer, or they want nothing to do with it"),
+        .. state.Letterboxing ? [this.Item("No junk mail", NoJunkMailAsync, "circle-off", "This letterbox says so")] : Array.Empty<MenuItem>(),
         this.Item("Not a home, or wrong on the map", OpenReport, "flag", "Tell staff, with a note"),
-        this.Item("Skipped this bit", Actions.SkipAsync, "redo", "Leaves this street open for someone else"),
-        this.Item(_following ? "Stop following me" : "Follow me on the map", () => _following = !_following, "map-pin"),
+        .. state.Freeform ? Array.Empty<MenuItem>() : [this.Item("Skipped this bit", Actions.SkipAsync, "redo", "Leaves this street open for someone else")],
+        .. state.Letterboxing ? [this.Item("Stop letterboxing", () => LetterboxingAsync(false), "mailbox", "Streets you walk aren't marked from here")] : Array.Empty<MenuItem>(),
+        this.Item(_following ? "Stop following me" : "Follow me on the map", () => _following = !_following, "map-pin", startsGroup: true),
+        this.Item("Finish the walk", FinishAsync, "check", "See what you did and save it", startsGroup: true),
     ];
+
+    private async Task SpokeAsync()
+    {
+        await Actions.SpokeAsync();
+        await Shell.HapticAsync();
+        _door = null;
+        _talking = true;
+    }
+
+    private async Task HandedOutAsync()
+    {
+        await Actions.HandedOutAsync();
+        await Shell.HapticAsync();
+    }
+
+    private async Task SpokeAtDoorAsync(AddressPoint? door)
+    {
+        await Actions.SpokeAtDoorAsync(door);
+        _door = door;
+        _talking = true;
+    }
+
+    private async Task TalkedAsync(ConversationDraft draft)
+    {
+        if (!draft.IsEmpty)
+            await Actions.ConversationAsync(draft);
+        _door = null;
+    }
 
     private async Task NoJunkMailAsync()
     {
@@ -156,11 +225,7 @@
         await Shell.HapticAsync();
     }
 
-    private async Task SpokeAsync()
-    {
-        await Actions.SpokeAsync();
-        await Shell.HapticAsync();
-    }
+    private Task LetterboxingAsync(bool on) => Actions.LetterboxingAsync(on);
 
     private void OpenReport()
     {

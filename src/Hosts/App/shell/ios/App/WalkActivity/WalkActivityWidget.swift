@@ -40,7 +40,7 @@ struct WalkActivityWidget: Widget {
                         .buttonStyle(.plain)
                         .padding(.trailing, 6)
                         .padding(.top, 10)
-                    } else if state.phase == .walking || state.phase == .paused {
+                    } else if state.planned && (state.phase == .walking || state.phase == .paused) {
                         VStack(alignment: .trailing, spacing: 2) {
                             Text("\(state.toGo)").font(.montserrat(.bold, 19)).monospacedDigit().contentTransition(.numericText())
                             Text("to go").font(.montserrat(.semibold, 13)).foregroundStyle(Palette.onMastheadQuiet)
@@ -69,7 +69,7 @@ struct WalkActivityWidget: Widget {
             } compactLeading: {
                 HStack(spacing: 4) {
                     TurnGlyph(state: state).frame(width: 16, height: 16)
-                    if state.phase == .walking || state.phase == .paused {
+                    if state.planned && (state.phase == .walking || state.phase == .paused) {
                         Text("\(state.toGo)").font(.montserrat(.bold, 14)).monospacedDigit()
                     }
                 }
@@ -129,6 +129,7 @@ struct LockScreenWalk: View {
     }
 
     private var sideLine: String {
+        if !state.planned { return state.phase == .paused ? "Paused · \(state.side)" : state.side }
         switch state.phase {
         case .walking: return "\(state.side) · \(state.toGo) to go"
         case .paused: return state.said.isEmpty ? "\(state.side) · \(state.toGo) to go" : "Paused · \(state.side) · \(state.toGo) to go"
@@ -150,7 +151,7 @@ struct TurnSign: View {
     var body: some View {
         VStack(spacing: 1) {
             TurnGlyph(state: state).frame(width: size * 0.42, height: size * 0.42)
-            if tone == .lockScreen && (state.phase == .walking || state.phase == .paused) {
+            if tone == .lockScreen && state.planned && (state.phase == .walking || state.phase == .paused) {
                 Text("\(state.toGo)").font(.montserrat(.bold, 11)).monospacedDigit().contentTransition(.numericText())
             }
         }
@@ -192,6 +193,7 @@ struct TurnGlyph: View {
         case .finding: return "footprints"
         case .done: return "check"
         case .walking, .paused:
+            guard state.planned else { return "footprints" }
             switch state.turn {
             case .left: return "arrow-left"
             case .right: return "arrow-right"
@@ -239,27 +241,13 @@ struct WalkButtons: View {
     let tone: Tone
 
     var body: some View {
-        HStack(spacing: 6) {
-            if state.doorknock {
-                Button(intent: WalkOpenIntent(.door)) { WideLabel(icon: "door-open", text: "At a door", tone: tone) }.buttonStyle(.plain)
-            } else {
-                Button(intent: WalkTapIntent(.noJunkMail)) { WideLabel(icon: "circle-off", text: "No junk mail", tone: tone) }.buttonStyle(.plain)
-            }
-            Button(intent: WalkTapIntent(.spoke)) { WideLabel(icon: "message-square", text: "Spoke", tone: tone) }
+        HStack(spacing: 8) {
+            Button(intent: WalkTapIntent(.spoke)) { WideLabel(icon: "plus", text: "Spoke", tone: tone) }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Spoke to someone")
-            if state.phase == .paused {
-                Button(intent: WalkTapIntent(.resume)) { RoundLabel(icon: "play", finish: false, tone: tone) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Carry on")
-            } else {
-                Button(intent: WalkTapIntent(.pause)) { RoundLabel(icon: "pause", finish: false, tone: tone) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Pause")
-            }
-            Button(intent: WalkOpenIntent(.finish)) { RoundLabel(icon: "check", finish: true, tone: tone) }
+            Button(intent: WalkTapIntent(.handedOut)) { WideLabel(icon: "plus", text: "Handed out", tone: tone) }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Finish")
+                .accessibilityLabel("Handed one out")
         }
     }
 }
@@ -272,32 +260,12 @@ struct WideLabel: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(icon).resizable().scaledToFit().frame(width: 15, height: 15)
-            Text(text).font(.montserrat(.semibold, 12.5)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(text).font(.montserrat(.bold, 14)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 8)
-        .frame(maxWidth: .infinity, minHeight: 44)
+        .frame(maxWidth: .infinity, minHeight: 48)
         .background(Color.white.opacity(tone == .island ? 0.16 : 0.14), in: Capsule())
-    }
-}
-
-struct RoundLabel: View {
-    let icon: String
-    let finish: Bool
-    let tone: Tone
-    @Environment(\.isLuminanceReduced) private var dimmed
-
-    var body: some View {
-        Image(icon).resizable().scaledToFit().frame(width: 16, height: 16)
-            .foregroundStyle(finish && !dimmed ? (tone == .island ? Palette.onBrightAqua : Palette.navy) : .white)
-            .frame(width: 44, height: 44)
-            .background(ground, in: Circle())
-            .overlay { if finish && dimmed { Circle().stroke(.white, lineWidth: 1.5) } }
-    }
-
-    private var ground: Color {
-        if finish { return dimmed ? .clear : tone == .island ? Palette.brightAqua : .white }
-        return Color.white.opacity(tone == .island ? 0.16 : 0.14)
     }
 }
 

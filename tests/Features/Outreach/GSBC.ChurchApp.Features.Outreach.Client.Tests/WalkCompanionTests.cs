@@ -44,6 +44,28 @@ public sealed class WalkCompanionTests
     }
 
     [Fact]
+    public async Task LetterboxingAndHandedOneOutWorkFromTheLockScreen()
+    {
+        Phone phone = new();
+        await StartAsync(phone);
+
+        phone.LockScreen.Tap(WalkTapKind.LetterboxingOff, phone.Clock.GetUtcNow());
+        phone.LockScreen.Tap(WalkTapKind.HandedOut, phone.Clock.GetUtcNow());
+        phone.LockScreen.Tap(WalkTapKind.HandedOut, phone.Clock.GetUtcNow());
+        await phone.Companion.CatchUpAsync();
+
+        Assert.False(phone.Walk.Current!.Letterboxing);
+        WalkActivityState shown = phone.LockScreen.Shown[^1].State;
+        Assert.False(shown.Letterboxing);
+        Assert.Equal(2, shown.Tracts);
+        Assert.Contains(phone.Outbox.Pieces(), piece => piece.Letterboxing == true);
+
+        phone.LockScreen.Tap(WalkTapKind.LetterboxingOn, phone.Clock.GetUtcNow());
+        await phone.Companion.CatchUpAsync();
+        Assert.True(phone.LockScreen.Shown[^1].State.Letterboxing);
+    }
+
+    [Fact]
     public async Task AConversationCanBeTakenBackUntilItHasBeenSent()
     {
         Phone phone = new();
