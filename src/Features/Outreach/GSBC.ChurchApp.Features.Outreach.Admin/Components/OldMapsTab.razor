@@ -24,7 +24,7 @@
                 <p class="outreach-old-map__name">@Name</p>
                 <p class="outreach-old-map__count" role="status">@CountLine</p>
                 <div class="outreach-map__foot-actions">
-                    <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.BrushStreets" OnClick="Brush">Brush along streets</Button>
+                    <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.PaintStreets" OnClick="Brush">Brush along streets</Button>
                     <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.LassoStreets" OnClick="DrawRound">Draw round streets</Button>
                 </div>
                 <TextField Label="Name in the list" @bind-Value="_name" MaxLength="80" Placeholder="@AutoName" Hint="Optional. Without one it's named after the suburb and month." />

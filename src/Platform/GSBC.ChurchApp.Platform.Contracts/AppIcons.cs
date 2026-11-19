@@ -74,7 +74,6 @@ public static class AppIcons
     public const string CutRoutes = "scissors";
     public const string PaintStreets = "brush";
     public const string LassoStreets = "lasso";
-    public const string BrushStreets = "brush";
     public const string LeaveOut = "eraser";
     public const string DrawArea = "pentagon";
     public const string CutAlongALine = "slice";
