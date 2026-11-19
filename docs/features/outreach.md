@@ -561,7 +561,9 @@ The admin side of #39, #47 and #48 on the Map tab. *Claude's default* unless mar
   (`?job=campaign-area&campaign=…`): draw it, cut it, or use a saved area or a goal's area; *Clear the area* makes it a
   campaign for anywhere. Save writes the campaign (its regions are worked out by the server); Cancel goes back to the
   campaign. General outreach has no area.
-- **Goals:** a *Goals* job in the dock (`outreach.plan`), listing goals by campaign, reached ones last. A goal's card is
+- **Goals:** a *Goals* job in the dock (`outreach.plan`), listing goals in sections by pace: *Behind*, *On pace*, *Too
+  early to tell* (a date but no estimate yet), *No date*, then *Reached* folded (owner's pick, 2026-11-19); each row
+  says its campaign, and its bar has a tick where it should be by now (`ProgressTrack Mark`). A goal's card is
   its record: name, campaign (or any), *An area · A number · Both*, what a number counts and how many, *Counts from*
   (today by default) and *Reach it by* (optional); its area drawn, cut or taken from a saved area; Delete in its ⋯. The
   campaign's record lists its goals with their progress, each opening on the map, and *Add a goal on the map*. The goal
@@ -570,8 +572,16 @@ The admin side of #39, #47 and #48 on the Map tab. *Claude's default* unless mar
   and a later timelapse both read a real date; the batch keeps it, and coverage rows are never merged. Each street
   chosen is sent as both its whole sides with homes, once however many regions it's in (`OldMapStreets`). The default
   name is the region most of its streets are in and the month ("Albany Creek, March 2025").
-- **Decided on the decision page** (`.impeccable/mocks/outreach-v2-admin-map/`, questions 6 admin half and 9): how a
-  goal's progress reads, and where old maps are entered. *Waiting for the owner's pick.*
+- **Old maps live in Coverage (owner's pick, 2026-11-19):** Coverage's drawer has two tabs, *What's done* and *Old maps*
+  (the second only with `outreach.coverage.expire`). In *Old maps* the campaign and the month on the paper map stay
+  set from one map to the next; streets are clicked, brushed (a stroke at a time, *Done* to stop) or drawn round, and
+  the panel counts street sides and letterboxes; *Save, next map* sends the batch and clears the streets.
+  *Old maps entered* lists every batch, newest month first, each with *Delete these old records…*. Leaving with
+  streets chosen asks first.
+- **Decided on the decision page** (`.impeccable/mocks/outreach-v2-admin-map/`, questions 6 admin half and 9). The
+  first round (separate jobs; rings on the map; a Coverage mode) was re-rolled with the owner's steer "goals as a list
+  -> entering old maps should probably live under the coverage tab"; from the second round the owner picked *Old maps
+  as a Coverage tab; goals in sections by pace* (`sitting-tab.html`). No progress timelapse (orchestrator, 2026-11-18).
 
 ## What it is
 

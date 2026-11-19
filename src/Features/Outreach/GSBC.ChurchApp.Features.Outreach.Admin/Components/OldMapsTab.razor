@@ -39,7 +39,7 @@
         </div>
     </StableSection>
     <StableSection SectionName="@OutreachMap.FootSection">
-        <SaveBar New="true" Label="Save, start the next map" CancelLabel="Clear" Busy="_busy" OnSave="SaveAsync" OnCancel="Clear"
+        <SaveBar New="true" Label="Save, next map" CancelLabel="Clear" Busy="_busy" OnSave="SaveAsync" OnCancel="Clear"
                  Blocked="@(_streets.Streets == 0 ? "Choose its streets first." : null)" />
     </StableSection>
 }
