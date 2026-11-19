@@ -1,0 +1,71 @@
+@inject OutreachDeskClient Outreach
+
+@if (Batches.Count > 0)
+{
+    <div class="outreach-map__list" role="list" aria-label="Old maps entered">
+        @foreach (OldRecordBatch batch in Batches)
+        {
+            <ListRow Title="@batch.Name" Subtitle="@Line(batch)" OnClick="() => OnShow.InvokeAsync(batch)" Current="@(Shown == batch.Id)"
+                     Actions="@([this.Item("Delete these old records…", () => _deleting = batch, "trash-2", "Takes its streets' dates away", danger: true)])" />
+        }
+    </div>
+}
+else
+{
+    <p class="field__hint">None yet. Each old map you enter is listed here, and can be taken away again.</p>
+}
+<Sheet Open="_deleting is not null" OpenChanged="open => { if (!open) _deleting = null; }" Title="@($"Delete {_deleting?.Name}?")">
+    <ChildContent>
+        <p class="sheet__lead">@DeleteWords()</p>
+        <Notice Tone="NoticeTone.Warning" Text="@_problem" />
+    </ChildContent>
+    <Actions>
+        <Button Block="true" Variant="ButtonVariant.Danger" Busy="_busy" OnClick="DeleteAsync">Delete the old records</Button>
+        <Button Block="true" Variant="ButtonVariant.Quiet" OnClick="() => _deleting = null">Keep them</Button>
+    </Actions>
+</Sheet>
+
+@code {
+    private OldRecordBatch? _deleting;
+    private bool _busy;
+    private string? _problem;
+
+    [Parameter, EditorRequired] public required string Scope { get; set; }
+    [Parameter, EditorRequired] public required IReadOnlyList<OldRecordBatch> Batches { get; set; }
+    [Parameter, EditorRequired] public required IReadOnlyList<Campaign> Campaigns { get; set; }
+    [Parameter] public string? Shown { get; set; }
+    [Parameter] public EventCallback<OldRecordBatch> OnShow { get; set; }
+    [Parameter] public EventCallback OnDeleted { get; set; }
+
+    private string Line(OldRecordBatch batch) =>
+        string.Join(" · ", new[]
+        {
+            batch.Name.Contains(OldMapWords.Month(batch.On), StringComparison.Ordinal) ? "" : OldMapWords.Month(batch.On),
+            Campaigns.FirstOrDefault(campaign => campaign.Id == batch.Campaign)?.Name ?? "A deleted campaign",
+            OutreachWords.Plural(batch.Letterboxes, "letterbox", "letterboxes"),
+        }.Where(part => part.Length > 0));
+
+    private string DeleteWords() => _deleting is not { } batch ? "" :
+        $"Entered by {(batch.EnteredBy.Length > 0 ? batch.EnteredBy : "someone no longer here")}. Its {OutreachWords.Plural(batch.Stretches, "street side", "street sides")} lose the date from this old map. Walks and other old maps aren't touched. This can't be undone.";
+
+    private async Task DeleteAsync()
+    {
+        if (_deleting is not { } batch)
+            return;
+        (_busy, _problem) = (true, null);
+        try
+        {
+            await Outreach.DeleteOldRecordsAsync(Scope, batch.Id);
+            _deleting = null;
+            await OnDeleted.InvokeAsync();
+        }
+        catch (RpcException exception)
+        {
+            _problem = exception.Status.Detail;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

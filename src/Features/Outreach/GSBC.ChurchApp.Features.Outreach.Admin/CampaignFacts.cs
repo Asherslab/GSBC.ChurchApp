@@ -30,7 +30,7 @@ public static class CampaignFacts
         _ => "Walkers carry it now.",
     };
 
-    public static string Countdown(Campaign campaign, CampaignStage stage, DateOnly today)
+    private static string Countdown(Campaign campaign, CampaignStage stage, DateOnly today)
     {
         DateOnly? starts = OutreachRules.DateOf(campaign.StartsOn);
         DateOnly? ends = OutreachRules.DateOf(campaign.EndsOn);
@@ -101,6 +101,11 @@ public static class CampaignFacts
         campaign.Regions.Count > 0 ? $"{(campaign.Area.Count > 0 ? "Area drawn · " : "")}{OutreachWords.Plural(campaign.Regions.Count, "region", "regions")}"
         : campaign.Area.Count > 0 ? "Area drawn"
         : "No area yet";
+
+    public static string AreaSentence(Campaign campaign) =>
+        campaign.Area.Count < 3 ? "Anywhere: no area is drawn, so walkers carry it wherever they choose."
+        : campaign.Regions.Count > 0 ? $"Its own area, over {OutreachWords.Plural(campaign.Regions.Count, "map region", "map regions")}. Walkers inside it are offered it."
+        : "Its own area. Walkers inside it are offered it.";
 
     public static string Told(Campaign campaign) =>
         OutreachRules.DateOf(campaign.ToldEndingOn) is { } told ? $"Told the church it ends soon, {Short(told)}" : "";

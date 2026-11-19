@@ -85,6 +85,21 @@ public sealed class OutreachDeskClient(ChannelBase channel)
     public async Task<Expired> UndoExpiryAsync(string ministryId, string campaign, DateTime at) =>
         await _admin.UndoExpiryAsync(new ExpiryUndo { MinistryId = ministryId, Campaign = campaign, At = at });
 
+    public async Task SaveGoalAsync(string ministryId, Goal goal) => await _admin.SaveGoalAsync(new GoalSave { MinistryId = ministryId, Goal = goal });
+
+    public async Task DeleteGoalAsync(string ministryId, string id) => await _admin.DeleteGoalAsync(new ThingRef { MinistryId = ministryId, Id = id });
+
+    public async Task SaveBoundaryAsync(string ministryId, Boundary boundary) =>
+        await _admin.SaveBoundaryAsync(new BoundarySave { MinistryId = ministryId, Boundary = boundary });
+
+    public async Task DeleteBoundaryAsync(string ministryId, string id) => await _admin.DeleteBoundaryAsync(new ThingRef { MinistryId = ministryId, Id = id });
+
+    public async Task MarkOldRecordsAsync(OldRecordsMark mark) => await _admin.MarkOldRecordsAsync(mark);
+
+    public async Task<OldRecordBatches> OldRecordBatchesAsync(string ministryId) => await _admin.OldRecordBatchesAsync(new MinistryRef { MinistryId = ministryId });
+
+    public async Task DeleteOldRecordsAsync(string ministryId, string id) => await _admin.DeleteOldRecordsAsync(new ThingRef { MinistryId = ministryId, Id = id });
+
     public async Task<SkipLines> SkipsAsync(string ministryId) => await _admin.SkipsAsync(new MinistryRef { MinistryId = ministryId });
 
     public async Task ClearSkipAsync(string ministryId, string id) => await _admin.ClearSkipAsync(new ThingRef { MinistryId = ministryId, Id = id });

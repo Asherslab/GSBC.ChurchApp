@@ -461,8 +461,8 @@
                 <Pill Tone="PillTone.Quiet">Not invited yet</Pill>
                 <Pill Tone="PillTone.Danger" Icon="circle-off">Turned off</Pill>
             </div>)
-        @Item("How far along: ProgressTrack", "Uploads and imports.",
-            @<ProgressTrack Fraction="0.6" Label="Uploading 3 of 5" />)
+        @Item("How far along: ProgressTrack", "Uploads and imports. With Mark, a tick where it should be by now (an outreach goal on pace).",
+            @<div class="gallery__stack"><ProgressTrack Fraction="0.6" Label="Uploading 3 of 5" /><ProgressTrack Fraction="0.41" Mark="0.55" MarkLabel="Where it should be by now" Label="5,000 tracts: 41%" /></div>)
         @Item("A number that matters: StatTile and TrendLine", "Insights: the number, what it means, and how it's moving.",
             @<div class="gallery__stack">
                 <div class="gallery__row">

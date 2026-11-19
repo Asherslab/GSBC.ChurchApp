@@ -1,0 +1,135 @@
+{
+ "title": "Outreach \u2192 Map: goals, and entering the old paper maps",
+ "question": "A new hand after your steer: goals as a list, and old maps entered under Coverage. Each sketch now shows Coverage big, entering a pile of old paper maps (each dated to a month, streets marked done by clicking or brushing), and the Goals list in the inset at the bottom right. They differ in how the sitting is laid out and how the goals list is ordered. Pick the one to build, or steer again.",
+ "options": [
+  {
+   "id": "sitting-tab",
+   "kind": "assigned",
+   "kicker": "THE ROLL",
+   "label": "Old maps as a Coverage tab; goals in sections by pace",
+   "thesis": "Coverage's drawer gets two tabs, What's done and Old maps. In Old maps, campaign and month sit at the top and stay put between maps; the map you're entering is a panel underneath with its count (\"38 street sides \u00b7 412 letterboxes\"), and Save, start the next map is at the foot. Every old map entered is listed below with Delete in its \u22ef. Goals is a list in three sections: Behind first, then On pace, with Reached folded; each row has its bar with a tick where it should be by now.",
+   "palette": [
+    "#2a3d5e",
+    "#009c8f",
+    "#00776d",
+    "#e7ae74",
+    "#f4efe7"
+   ],
+   "materials": [
+    "tabs in Coverage's drawer",
+    "campaign and month kept for the next map",
+    "goals sectioned Behind \u00b7 On pace \u00b7 Reached"
+   ],
+   "viewport": "Map tab, Coverage open on Old maps: General, March 2025, the current map at 38 street sides, three maps entered. The draw bar over the map. Inset: Goals in sections, the tracts goal Behind on top.",
+   "risk": "Two tabs in one drawer is a new pattern for the map's jobs; sections by pace move a goal when its pace changes.",
+   "html": ".impeccable/mocks/outreach-v2-admin-map/sitting-tab.html"
+  },
+  {
+   "id": "sitting-card",
+   "kind": "dealt",
+   "label": "Old maps as a sitting on the map; goals as a table",
+   "thesis": "Coverage stays as it is, with Enter old maps at its foot. That starts a sitting: you choose the campaign and month once, and each paper map is a card top right (\"Map 4 of this sitting\", its name, its count) with Save, next map and Finish sitting. The drawer lists this sitting's maps with a running total, then earlier old maps, each with Delete. Goals is a compact table: goal, campaign, done, by date, pace, sortable by each column.",
+   "palette": [
+    "#2a3d5e",
+    "#009c8f",
+    "#00776d",
+    "#e7ae74",
+    "#f4efe7"
+   ],
+   "materials": [
+    "a sitting with a running total",
+    "each paper map a card on the map",
+    "goals as a sortable table"
+   ],
+   "viewport": "Map tab, Coverage during a sitting: General, March 2025, three maps saved (1,204 letterboxes), map 4 in the card. Inset: Goals as a table of four.",
+   "risk": "A table in a 340px drawer is tight once names grow; the sitting is a state you have to finish.",
+   "html": ".impeccable/mocks/outreach-v2-admin-map/sitting-card.html"
+  },
+  {
+   "id": "month-strip",
+   "kind": "dealt",
+   "label": "Old maps by month on a strip; goals by date",
+   "thesis": "Coverage gets What's done and Old maps tabs as in the first, but the month leads: a strip under the map shows the months, with a bar for each month that has old maps entered; choose a month there or in the drawer. The drawer shows that month's old maps with Delete. Goals is a plain list ordered by the soonest date, each row with its bar, pace tick and the date line (\"By 24 Dec \u00b7 at this rate 14 Jan\").",
+   "palette": [
+    "#2a3d5e",
+    "#009c8f",
+    "#00776d",
+    "#e7ae74",
+    "#f4efe7"
+   ],
+   "materials": [
+    "a month strip under the map",
+    "old maps grouped by their month",
+    "goals soonest date first"
+   ],
+   "viewport": "Map tab, Coverage on Old maps, March 2025 chosen on the strip, 38 street sides marked. Inset: Goals by date, the tracts goal first.",
+   "risk": "The strip looks like the start of a timelapse, which isn't being built; it counts old maps only, not walks.",
+   "html": ".impeccable/mocks/outreach-v2-admin-map/month-strip.html"
+  },
+  {
+   "id": "challenger-split-flap",
+   "kind": "challenger",
+   "catalogId": "signals-instruments-split-flap-concourse",
+   "label": "Split-flap board",
+   "verdict": "declined",
+   "case": "Goals aren't departures and nothing here updates by the second; its black and amber would replace the brand.",
+   "kept": "Rows that keep their columns while only the figures change: the goals list never reorders under you."
+  },
+  {
+   "id": "challenger-ticket-wallet",
+   "kind": "challenger",
+   "catalogId": "vernacular-ephemera-jet-age-ticket-wallet",
+   "label": "Ticket wallet",
+   "verdict": "declined",
+   "case": "A coupon book of tear-off legs is close to a pile of paper maps, but its red and carbon purple aren't the panel's.",
+   "kept": "What remains is always shown: the sitting keeps a running count of maps entered."
+  },
+  {
+   "id": "challenger-circle-catalog",
+   "kind": "challenger",
+   "catalogId": "pop-culture-shelf-doujin-event-catalog",
+   "label": "Convention catalog",
+   "verdict": "declined",
+   "case": "A grid of thumbnails keyed to a hall map is a picture-browsing tool; old maps are a list of entries.",
+   "kept": "The list and the map are the same space: choosing an old map frames its streets."
+  },
+  {
+   "id": "challenger-labanotation",
+   "kind": "challenger",
+   "catalogId": "notation-diagram-systems-labanotation",
+   "label": "Dance score",
+   "verdict": "declined",
+   "case": "Time running up a vertical staff would make a month strip unreadable to staff.",
+   "kept": "A bar's length means exactly one thing: the share done."
+  },
+  {
+   "id": "challenger-metro",
+   "kind": "challenger",
+   "catalogId": "digital-design-canon-metro-typographic-tiles",
+   "label": "Metro tiles",
+   "verdict": "declined",
+   "case": "Giant cropped type and flat tiles on black would replace the admin panel's look.",
+   "kept": "No chrome a goal row doesn't need: name, bar, one line."
+  },
+  {
+   "id": "challenger-zoo-map",
+   "kind": "challenger",
+   "catalogId": "aww2-zoo-gardens-guide-map",
+   "label": "Zoo guide map",
+   "verdict": "declined",
+   "case": "Swelling lobes of flat colour would fight the base map and the coverage colours.",
+   "kept": "An area is one shape, drawn once and reused: a goal's area is a saved area's."
+  }
+ ],
+ "reroll": {
+  "registers": [
+   "safer",
+   "bolder"
+  ]
+ },
+ "steer": true,
+ "buildPath": {
+  "value": "code",
+  "toggle": true
+ }
+}

@@ -577,7 +577,7 @@ button.text-link:disabled { color: var(--ink-3); cursor: default; }
 .save-bar--on-masthead :is(.save-bar__why, .save-status, .save-status > .icon) { color: var(--on-masthead-2); }
 .edit-scope { display: contents; }
 
-.tab-strip { display: flex; align-items: center; gap: var(--space-2xs) 22px; margin-bottom: var(--after-tabs); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; box-shadow: inset 0 -1px 0 var(--line); }
+.tab-strip { display: flex; flex-shrink: 0; align-items: center; gap: var(--space-2xs) 22px; margin-bottom: var(--after-tabs); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; box-shadow: inset 0 -1px 0 var(--line); }
 .tab-strip::-webkit-scrollbar { display: none; }
 .tab-strip__tab { position: relative; display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: var(--touch); padding: 0; border: 0; background: none; color: var(--ink-3); font: inherit; font-size: var(--text-label); font-weight: 600; white-space: nowrap; cursor: pointer; }
 .tab-strip__tab[aria-selected="true"] { color: var(--ink); }
@@ -1270,6 +1270,9 @@ button.text-link:disabled { color: var(--ink-3); cursor: default; }
 
 .progress-track { display: block; height: 4px; overflow: hidden; border-radius: 4px; background: var(--sand-strong); }
 .progress-track i { display: block; height: 100%; border-radius: inherit; background: var(--marker); }
+.progress-track--accent i { background: var(--accent); }
+.progress-track--marked { position: relative; overflow: visible; }
+.progress-track__mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
 
 .avatar { --avatar: 40px; position: relative; display: grid; place-items: center; flex: none; width: var(--avatar); height: var(--avatar); overflow: hidden; border-radius: var(--radius-full); background: var(--fill-on-surface); color: var(--primary); }
 .avatar img, .avatar .media-placeholder { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -1848,8 +1851,8 @@ span.stage-pipeline__stage { pointer-events: none; }
 .map-workspace__rule { flex: none; width: 40px; height: 1px; margin: var(--space-2xs) 0; background: var(--line); }
 .map-workspace__drawer { position: relative; display: flex; flex-direction: column; width: var(--drawer); min-height: 0; border-right: 1px solid var(--line); background: var(--page); }
 .map-workspace__fold.btn { position: absolute; top: var(--space-md); right: var(--space-sm); z-index: 1; }
-.map-workspace__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: var(--space-lg) var(--space-lg) var(--space-xl); }
-.map-workspace__body > :first-child { padding-right: var(--space-3xl); }
+.map-workspace__body { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: var(--space-lg) var(--space-lg) var(--space-xl); }
+.map-workspace__fold + * { padding-right: var(--space-3xl); }
 .map-workspace__foot:empty { display: none; }
 .map-workspace__foot .save-bar__row { flex-wrap: nowrap; }
 .map-workspace__foot .save-bar__row > .btn { padding-inline: var(--space-md); }

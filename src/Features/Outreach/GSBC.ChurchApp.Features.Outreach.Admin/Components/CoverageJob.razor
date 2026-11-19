@@ -15,10 +15,14 @@
 <LiveData @ref="_live" TValue="Shown" Feeds="Feeds" Load="LoadAsync" Remember="@($"outreach.map.coverage.{Map.Scope}.{Campaign}")" FailedTitle="Can't load the coverage right now">
     <ChildContent>
         @{ Shown shown = context.Value; }
-        @if (IsOpen)
+        @if (OnOldMaps)
+        {
+            <OldMapsTab @ref="_oldMaps" Desk="shown.Desk" Head="Head" Layer="this" />
+        }
+        else if (IsOpen)
         {
             <StableSection SectionName="@OutreachMap.DrawerSection">
-                <PaneHead Title="Coverage" Lead="Where a campaign has been lately. Streets open up again as its rest period ends." />
+                @Head
                 <div class="outreach-map__stack">
                     <SelectField Label="Campaign" Options="CampaignOptions(shown.Desk)" Value="@shown.Campaign" ValueChanged="ChooseCampaignAsync" />
                     @Legend(shown)
@@ -34,13 +38,13 @@
                 <Button Variant="ButtonVariant.Quiet" Icon="@AppIcons.LassoStreets" Block="true" Disabled="@(!Map.Shows(OutreachLayer.Coverage))" OnClick="DrawRound">Draw round streets</Button>
             </StableSection>
         }
-        else if (Map.Shows(OutreachLayer.Coverage) && Map.Job != OutreachMapJob.MapAreas)
+        @if (!IsOpen && !OnOldMaps && Map.Shows(OutreachLayer.Coverage) && Map.Job != OutreachMapJob.MapAreas)
         {
             <StableSection SectionName="@OutreachMap.LegendSection">
                 <div class="outreach-map__legend">
                     <p class="outreach-map__legend-title"><span>@CampaignName(shown)</span><span>@FiguresLine()</span></p>
                     <div class="outreach-coverage__ramp" aria-hidden="true"></div>
-                    <p class="outreach-coverage__ramp-key"><span>This week</span><span>@Weeks(RestDays(shown)): open again</span></p>
+                    <p class="outreach-coverage__ramp-key"><span>This week</span><span>Open again after @Weeks(RestDays(shown))</span></p>
                 </div>
             </StableSection>
         }
@@ -98,6 +102,14 @@
 
     private sealed record Undo(string Campaign, DateTime At);
 
+    private enum CoverageTab
+    {
+        WhatsDone,
+        OldMaps,
+    }
+
+    private static readonly IReadOnlyList<TabOption<CoverageTab>> Tabs = [new(CoverageTab.WhatsDone, "What's done"), new(CoverageTab.OldMaps, "Old maps")];
+
     private LiveData<Shown>? _live;
     private CoverageChoice? _choice;
     private CoverageView? _choiceView;
@@ -113,16 +125,29 @@
     private IReadOnlyList<MapLine> _drawn = [];
     private CoverageTally? _tally;
     private DateTimeOffset _drewAt;
+    private CoverageTab _tab;
+    private OldMapsTab? _oldMaps;
 
     public override OutreachMapJob Job => OutreachMapJob.Coverage;
 
     public override IReadOnlyList<LayerCount> Shows => [new(OutreachLayer.Coverage, 0)];
 
-    public override IReadOnlyList<MapLine> Lines => Map.Shows(OutreachLayer.Coverage) ? _drawn : [];
+    public override IReadOnlyList<MapLine> Lines => OnOldMaps ? _oldMaps?.Lines ?? [] : Map.Shows(OutreachLayer.Coverage) ? _drawn : [];
 
     public override IReadOnlyList<MapLineSet> LineSets => Map.Shows(OutreachLayer.Coverage) ? _shownSets : [];
 
-    public override IReadOnlyList<MapArea> Areas => _choice is { Area: { } drawn } ? [new MapArea(drawn, "--ink", Dashed: true)] : [];
+    public override IReadOnlyList<MapArea> Areas =>
+        OnOldMaps ? _oldMaps?.Areas ?? [] : _choice is { Area: { } drawn } ? [new MapArea(drawn, "--ink", Dashed: true)] : [];
+
+    private bool OnOldMaps => _tab == CoverageTab.OldMaps && CanExpire && Map.Job == Job;
+
+    private RenderFragment Head => @<text>
+        <PaneHead Title="Coverage" Lead="@(OnOldMaps ? null : "Where a campaign has been lately. Streets open up again as its rest period ends.")" />
+        @if (CanExpire)
+        {
+            <TabStrip TValue="CoverageTab" Label="Coverage" Options="Tabs" Value="_tab" ValueChanged="ChooseTabAsync" />
+        }
+    </text>;
 
     private string Campaign => Map.Campaign ?? OutreachCampaigns.GeneralId.ToString();
 
@@ -279,8 +304,20 @@
         return _live?.ReloadAsync() ?? Task.CompletedTask;
     }
 
+    private async Task ChooseTabAsync(CoverageTab tab)
+    {
+        if (tab == _tab || !await Unsaved.MayLeaveAsync())
+            return;
+        Clear();
+        _oldMaps?.LetGo();
+        _tab = tab;
+        Map.Redraw();
+    }
+
     public override async Task<bool> TapAsync(MapPoint point, double reachMetres)
     {
+        if (OnOldMaps)
+            return _oldMaps is not null && await _oldMaps.TapAsync(point, reachMetres);
         if (!Map.Shows(OutreachLayer.Coverage) || Time.GetUtcNow() - _drewAt < DrawingsClosingClick)
             return false;
         CoverageView? view = Map.Atlas.RegionAt(point) is { } region ? _views.GetValueOrDefault(region.Id) : null;
@@ -297,6 +334,7 @@
 
     public override void LetGo()
     {
+        _oldMaps?.LetGo();
         (_choice, _choiceView, _problem, _undo) = (null, null, null, null);
         Redraw();
     }

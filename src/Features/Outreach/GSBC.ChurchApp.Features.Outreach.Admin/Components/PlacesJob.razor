@@ -181,8 +181,9 @@
     {
         ExclusionZone => @<div class="outreach-map__stack">
             <PaneHead Title="@(IsNew ? "A new area to skip" : line.Title)" Lead="Streets inside it are walked through to get somewhere, never delivered to."
-                      Actions="@(CanChangeExclusions && !IsNew ? [this.Item("Draw it again", DrawZoneAgainAsync, AppIcons.DrawArea), this.Item("Delete this area…", () => _deleting = true, "trash-2", "Walks deliver there again", danger: true, startsGroup: true, disabled: _busy)] : null)"
+                      Actions="@(CanChangeExclusions ? ZoneActions : null)"
                       OnClose="CloseAsync" />
+            <SavedLineOffer />
             <TextField Label="Name" @bind-Value="_name" MaxLength="80" Disabled="!CanChangeExclusions" />
             <SelectField Label="Why it's skipped" Options="Reasons" @bind-Value="_reason" Disabled="!CanChangeExclusions" Hint="Only staff see why." />
             <TextField Label="Note" @bind-Value="_note" Multiline="true" MaxLength="1000" Disabled="!CanChangeExclusions" />
@@ -426,6 +427,23 @@
         return Task.CompletedTask;
     }
 
+    private IReadOnlyList<MenuItem> ZoneActions =>
+    [
+        this.Item("Draw it again", DrawZoneAgainAsync, AppIcons.DrawArea),
+        .. _area is { Count: >= 3 } ? [this.Item("Cut along a line", CutZone, AppIcons.CutAlongALine)] : Array.Empty<MenuItem>(),
+        .. IsNew ? Array.Empty<MenuItem>() : [this.Item("Delete this area…", () => _deleting = true, "trash-2", "Walks deliver there again", danger: true, startsGroup: true, disabled: _busy)],
+    ];
+
+    private void CutZone()
+    {
+        if (_area is { Count: >= 3 } drawn)
+            Map.Cut(drawn, kept =>
+            {
+                _area = kept;
+                return Task.CompletedTask;
+            });
+    }
+
     private void StartDrawing() =>
         Map.Draw(new OutreachMapDrawing(MapSketchTool.Polygon, "Skip area: click each corner", points =>
         {
@@ -487,7 +505,7 @@
         zone.Area.Count >= 3 && OutreachRules.Contains(zone.Area, new GeoPoint { Lat = point.Lat, Lng = point.Lon });
 
     private bool SameArea(ExclusionZone zone) =>
-        _area is { } area && area.Count == zone.Area.Count && area.Zip(zone.Area).All(pair => pair.First.Lat == pair.Second.Lat && pair.First.Lon == pair.Second.Lng);
+        _area is { } area && area.Count == zone.Area.Count && area.Zip(zone.Area).All(pair => pair.First.Lat.Equals(pair.Second.Lat) && pair.First.Lon.Equals(pair.Second.Lng));
 
     private static MapPoint? PointOf(AddressPoint place) => place.Point is { Lat: not 0 } point ? new MapPoint(point.Lat, point.Lng) : null;
 

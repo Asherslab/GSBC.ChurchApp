@@ -9,7 +9,7 @@
         }
         @if (OnCancel.HasDelegate)
         {
-            <Button Variant="ButtonVariant.Quiet" Small="true" Class="map-draw-bar__quiet" OnClick="OnCancel">Cancel</Button>
+            <Button Variant="ButtonVariant.Quiet" Small="true" Class="map-draw-bar__quiet" OnClick="OnCancel">@CancelLabel</Button>
         }
         @if (OnFinish.HasDelegate)
         {
@@ -25,6 +25,7 @@
     [Parameter] public bool CanUndo { get; set; }
     [Parameter] public string UndoLabel { get; set; } = "Undo last point";
     [Parameter] public EventCallback OnCancel { get; set; }
+    [Parameter] public string CancelLabel { get; set; } = "Cancel";
     [Parameter] public EventCallback OnFinish { get; set; }
     [Parameter] public bool CanFinish { get; set; }
     [Parameter] public string FinishLabel { get; set; } = "Finish";

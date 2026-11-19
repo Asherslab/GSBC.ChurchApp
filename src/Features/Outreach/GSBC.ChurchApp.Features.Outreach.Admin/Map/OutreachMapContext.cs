@@ -12,6 +12,7 @@ public sealed class OutreachMapContext(string scope, OutreachAtlas atlas, Outrea
 
     private readonly List<IOutreachMapLayer> _layers = [];
     private readonly HashSet<OutreachLayer> _shown = [.. remembered.Layers];
+    private Func<IReadOnlyList<MapPoint>, Task>? _cutKept;
 
     public string Scope { get; } = scope;
 
@@ -30,6 +31,12 @@ public sealed class OutreachMapContext(string scope, OutreachAtlas atlas, Outrea
     public string? Campaign { get; private set; } = remembered.Campaign;
 
     public OutreachMapDrawing? Drawing { get; private set; }
+
+    public MapCutting? Cutting { get; private set; }
+
+    public IReadOnlyList<MapSavedLine> SavedLines { get; set; } = [];
+
+    public IReadOnlyList<MapPoint>? LineToSave { get; private set; }
 
     public int Placed { get; private set; }
 
@@ -70,6 +77,8 @@ public sealed class OutreachMapContext(string scope, OutreachAtlas atlas, Outrea
     public void Go(OutreachMapJob job)
     {
         StopDrawing();
+        StopCutting();
+        LineToSave = null;
         if (Chosen is { } chosen && chosen.Job != job)
         {
             chosen.LetGo();
@@ -139,7 +148,39 @@ public sealed class OutreachMapContext(string scope, OutreachAtlas atlas, Outrea
 
     public void Draw(OutreachMapDrawing drawing)
     {
+        StopCutting();
         (Drawing, Placed) = (drawing, 0);
+        Redraw();
+    }
+
+    public void Cut(IReadOnlyList<MapPoint> area, Func<IReadOnlyList<MapPoint>, Task> kept)
+    {
+        StopDrawing();
+        (Cutting, _cutKept, LineToSave) = (new MapCutting(area, SavedLines), kept, null);
+        Redraw();
+    }
+
+    public async Task CutAsync(MapCutResult result)
+    {
+        Func<IReadOnlyList<MapPoint>, Task>? kept = _cutKept;
+        StopCutting();
+        if (kept is not null)
+            await kept(result.Area);
+        LineToSave = result.SavedLineId is null && result.Line.Count >= 2 ? result.Line : null;
+        Redraw();
+    }
+
+    public void StopCutting()
+    {
+        if (Cutting is null)
+            return;
+        (Cutting, _cutKept) = (null, null);
+        Redraw();
+    }
+
+    public void LineSaved()
+    {
+        LineToSave = null;
         Redraw();
     }
 
@@ -168,7 +209,7 @@ public sealed class OutreachMapContext(string scope, OutreachAtlas atlas, Outrea
 
     public async Task TapAsync(MapPoint point)
     {
-        if (Drawing is not null)
+        if (Drawing is not null || Cutting is not null)
             return;
         double reach = ReachMetres(point);
         foreach (IOutreachMapLayer layer in _layers.OrderBy(layer => layer.Job == Job ? 0 : 1).ThenBy(layer => TapOrder(layer.Job)))

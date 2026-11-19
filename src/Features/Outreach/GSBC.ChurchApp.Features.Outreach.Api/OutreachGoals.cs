@@ -23,7 +23,7 @@ internal sealed class OutreachGoals(
         DateOnly today = ChurchTime.DayOf(now);
         DateOnly? starts = OutreachRules.DateOf(asked.StartsOn);
         DateOnly? target = OutreachRules.DateOf(asked.TargetOn);
-        if (GoalRules.WhyNot(asked, starts ?? today, target) is { } why)
+        if (GoalChecks.WhyNot(asked, starts ?? today, target) is { } why)
             throw Invalid(why);
         Guid? campaign = null;
         if (asked.Campaign.Length > 0)
