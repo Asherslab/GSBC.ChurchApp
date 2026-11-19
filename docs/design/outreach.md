@@ -105,9 +105,10 @@ The owner's pick *Old maps as a Coverage tab; goals in sections by pace* (`.impe
   `outreach.coverage.expire`. Changing tab with streets chosen asks first.
 - **Old maps** is a sitting through a pile: *Campaign* and *Month on the map* stay set from one paper map to the next.
   Below them, a white panel ruled in a hairline holds the map in hand: its name in bold (the suburb most of its streets
-  are in and the month, "Albany Creek, March 2025"), the count in caption ("12 street sides · 340 letterboxes", or how
-  to choose before any) with *Undo the last change* as a link at its right (a click, a stroke or a loop), then *Brush
-  along streets* and *Draw round streets* as small quiet buttons, then *Name it…* (a link that opens *Name in the list*).
+  are in and the month, "Albany Creek, March 2025") with a small quiet pencil (*Name it*) at its right that opens *Name
+  in the list*, the count in caption ("12 street sides · 340 letterboxes · *Undo*", the link taking back the last
+  click, stroke or loop; or how to choose before any), then *Brush streets* and *Draw round* as small quiet buttons sharing
+  one row where the drawer is wide enough, so the first old maps entered show at 1440×900.
   A click toggles a street; chosen streets draw as `MapLineStyle.Chosen`. Brushing goes a stroke at a time and the
   `MapDrawBar`'s Cancel reads *Done* (`CancelLabel`). The foot is the `SaveBar` `New`: *Clear* and *Save, next map*;
   after a save its status line says "Saved Albany Creek, March 2025. Choose the next map's streets."

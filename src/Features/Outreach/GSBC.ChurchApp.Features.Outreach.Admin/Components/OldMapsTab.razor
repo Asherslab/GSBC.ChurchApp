@@ -15,30 +15,32 @@
 {
     <StableSection SectionName="@OutreachMap.DrawerSection">
         @Head
-        <p class="outreach-old-maps__lead">Enter a pile of paper maps in one go. The campaign and month stay for the next map; its streets count as done in the middle of that month.</p>
+        <p class="outreach-old-maps__lead">Campaign and month stay for the next map. Its streets count as done mid-month.</p>
         <div class="outreach-map__stack">
             <SelectField Label="Campaign" Options="CampaignOptions" Value="@_campaign" ValueChanged="campaign => _campaign = campaign" />
             <SelectField Label="Month on the map" Options="MonthOptions" Value="@_month.Value" ValueChanged="ChooseMonth" />
             <section class="outreach-old-map" aria-label="The map you're entering">
-                <p class="outreach-old-map__name">@Name</p>
+                <div class="outreach-old-map__head">
+                    <p class="outreach-old-map__name">@Name</p>
+                    @if (!Naming)
+                    {
+                        <Button Variant="ButtonVariant.Quiet" Small="true" Icon="pencil" AriaLabel="Name it" Tooltip="Name it" OnClick="() => _naming = true" />
+                    }
+                </div>
                 <p class="outreach-old-map__count" role="status">
                     @CountLine
                     @if (_streets.CanUndo)
                     {
-                        <Button Variant="ButtonVariant.Link" OnClick="Undo">Undo the last change</Button>
+                        <text> · </text><Button Variant="ButtonVariant.Link" OnClick="Undo">Undo</Button>
                     }
                 </p>
                 <div class="outreach-map__foot-actions">
-                    <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.PaintStreets" OnClick="Brush">Brush along streets</Button>
-                    <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.LassoStreets" OnClick="DrawRound">Draw round streets</Button>
+                    <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.PaintStreets" Tooltip="Brush along streets" OnClick="Brush">Brush streets</Button>
+                    <Button Variant="ButtonVariant.Quiet" Small="true" Icon="@AppIcons.LassoStreets" Tooltip="Draw round streets" OnClick="DrawRound">Draw round</Button>
                 </div>
-                @if (_naming || _name.Length > 0)
+                @if (Naming)
                 {
                     <TextField Label="Name in the list" @bind-Value="_name" MaxLength="80" Placeholder="@AutoName" Hint="Without one it's named after the suburb and month." />
-                }
-                else
-                {
-                    <Button Variant="ButtonVariant.Link" Class="outreach-old-map__name-it" OnClick="() => _naming = true">Name it…</Button>
                 }
             </section>
             <Notice Tone="NoticeTone.Warning" Text="@_problem" />
@@ -83,6 +85,8 @@
     private string AutoName => OldMapWords.Name(_streets.MostlyIn(), _month);
 
     private string Name => _name.Trim() is { Length: > 0 } typed ? typed : AutoName;
+
+    private bool Naming => _naming || _name.Length > 0;
 
     private string? BlockedLine =>
         _streets.Streets > 0 ? null : _lastSaved is { } saved ? $"Saved {saved}. Choose the next map's streets." : "Choose its streets first.";

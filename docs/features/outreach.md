@@ -655,8 +655,8 @@ The admin side of #39, #47 and #48 on the Map tab. *Claude's default* unless mar
 - **Old maps live in Coverage (owner's pick, 2026-11-19):** Coverage's drawer has two tabs, *What's done* and *Old maps*
   (the second only with `outreach.coverage.expire`). In *Old maps* the campaign and the month on the paper map stay
   set from one map to the next; streets are clicked, brushed (a stroke at a time, *Done* to stop) or drawn round, and
-  the panel counts street sides and letterboxes, with *Undo the last change* (a tap, a stroke or a loop) and *Name it…*
-  for a name other than the suburb and month; *Save, next map* sends the batch, clears the streets and says "Saved
+  the panel counts street sides and letterboxes, with *Undo* (the last tap, stroke or loop) and a pencil to *Name it*
+  something other than the suburb and month; *Save, next map* sends the batch, clears the streets and says "Saved
   …" where the save bar's status goes.
   *Old maps entered* lists every batch, newest month first, each with *Delete these old records…*. Leaving with
   streets chosen asks first.
