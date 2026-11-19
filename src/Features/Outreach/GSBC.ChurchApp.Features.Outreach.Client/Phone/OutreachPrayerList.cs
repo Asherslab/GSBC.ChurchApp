@@ -101,11 +101,11 @@ public sealed class OutreachPrayerList(ILocalFeeds feeds, IAccess access, IOutbo
 
     private async Task SendAsync(PrayerPointMark mark)
     {
-        await outbox.EnqueueAsync(OutreachMethods.Under + "MarkPrayerPoint", mark, OutreachContractsModel.Instance);
         List<PendingPrayerMark> pending = await PendingAsync();
         pending.RemoveAll(found => found.Id == mark.Id);
         pending.Add(new PendingPrayerMark { Id = mark.Id, Retired = mark.Retired, Answered = mark.Answered, Answer = mark.Answer, At = time.GetUtcNow().UtcDateTime });
         await KeepAsync(pending);
+        await outbox.EnqueueAsync(OutreachMethods.Under + "MarkPrayerPoint", mark, OutreachContractsModel.Instance);
     }
 
     private async Task<List<PendingPrayerMark>> PendingAsync() =>

@@ -48,7 +48,7 @@
             <div class="outreach-desk__edit">
                 @if (chosen is { } point)
                 {
-                    <PaneHead Title="@OutreachWords.Someone(point.FirstName)" Lead="@Met(point)" Actions="@Actions(point)" OnClose="() => _chosen = null" />
+                    <PaneHead Title="@OutreachWords.Someone(point.FirstName)" Lead="@Met(point)" Actions="@Actions()" OnClose="() => _chosen = null" />
                     <p class="outreach-desk__note">@point.Point</p>
                     @if (point.AnsweredAt is not null)
                     {
@@ -63,7 +63,7 @@
                     <FactList>
                         @if (point.Happened.Count > 0)
                         {
-                            <Fact Label="When they met" Icon="prayer" Text="@OutreachWords.Happened(point.Happened)" />
+                            <Fact Label="What we did" Icon="prayer" Text="@OutreachWords.Happened(point.Happened)" />
                         }
                         <Fact Label="Campaign" Icon="footprints" Text="@CampaignName(lists, point.Campaign)" />
                         @if (point.RetiredAt is { } retired)
@@ -74,17 +74,17 @@
                     <Notice Tone="NoticeTone.Warning" Text="@_problem" />
                     @if (MayReview)
                     {
-                        <div class="outreach-desk__actions outreach-lists__actions">
-                            @if (point.AnsweredAt is null)
-                            {
-                                <Button Variant="ButtonVariant.Quiet" Icon="check-circle" Disabled="_busy" OnClick="() => _answering = true">Mark answered</Button>
-                            }
-                            else
-                            {
-                                <Button Variant="ButtonVariant.Quiet" Icon="rotate-ccw" Busy="_busy" OnClick="() => ChangeAsync(point, point.RetiredAt is not null, false, string.Empty)">Mark as not answered</Button>
-                            }
+                        <div class="outreach-desk__actions">
                             @if (point.RetiredAt is null)
                             {
+                                @if (point.AnsweredAt is null)
+                                {
+                                    <Button Variant="ButtonVariant.Quiet" Icon="check-circle" Disabled="_busy" OnClick="() => _answering = true">Mark answered</Button>
+                                }
+                                else
+                                {
+                                    <Button Variant="ButtonVariant.Quiet" Icon="rotate-ccw" Busy="_busy" OnClick="() => ChangeAsync(point, false, false, string.Empty)">Mark as not answered</Button>
+                                }
                                 <Button Variant="ButtonVariant.Quiet" Icon="archive" Busy="_busy" OnClick="() => ChangeAsync(point, true, point.AnsweredAt is not null, point.Answer)">Retire it</Button>
                             }
                             else
@@ -143,13 +143,13 @@
 
     private static IReadOnlyList<TableColumn<PrayerPoint>> Columns(Lists lists) =>
     [
-        new("Who and what to pray for", point => @<span class="outreach-desk__cell">
+        new("Who to pray for", point => @<span class="outreach-desk__cell">
             <span class="outreach-desk__name">@OutreachWords.Someone(point.FirstName)<PrayerMarks Answered="point.AnsweredAt is not null" /></span>
             <span class="outreach-lists__point">@point.Point</span>
         </span>, point => point.FirstName),
         new("Met", point => @<span class="outreach-desk__cell">
             <span>@OutreachWords.Date(point.At)</span>
-            <span class="outreach-desk__sub">@CampaignName(lists, point.Campaign)</span>
+            <span class="outreach-desk__sub outreach-lists__met">@CampaignName(lists, point.Campaign)</span>
         </span>, point => point.At),
     ];
 
@@ -159,7 +159,7 @@
     private static string Met(PrayerPoint point) =>
         $"Met {OutreachWords.Date(point.At)}{(point.WrittenBy.Length > 0 ? $" by {point.WrittenBy}" : "")}";
 
-    private IReadOnlyList<MenuItem>? Actions(PrayerPoint point) => MayReview
+    private IReadOnlyList<MenuItem>? Actions() => MayReview
         ? [this.Item("Delete this conversation…", () => _deleting = true, "trash-2", "The first name and prayer point go too", danger: true, disabled: _busy)]
         : null;
 

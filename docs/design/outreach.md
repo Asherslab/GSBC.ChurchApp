@@ -37,9 +37,16 @@ for those who may plan.
 The same `Workbench` shape. Each table has the item over a caption (the place), when it came in, and a `Pill` for its state (the usual pill while it needs doing, quiet once done). Its `Empty` slot says what arrives here and when.
 - **Record pane:** a `PaneHead` (Delete in its ⋯), a `FactList` (Contact, Where, Campaign; or Where and Now), the walker's note at body size, a hint, and the actions.
 - **A follow-up** has one action: *Mark as followed up*, or a quiet *Mark as not followed up* once done.
+- **Follow-ups and the Prayer list** are switched by a `Segmented` in the table's toolbar (*Follow-ups* with its open
+  count, *Prayer list*), as the owner picked on 2026-11-19 (`.impeccable/mocks/outreach-prayer/`, C). The prayer list
+  is the same `Workbench`: *On the list* and *Retired* `FilterChips` beside the switch; each row the first name with an
+  *Answered* pill over the point clipped to two lines, then the day over the campaign (kept to one line); under the table one caption line,
+  "The list reaches back N months. Change it in Settings". The record pane: `PaneHead` (Delete this conversation in its
+  ⋯), the point at body size, the answer under a hairline with its pill, a `FactList` (What we did, Campaign, Taken
+  off the list), then quiet *Mark answered* and *Retire it* side by side at its foot; a retired point has *Bring it back* alone.
 
 ## Settings
-The settings in the work area, each group a `Section Grouped` card with short fields two to a line (`ui-pair--wide`), each number's unit inside its field (`Unit`) and a hint under it saying what it's for. Six groups: Rest period and what's kept, How long a walk takes, Doorknocking (in pairs), Walking between streets, Telling walkers about the length, and What counts as a walk, whose lead says why: a walk left running in a car or on a bus marks nothing done (#104). There are no walking hours: people may walk at any time (owner, 2026-11-15, #103).
+The settings in the work area, each group a `Section Grouped` card with short fields two to a line (`ui-pair--wide`), each number's unit inside its field (`Unit`) and a hint under it saying what it's for. Seven groups: Rest period and what's kept, How long a walk takes, Doorknocking (in pairs), Walking between streets, Telling walkers about the length, What counts as a walk, whose lead says why: a walk left running in a car or on a bus marks nothing done (#104), and The prayer list (how far back it reaches, in months). There are no walking hours: people may walk at any time (owner, 2026-11-15, #103).
 - **Each group saves by itself:** its own `SaveBar` in its own sand foot, saving or cancelling only that group's fields, with its own warning. A group still being changed keeps what was typed when the page reloads.
 - **Read only:** fields are disabled and each foot says "Only outreach leaders can change these."
 - **Leaving with changes** asks first (`UnsavedGuard`), on Settings and on a campaign.
@@ -207,8 +214,9 @@ What's drawn is under *Layers*.
   map's own markers.
 
 ## Numbers
-Two rows of `FilterChips` (when; which campaign), four `StatTile`s (letterboxes, walked, walks, conversations) with the
-change on the period before, then two columns (one at 1272px and under): the main one holds *Letterboxes* (a `TrendLine`
+Two rows of `FilterChips` (when; which campaign), five `StatTile`s (letterboxes, walked, walks, conversations, handed
+out) with the change on the period before (at 1272px and under, two over three), a quiet line when old records add
+letterboxes in the period, then two columns (one at 1272px and under): the main one holds *Letterboxes* (a `TrendLine`
 with the period before dashed) over *Outreach days* (a `DataTable`: the day over its campaign, letterboxes, km, walkers,
 conversations); the narrow one (280 to 360px) holds *Walkers* (a `RankedList` of those counted by name, then one quiet
 line for everyone else).
@@ -276,6 +284,13 @@ masthead's navy at display size and the map supports it. Maps are `MapView` ([ma
   (a section with *Pick a route*), then the ask: a sand box with *Got an hour? Walk from your door*, a line on how it
   works, a `Segmented` length on strong sand, so its track shows on the sand box (30 min, 1 hr, 2 hr, Distance, then 1 to 8 km) and the block *Plan my walk*. Then the next
   outreach days and the rows My outreach and Offline maps. No map here (owner, 2026-11-17, #110: *Around you* is gone).
+- **Who we're praying for** (`/outreach/praying-for`): the masthead, campaign `FilterChips` when there's more than one
+  campaign, then one `ListGroup` of `ListRow`s with the prayer icon: the first name (with *Yours* and *Answered* pills),
+  the point clipped to two lines (`SubtitleLines`), the day at the right; newest first. Its row on the Outreach page is
+  the first of the links, above My outreach. A row opens the point's page: the first name in the masthead with "Met
+  yesterday by Sam S.", the point at lead size, the answer under a hairline, a `FactList` (What we did, Campaign), and
+  for your own *Yours to look after*: *Mark it answered* as the one wide button with *Take it off the list* in its ⋯
+  (owner's pick C, 2026-11-19, `.impeccable/mocks/outreach-prayer/`).
 - **Your walk** (`/outreach/walk`, solid top bar): the map full width (38% of the screen, at least 14rem), framed on
   the walk, connectors as round dots, a long walk dotted and labelled, recent coverage and the start; then the figures (distance and time at headline size,
   letterboxes, bundles and *back by* in a caption), the reach note in a sand box with its two ways to get more as link

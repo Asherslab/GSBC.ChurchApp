@@ -311,5 +311,6 @@
 .outreach-prayer__actions > .btn { flex: 1; }
 .outreach-lists__point { display: -webkit-box; max-width: 72ch; overflow: hidden; color: var(--ink-2); font-size: var(--text-caption); line-height: 1.4; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .outreach-lists__foot { margin: var(--space-md) 0 0; color: var(--ink-2); font-size: var(--text-caption); line-height: 1.5; }
-.outreach-lists__actions { justify-content: space-between; }
+@media (min-width: 1100px) { .outreach-lists__met { white-space: nowrap; } }
 .outreach-desk__edit > .outreach-prayer__answer { margin-top: 0; }
+.outreach-prayer__waiting { margin: 0 0 var(--space-md); }
