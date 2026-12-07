@@ -379,6 +379,7 @@ namespace GSBC.ChurchApp.Features.Outreach.Api.Data.Migrations
             """;
 
         private const string ReportingReader = """
+            SELECT pg_advisory_xact_lock(hashtext('reporting_reader'));
             DO $$
             BEGIN
                 CREATE ROLE reporting_reader NOLOGIN;
