@@ -65,7 +65,7 @@
     private RenderFragment Drawn() => _draft is not { } draft ? @<text></text> : @<text>
         <TitleBand Title="Weekly digest" BackHref="@CalendarBack" BackText="Calendar"
                    Lead="What you want people to know about in these weeks: things from the calendar, church news posts and anything else. Add them, put them in order, and reword them for the digest. The calendar and the posts keep their own words." />
-        <Workbench DetailLabel="The preview" WideDetail="true" Class="digest-workbench">
+        <Workbench DetailLabel="The preview" WideDetail="true" Class="digest-workbench workbench--stack">
         <ChildContent>
             <SaveStatus State="_save" SavedText="@(draft.SavedAt is null ? "Saves automatically" : "Saved")" Detail="@SentLine(draft)" Retry="SaveNowAsync" />
 

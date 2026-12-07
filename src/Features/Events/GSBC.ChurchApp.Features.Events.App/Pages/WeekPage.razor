@@ -20,14 +20,18 @@
 @code {
     private const int FirstWeeks = 3;
     private const int MoreWeeks = 4;
+    private const int MostWeeks = 4 * 53;
     private static readonly System.Globalization.CultureInfo English = System.Globalization.CultureInfo.InvariantCulture;
 
     private DotNetObjectReference<WeekPage>? _self;
     private bool _following;
-    private int _weeks = FirstWeeks;
     private DateOnly? _here;
 
     [SupplyParameterFromQuery(Name = "view")] public string? View { get; set; }
+
+    [SupplyParameterFromQuery(Name = "weeks")] public int? Weeks { get; set; }
+
+    private int WeeksShown => Math.Clamp(Weeks ?? FirstWeeks, FirstWeeks, MostWeeks);
 
     private bool Month => View == "month";
 
@@ -82,7 +86,7 @@
 
         DateOnly today = Today;
         DateOnly weekStart = EventWords.SundayOf(_here ?? today);
-        DateOnly last = EventWords.SundayOf(today).AddDays(7 * _weeks - 1);
+        DateOnly last = EventWords.SundayOf(today).AddDays(7 * WeeksShown - 1);
         List<IGrouping<DateOnly, EventOccurrence>> days = shown
             .Where(occurrence => EventWords.DayOf(occurrence) >= today && EventWords.DayOf(occurrence) <= last)
             .GroupBy(EventWords.DayOf).OrderBy(day => day.Key).ToList();
@@ -117,7 +121,7 @@
                     <EmptyState Icon="calendar" Title="Nothing on in the next few weeks" Body="There's nothing on in your calendars. Browse for other calendars to add.">
                         @if (more)
                         {
-                            <Button Variant="ButtonVariant.Quiet" OnClick="MoreAsync">Look further ahead</Button>
+                            <Button Variant="ButtonVariant.Quiet" OnClick="More">Look further ahead</Button>
                         }
                         else
                         {
@@ -135,7 +139,7 @@
                 @if (more)
                 {
                     <div class="week-more">
-                        <Button Variant="ButtonVariant.Quiet" OnClick="MoreAsync">Show events after @EventWords.Date(last)</Button>
+                        <Button Variant="ButtonVariant.Quiet" OnClick="More">Show events after @EventWords.Date(last)</Button>
                     </div>
                 }
                 else
@@ -166,11 +170,8 @@
         </ToggleChips>;
     }
 
-    private Task MoreAsync()
-    {
-        _weeks += MoreWeeks;
-        return Task.CompletedTask;
-    }
+    private void More() =>
+        Navigation.NavigateTo(EventsPlaces.WeekAhead(WeeksShown + MoreWeeks), new NavigationOptions { ReplaceHistoryEntry = true });
 
     private async Task GoToAsync(DateOnly day, IReadOnlyList<IGrouping<DateOnly, EventOccurrence>> days)
     {

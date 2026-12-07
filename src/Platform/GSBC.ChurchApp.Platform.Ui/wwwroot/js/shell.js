@@ -98,7 +98,8 @@ window.gsbcShell = (() => {
     };
 
     addEventListener('popstate', () => {
-      leave();
+      if (returning) stopReturning();
+      else leave();
       here = history.state?._index ?? 0;
       const top = places.get(here);
       if (top > 0) returnTo(top);
