@@ -14,7 +14,7 @@
     @if (!string.IsNullOrEmpty(Source.Attribution))
     {
         <figcaption class="map-view__attribution @(_creditsOpen ? "map-view__attribution--open" : null)">
-            <span class="map-view__credits">@Source.Attribution</span>
+            <span class="map-view__credits">@MapCredits.Unbroken(Source.Attribution)</span>
             <button type="button" class="map-view__credits-toggle" aria-expanded="@(_creditsOpen ? "true" : "false")"
                     aria-label="@(_creditsOpen ? "Show the map credits on one line" : "Show all the map credits")" title="@(_creditsOpen ? "Fold the map credits" : "All the map credits")"
                     @onclick="() => _creditsOpen = !_creditsOpen"><Icon Name="info" Size="IconSize.Small" /></button>

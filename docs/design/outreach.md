@@ -301,7 +301,7 @@ maps; its squares show on the map only while its drawer is out.
   uses it, and that coverage and history stay. `UnsavedGuard` holds the change.
 - **Square looks** (`MapAreaDrawing`): built in live, solid; waiting to build in live, dashed; off in ink 3, dashed with
   the 12% wash; no homes an ink 3 outline; can be added an ink 3 dashed outline with a "+"; adding in orange ink;
-  switching off in danger, dashed.
+  switching off in danger, dashed. The drawer's key lists every look, adding and switching off included.
 - **Add a map area** (`?job=map-areas&area=new`): a `SearchField` (*Find a town or suburb*) with the matches as
   `ListRow`s (kind, distance and direction from the church), or a click on the map to set the middle (a pin); *How far
   around it* (1 to 30 km) and *Name*; a status line with the regions that have homes, letterboxes and the download; the
