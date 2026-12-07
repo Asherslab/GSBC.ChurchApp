@@ -320,6 +320,15 @@ by construction, public content: Follower only covers public notices. Neither fe
   offline and reaches the person's other devices through the feed.
 - **Opening a row** opens its link and marks it read. A row whose thing is gone (a deleted event)
   opens the page's own not-found state.
+- **Opening the thing a notification is about reads it** (owner, UAT #36, 2026-11-18), however you got there: Home,
+  a list, a link or the push. `OpenPages` (Notifications.Client) tells the `Inbox` each page opened, and every unread
+  row whose link has that route (`ReadWhenSeen`, query ignored) is marked read through the outbox, so it works offline.
+  A list (News, Calendar) reads nothing. Waiting rows and admin-panel rows keep their dot until opened from the inbox:
+  a waiting row's dot means "a new ask", and it stays under *Waiting* until the ask is done anyway. The phone keeps the
+  ids it has marked read, so a row doesn't turn unread again before the server's reply syncs back. Marking read (here or
+  in the inbox) sets the badge to the unread count and takes that notification's pushes off the lock screen and
+  Notification Centre (`clearDelivered`, matched by the payload's notification id or link). Android: stubbed, as
+  push is.
 - **Shape (owner, 2026-11-03, "Waiting and Everything"):** a segmented switch under the masthead,
   *Waiting* (with an orange count) and *Everything*. It opens on *Waiting* while anything waits and
   disappears when nothing does. The masthead's note says "2 waiting for you · 3 new". Waiting rows
@@ -370,7 +379,7 @@ by construction, public content: Follower only covers public notices. Neither fe
 - The native layer is the push delegate (`UNUserNotificationCenterDelegate`). A tap records the
   payload's `link` and id, and the plugin raises `linkOpened` to Blazor (`NativeBridge.OnLinkOpened`); on a cold start the
   link waits until Blazor asks for it. Blazor navigates to the route (`NavigationManager`), as an
-  in-app link does, and the inbox marks it read.
+  in-app link does, and opening the page marks its notifications read (*The inbox*).
 - **Capacitor must not take the delegate.** By default Capacitor's bridge makes its own
   `NotificationRouter` the notification center's delegate when it starts, which is after the app
   delegate set ours, so taps (and foreground banners) went to a router with no handler and every tap

@@ -141,7 +141,7 @@
             {
                 <Section Title="@($"{sermon.SeriesName}")" LinkText="The series" LinkHref="@SermonsDestinations.Series.PathOf(sermon.SeriesId!).TrimStart('/')">
                     <ListGroup>
-                        @foreach (Sermon part in series)
+                        @foreach (Sermon part in series.Reverse())
                         {
                             <SermonRow Sermon="part" Progress="view.ProgressOf(part)" Downloaded="view.Downloaded(part)" ShowPart="true" ShowSpeaker="@(part.SpeakerId != sermon.SpeakerId)" Current="@(part.Id == sermon.Id)" />
                         }

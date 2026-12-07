@@ -73,6 +73,19 @@ public final class DataLayerPush: NSObject, UNUserNotificationCenterDelegate, @u
         }
     }
 
+    func clearDelivered(notifications: [String], links: [String]) {
+        let ids = Set(notifications)
+        let about = Set(links)
+        let center = UNUserNotificationCenter.current()
+        center.getDeliveredNotifications { delivered in
+            let gone = delivered.filter { shown in
+                let info = shown.request.content.userInfo
+                return (info["notification"] as? String).map(ids.contains) == true || (info["link"] as? String).map(about.contains) == true
+            }
+            center.removeDeliveredNotifications(withIdentifiers: gone.map { $0.request.identifier })
+        }
+    }
+
     public func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         completionHandler([.banner, .list, .sound])

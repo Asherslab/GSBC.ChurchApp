@@ -135,7 +135,7 @@ starting point (the team liked them).
   finished, most recent first); the latest sermons; series; speakers; a search field.
 - **A sermon** (`/sermon/{id}`): artwork or the video, title, series and part, Bible passage, speaker, day and service,
   Listen and Watch, how far you got, *Mark as played* / *not played*, Share (later, with the owner's yes),
-  *About this sermon*, *More in this series*.
+  *About this sermon*, *More in this series* (newest part first).
 - **A series** (`/series/{id}`): its artwork, its sermons in order, how many you've heard.
 - **A speaker** (`/speaker/{id}`): their photo, their sermons, newest first.
 - **Search**: titles, series, speakers, services and the day ("anchored", "parry", "christmas", "2026"),
