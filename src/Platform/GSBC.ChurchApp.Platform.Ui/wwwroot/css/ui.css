@@ -441,7 +441,7 @@ button.text-link:disabled { color: var(--ink-3); cursor: default; }
 .toggle-row__description { display: block; margin-top: 2px; font-size: var(--text-caption); color: var(--ink-2); text-wrap: pretty; }
 .switch { position: relative; width: 51px; height: 31px; flex: none; }
 .switch input { position: absolute; inset: 0; z-index: 1; margin: 0; opacity: 0; cursor: inherit; }
-.switch span { position: absolute; inset: 0; border-radius: var(--radius-full); background: color-mix(in srgb, var(--ink-3) 24%, var(--surface)); box-shadow: inset 0 0 0 1px var(--field-edge); transition: background 200ms; }
+.switch span { position: absolute; inset: 0; border-radius: var(--radius-full); background: color-mix(in srgb, var(--ink-3) 38%, var(--surface)); box-shadow: inset 0 0 0 1px var(--ink-3); transition: background 200ms; }
 .switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: var(--radius-full); background: var(--knob); box-shadow: var(--knob-shadow); transition: transform 240ms var(--ease-out); }
 .switch input:checked + span { background: var(--live); box-shadow: none; }
 .switch input:checked + span::after { transform: translateX(20px); }

@@ -48,7 +48,8 @@ The map's colours live in `map-style.js`, not in the theme: staff styling doesn'
 - **Street names:** Montserrat 400, along the line, from zoom 14: 11px at 14, 13px at 16, 15px at 18. A 1.6px halo in
   the land colour.
 - **Suburb names:** Montserrat 600 in capitals, letter-spacing 0.12em, 11px at zoom 10 to 14px at 14, gone from
-  zoom 15, when the streets take over.
+  zoom 15, when the streets take over. They sit above every line and area a screen draws (coverage, routes, map
+  areas), below its own labels and markers, so a town's name is never cut by lines (2026-12-07).
 - No other fonts. The map's glyphs are the brand's own Montserrat, never a font server's.
 
 ## What screens draw on top
@@ -64,7 +65,7 @@ The base map leaves the colour to the overlays. Each screen draws them the same 
   planner's key and the printed key call them "Walked through, no letterboxes".
 - **Attribution under every map:** the region's sources (© OpenStreetMap contributors, and the address sources it
   used), passed as `attribution`, on one line, cut short with an ellipsis, with an ⓘ that shows them all
-  (2026-11-17).
+  (2026-11-17). Opened, a bracketed licence ("(CC BY 4.0)") and "© holder" never break across lines (`MapCredits`).
 
 ## Switching look
 
