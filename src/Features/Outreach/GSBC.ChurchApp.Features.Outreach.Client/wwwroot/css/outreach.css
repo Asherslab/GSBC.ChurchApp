@@ -28,6 +28,8 @@
 .area-desk__swatch--off { border: 1.5px dashed var(--ink-3); background: color-mix(in srgb, var(--ink-3) 14%, transparent); }
 .area-desk__swatch--empty { border-color: var(--ink-3); background: none; }
 .area-desk__swatch--edge { border: 1.5px dashed var(--ink-3); background: none; }
+.area-desk__swatch--adding { border-color: var(--marker-ink); background: color-mix(in srgb, var(--marker-ink) 14%, transparent); }
+.area-desk__swatch--switching-off { border: 1.5px dashed var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
 .area-desk__row { margin: 0 calc(-1 * var(--space-md)); padding: 0 var(--space-md); border-radius: var(--radius-field); }
 .area-desk__row--chosen { background: var(--selected-fill); }
 .area-desk__group { margin: var(--space-xl) 0 var(--space-2xs); color: var(--ink-2); font-size: var(--text-label); font-weight: 600; }

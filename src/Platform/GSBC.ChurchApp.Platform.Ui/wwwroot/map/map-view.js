@@ -307,7 +307,16 @@ function withOverlays(base, data, overview) {
   base.sources.you = { type: "geojson", data: data.you };
   base.sources["pin-room"] = { type: "geojson", data: data.pinRoom };
   base.layers.push(...overlayLayers(c));
-  return base;
+  return withPlaceNamesOverLines(base);
+}
+
+function withPlaceNamesOverLines(style) {
+  const isPlaceNames = (layer) => layer.metadata?.placeNames === true;
+  const names = style.layers.filter(isPlaceNames);
+  const rest = style.layers.filter((layer) => !isPlaceNames(layer));
+  const above = rest.findIndex((layer) => layer.id === "walk-arrows");
+  style.layers = [...rest.slice(0, above), ...names, ...rest.slice(above)];
+  return style;
 }
 
 const colourOf = (value) => (value?.startsWith("--") ? token(value) : value);
