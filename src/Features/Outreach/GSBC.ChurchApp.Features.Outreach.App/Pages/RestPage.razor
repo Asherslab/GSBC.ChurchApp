@@ -60,6 +60,10 @@
                 <h1 class="outreach-route-title">@kept.Name</h1>
                 <p class="outreach-figures__line">@Figures(summary, doorknock, view.BundleSize)</p>
             </div>
+            @if (view.Lines!.Any(line => line.Style == MapLineStyle.Walked))
+            {
+                <CoverageKey Text="Walked lately by anyone" />
+            }
             <p class="outreach-rest__note">@($"You started it {OutreachPhoneWords.Walked(kept.WalkedAt)}. The rest starts at {view.StartsOn}, the nearest street to where you stopped, and leaves out streets someone else has walked since.")</p>
             @if (view.InPairs)
             {
@@ -89,8 +93,8 @@
     private static string Figures(RouteSummary summary, bool doorknock, int bundleSize)
     {
         string left = doorknock ? OutreachPhoneWords.Doors(summary.Letterboxes) : OutreachPhoneWords.Letterboxes(summary.Letterboxes);
-        string bundles = doorknock ? "" : $" · {OutreachPhoneWords.Bundles(summary.BundlesToTake, bundleSize)}";
-        return $"{left} left · about {OutreachPhoneWords.Distance(summary.Metres)} · {OutreachPhoneWords.Duration(summary.Time)}{bundles}";
+        string[] bundles = doorknock ? [] : [OutreachPhoneWords.Bundles(summary.BundlesToTake, bundleSize)];
+        return string.Join(" · ", ((string[])[$"{left} left", $"about {OutreachPhoneWords.Distance(summary.Metres)}", OutreachPhoneWords.Duration(summary.Time), .. bundles]).Select(OutreachPhoneWords.Fact));
     }
 
     private async Task StartAsync(RestView view)

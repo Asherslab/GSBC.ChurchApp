@@ -36,8 +36,10 @@ plain sentence, Check the streets, SaveBar at the foot. Outreach: a Masthead-ton
 letterboxes left, till date, See the rest) above Go for a walk. The rest page: map on top, route title, figures line,
 coverage key, the sentence on where it starts, Start the rest (primary), Let it go (quiet).
 
-FORM: structure 2 of 3 on my ordered list, dealt card B. seed: none (unavailable)
+FORM: structure 2 of 3 on my ordered list, dealt card B. seed:b126939e93d07ee9 (rolled at the finish review; the decision round dealt its three cards before a seed was printed)
 Signature move: the switch's sentence carries the real count left and the date it lasts till, so the decision needs
 no second screen.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+Placement, recorded at the finish review (2026-12-13): *Let this route go* sits at the foot of the rest page, after the streets left, as the quiet leave action kept well apart from *Start the rest*, so a thumb aiming for the primary can't let the route go; its line says the streets stay open either way. The map marks where the rest starts, and the coverage key shows only when grey walked stretches are on the map.

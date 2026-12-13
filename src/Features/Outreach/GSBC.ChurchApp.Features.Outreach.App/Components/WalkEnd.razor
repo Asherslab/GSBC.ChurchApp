@@ -130,11 +130,13 @@
 
     private string RestLine(KeptRoute rest)
     {
-        string left = rest.Mode == WalkMode.Doorknock ? OutreachPhoneWords.Doors(rest.Letterboxes) : OutreachPhoneWords.Letterboxes(rest.Letterboxes);
+        bool one = rest.Letterboxes == 1;
+        string thing = rest.Mode == WalkMode.Doorknock ? "door" : "letterbox";
+        string left = one ? $"other {thing}" : $"other {(rest.Mode == WalkMode.Doorknock ? OutreachPhoneWords.Doors(rest.Letterboxes) : OutreachPhoneWords.Letterboxes(rest.Letterboxes))}";
         string until = OutreachPhoneWords.Walked(Clock.GetUtcNow().UtcDateTime + KeptRoutes.KeptFor);
         return _keepRest
-            ? $"Keeps the {left} you didn't reach till {until}. Carry on from the Outreach page; others can still walk them."
-            : $"The {left} you didn't reach stay open for someone else.";
+            ? $"Keeps the {left} for you till {until}. Carry on from the Outreach page; others can still walk {(one ? "it" : "them")}."
+            : $"The {left} {(one ? "stays" : "stay")} open for someone else.";
     }
 
     private string Checked() =>

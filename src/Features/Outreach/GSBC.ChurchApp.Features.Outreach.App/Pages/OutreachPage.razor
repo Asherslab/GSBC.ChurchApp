@@ -125,7 +125,7 @@
     private static string Waiting(KeptRoute kept)
     {
         string left = kept.Mode == WalkMode.Doorknock ? OutreachPhoneWords.Doors(kept.Letterboxes) : OutreachPhoneWords.Letterboxes(kept.Letterboxes);
-        return $"{kept.Name} · {left} left · kept till {OutreachPhoneWords.Walked(kept.Until)}";
+        return string.Join(" · ", kept.Name, OutreachPhoneWords.Fact($"{left} left"), OutreachPhoneWords.Fact($"kept till {OutreachPhoneWords.Walked(kept.Until)}"));
     }
 
     private static string Saved(WalkHistoryEntry walk)

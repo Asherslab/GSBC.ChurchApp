@@ -105,7 +105,7 @@ public sealed class KeptRoutes(ILocalPreferences preferences, OutreachStore stor
         if (WalkPlanning.Rest(WithWalked(now, kept), graph, kept, ChurchTime.Today(time)) is not { } rest)
             return new RestView(RestState.NothingLeft, kept, region, source, Walking: walking);
         List<MapLine> lines = [.. OutreachNearby.WalkedLines(now, graph, kept.Campaigns), .. WalkPlans.RouteLines(rest.Summary, null)];
-        List<MapMarker> markers = [.. WalkPlans.Markers(rest.Summary)];
+        List<MapMarker> markers = [new(WalkPlans.Point(rest.Summary.Line[0]), MapMarkerKind.Start, "The rest starts here"), .. WalkPlans.Markers(rest.Summary)];
         MapFrame frame = MapFrame.Around(rest.Summary.Line.Select(WalkPlans.Point), 36);
         return new RestView(RestState.Ready, kept, region, source, rest, lines, markers, frame, walking, inPairs, bundleSize);
     }
