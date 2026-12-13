@@ -37,6 +37,19 @@ public sealed class SavedStep
     public List<SavedMarker> Markers { get; set; } = [];
 }
 
+public sealed class SentPart
+{
+    public string Street { get; set; } = "";
+    public int Side { get; set; }
+    public int From { get; set; }
+    public int To { get; set; }
+    public int Letterboxes { get; set; }
+
+    public bool Holds(string street, int side, int along) => Street == street && Side == side && along >= From && along < To;
+
+    public bool Overlaps(Contracts.Stretch stretch) => Street == stretch.Street && Side == (int)stretch.Side && From < stretch.To && To > stretch.From;
+}
+
 public sealed class SavedSwitch
 {
     public DateTime At { get; set; }
@@ -90,6 +103,11 @@ public sealed class WalkState
     public int SentTracts { get; set; }
     public int SentDriven { get; set; }
     public List<SavedHandOver> HandOvers { get; set; } = [];
+    public List<SentPart> SentParts { get; set; } = [];
+    public Dictionary<string, uint> MarkedKeys { get; set; } = [];
+    public HashSet<string> TakenOff { get; set; } = [];
+    public int NotDelivered { get; set; }
+    public int SentNotDelivered { get; set; }
 
     public string CurrentRegionId => HandOvers.Count > 0 ? HandOvers[^1].RegionId : RegionId;
 

@@ -1,0 +1,46 @@
+{
+  "title": "#54: Finish a route on another day",
+  "question": "From your answers: carrying on gives you just the rest of that route (the streets still to do, starting where you stopped), nothing is held back from anyone else, and it waits a week. All three use the same 'rest of your route' screen; they differ in where you find it and whether you choose to keep it. Pick the one to build; steer to borrow a part.",
+  "reroll": true,
+  "steer": true,
+  "buildPath": { "value": "code", "toggle": true },
+  "options": [
+    {
+      "id": "my-outreach",
+      "kind": "assigned",
+      "kicker": "THE ROLL",
+      "label": "Pick it up from My outreach",
+      "thesis": "A route you didn't finish waits in My outreach for a week, under 'Not finished' above your walks, with how far you got and Finish the rest. The end screen says where the rest went. Outreach itself doesn't change.",
+      "palette": ["#2a3d5e", "#ffffff", "#f4efe7", "#00776d"],
+      "materials": ["a 'Not finished' box in My outreach", "a progress line", "Finish the rest", "one line on the end screen"],
+      "viewport": "My outreach: your totals, then 'Not finished': Creekside Tce & Greensill Rd, 91 of 425 letterboxes done, 334 left, waits till Sat 19 Dec, Finish the rest. Then your walks.",
+      "risk": "One tap further away than the Outreach page; someone who never opens My outreach may not know it's there.",
+      "html": ".impeccable/mocks/outreach-resume/a-my-outreach.html",
+      "htmlFrame": "1440x900"
+    },
+    {
+      "id": "keep-at-the-end",
+      "kind": "dealt",
+      "label": "Choose to keep it when you finish",
+      "thesis": "When you save a route you didn't finish, the end screen has 'Finish the rest another day' (on to start). Kept, it shows as a 'Finish your route' card at the top of Outreach for a week. Switched off, the route is simply done with.",
+      "palette": ["#2a3d5e", "#ffffff", "#f4efe7", "#00776d"],
+      "materials": ["a switch on the end screen", "a navy card on Outreach", "See the rest"],
+      "viewport": "End: Well walked, 63 letterboxes, then the 'Finish the rest another day' switch, Check the streets, Save the walk. Outreach: the 'Finish your route' card above Go for a walk.",
+      "risk": "One more thing to decide at the end of a walk, when you're tired; the card can't be let go except by finishing or waiting.",
+      "html": ".impeccable/mocks/outreach-resume/b-keep-at-the-end.html",
+      "htmlFrame": "1440x900"
+    },
+    {
+      "id": "carry-on-card",
+      "kind": "dealt",
+      "label": "Carry on from the top of Outreach",
+      "thesis": "Any route left part-done comes back by itself as a navy 'Carry on where you stopped' card at the top of Outreach for a week, with Carry on and Let it go. Nothing changes on the end screen.",
+      "palette": ["#2a3d5e", "#ffffff", "#f4efe7", "#00776d"],
+      "materials": ["a navy card at the top of Outreach", "Carry on", "Let it go"],
+      "viewport": "Outreach: 'Carry on where you stopped': Creekside Tce & Greensill Rd, 91 of 425 letterboxes done on Sat 12 Dec, the rest waits till Sat 19 Dec; Carry on, Let it go. Then Go for a walk.",
+      "risk": "The most visible: it sits above Go for a walk all week, even for someone who meant to stop.",
+      "html": ".impeccable/mocks/outreach-resume/c-carry-on-card.html",
+      "htmlFrame": "1440x900"
+    }
+  ]
+}

@@ -51,13 +51,14 @@ public static class EngineInputs
             ? new SideStretch(street, Side(side), from / (double)OutreachRules.WholeStreet, to / (double)OutreachRules.WholeStreet)
             : null;
 
-    public static RecordStretch Stretch(StreetGraph graph, string region, long version, SideStretch stretch)
+    public static RecordStretch Stretch(StreetGraph graph, string region, long version, SideStretch stretch, OutreachMarks? marks = null)
     {
+        marks ??= OutreachMarks.None;
         StreetInfo street = graph.Street(stretch.Street);
         LetterboxRange boxes = graph.Between(stretch.Street, stretch.Side, stretch.From, stretch.To);
         int homes = 0;
         for (int b = boxes.Start; b < boxes.End; b++)
-            if (graph.LetterboxKindOf(b).IsHome())
+            if (marks.Delivers(graph, b))
                 homes++;
         return new RecordStretch
         {

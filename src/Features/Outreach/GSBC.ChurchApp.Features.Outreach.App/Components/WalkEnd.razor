@@ -96,7 +96,7 @@
         <section class="outreach-bar outreach-bar--end" aria-label="Your walk">
             <h1 class="outreach-bar__title">@(State.Doors > 0 && State.Mode == WalkMode.Doorknock ? "Thanks for knocking" : "Well walked")</h1>
             <p class="outreach-bar__sum">@Totals()</p>
-            <p class="outreach-bar__line">@OutreachPhoneWords.Distance(View.Progress?.Metres ?? 0) walked · @OutreachPhoneWords.Duration(View.Progress?.Elapsed ?? TimeSpan.Zero) · @View.Carrying</p>
+            <p class="outreach-bar__line">@OutreachPhoneWords.Distance(Walk.Metres) walked · @OutreachPhoneWords.Duration(View.Progress?.Elapsed ?? TimeSpan.Zero) · @View.Carrying</p>
             @if (drivenMetres > 0)
             {
                 <p class="outreach-bar__note"><Icon Name="car" /><span>@($"{OutreachPhoneWords.Distance(drivenMetres)} driven or on transport, left out (the dotted line)")</span></p>

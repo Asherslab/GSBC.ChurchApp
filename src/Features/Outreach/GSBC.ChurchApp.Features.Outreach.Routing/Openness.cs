@@ -22,6 +22,12 @@ public sealed record OutreachMarks
     public IReadOnlySet<uint> ShownToWalkers { get; init; } = new HashSet<uint>();
 
     public IReadOnlyList<IReadOnlyList<GeoPoint>> ExcludedZones { get; init; } = [];
+
+    public bool Delivers(StreetGraph graph, int letterbox)
+    {
+        uint key = graph.LetterboxAddressKey(letterbox);
+        return graph.LetterboxKindOf(letterbox).IsHome() && (key == 0 || !NoJunkMail.Contains(key) && !Hostile.Contains(key) && !Excluded.Contains(key));
+    }
 }
 
 public enum LetterboxState : byte
