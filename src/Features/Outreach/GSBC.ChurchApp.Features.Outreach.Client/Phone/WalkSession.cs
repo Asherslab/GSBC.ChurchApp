@@ -19,7 +19,8 @@ public sealed record WalkStart(
     string DayId = "",
     string RouteId = "",
     bool WithPartner = false,
-    bool Letterboxing = true)
+    bool Letterboxing = true,
+    string Resumes = "")
 {
     public static WalkStart JustWalk(IReadOnlyList<string> campaigns, OutreachRegion region, bool letterboxing) =>
         new(OutreachPhoneWords.JustWalkName, campaigns, WalkMode.Letterbox, region, null, Letterboxing: letterboxing);
@@ -160,6 +161,7 @@ public sealed class WalkSession(
             Mode = start.Mode,
             DayId = start.DayId,
             RouteId = start.RouteId,
+            Resumes = start.Resumes,
             Name = start.Name,
             RegionId = start.Region.Id,
             RegionVersion = start.Region.Version,
@@ -453,6 +455,45 @@ public sealed class WalkSession(
             return 0;
         (List<(Leg, SideStretch)> extra, List<(Leg, SideStretch)> takenBack) = state.Freeform ? SeenChanges(kept) : StepChanges(_progress ?? Measure(state), kept);
         return Letterboxes(Tally(state, extra, takenBack).Parts, state);
+    }
+
+    public KeptRoute? Rest(IReadOnlySet<int> kept)
+    {
+        if (_state is not { Freeform: false } state || _legs.Count == 0)
+            return null;
+        WalkProgress? progress = _progress ?? Measure(state);
+        (List<(Leg, SideStretch)> extra, List<(Leg, SideStretch)> takenBack) = StepChanges(progress, kept);
+        List<SentPart> parts = Tally(state, extra, takenBack).Parts;
+        Leg leg = _legs[0];
+        OutreachMarks marks = Marks(state);
+        List<RecordStretch> left = [];
+        foreach (StepProgress step in (progress?.Steps ?? []).Where(step => step.Step.Delivers && !kept.Contains(step.Index)))
+            foreach (SavedSide side in step.Step.Sides)
+            {
+                RecordStretch whole = StretchOf(leg, side.ToStretch());
+                left.AddRange(Unsent(parts, whole)
+                    .Select(gap => StretchOf(leg, side.ToStretch() with { From = gap.From / (double)OutreachRules.WholeStreet, To = gap.To / (double)OutreachRules.WholeStreet }, marks))
+                    .Where(stretch => stretch.To > stretch.From));
+            }
+        int letterboxes = left.Sum(stretch => stretch.Letterboxes);
+        if (letterboxes == 0)
+            return null;
+        RoutingPoint stop = progress?.You ?? (EngineInputs.SideStretch(leg.Graph, left[0]) is { } first ? leg.Graph.Projection.ToGeo(leg.Graph.PointAt(first.Street, first.From)) : new RoutingPoint(0, 0));
+        DateTime now = time.GetUtcNow().UtcDateTime;
+        return new KeptRoute
+        {
+            Id = Guid.NewGuid().ToString(),
+            Name = state.Name,
+            Campaigns = [.. state.Campaigns],
+            Mode = state.Mode,
+            RegionId = leg.RegionId,
+            Sides = [.. left.Select(stretch => new KeptSide { Street = stretch.Street, Side = (int)stretch.Side, From = stretch.From, To = stretch.To })],
+            StopLat = stop.Lat,
+            StopLon = stop.Lon,
+            WalkedAt = state.StartedAt,
+            Until = now + KeptRoutes.KeptFor,
+            Letterboxes = letterboxes,
+        };
     }
 
     public int Metres => Math.Max((int)Math.Round(WalkedMetres), _state?.SentMetres ?? 0);

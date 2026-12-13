@@ -1,5 +1,6 @@
 @page "/outreach/walking"
-@implements IDisposable
+@implements IAsyncDisposable
+@using Microsoft.JSInterop
 @inject WalkSession Walk
 @inject WalkScreen Screen
 @inject WalkActions Actions
@@ -58,6 +59,12 @@
         Walk.Changed += OnWalkChanged;
         Actions.Changed += OnSaid;
         Companion.NewStreet += OnNewStreet;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await Shell.ShakeToUndoAsync(false);
     }
 
     protected override void OnParametersSet()
@@ -247,10 +254,17 @@
 
     private void OnNewStreet() => InvokeAsync(() => Shell.HapticAsync(Haptic.Success));
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         Walk.Changed -= OnWalkChanged;
         Actions.Changed -= OnSaid;
         Companion.NewStreet -= OnNewStreet;
+        try
+        {
+            await Shell.ShakeToUndoAsync(true);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
     }
 }

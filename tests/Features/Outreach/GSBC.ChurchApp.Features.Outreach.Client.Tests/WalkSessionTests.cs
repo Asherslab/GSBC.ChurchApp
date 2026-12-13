@@ -159,7 +159,7 @@ public sealed class WalkSessionTests
         return Math.Max(0, letterboxes);
     }
 
-    private static async Task<(PlannedWalk Planned, WalkStart Start)> PlanAnHourAsync(Phone phone)
+    internal static async Task<(PlannedWalk Planned, WalkStart Start)> PlanAnHourAsync(Phone phone)
     {
         OutreachNow now = await phone.Store.LoadAsync();
         OutreachRegion region = now.Regions[0];
@@ -169,7 +169,7 @@ public sealed class WalkSessionTests
         return (planned, new WalkStart("A 1 hr walk", planned.Ask.Campaigns, WalkMode.Letterbox, region, planned.Summary));
     }
 
-    private static void AdvanceTo(Phone phone, DateTimeOffset at) => ((StoppedClock)phone.Clock).Now = at.AddSeconds(1);
+    internal static void AdvanceTo(Phone phone, DateTimeOffset at) => ((StoppedClock)phone.Clock).Now = at.AddSeconds(1);
 
     private static string Key(Contracts.Stretch stretch) => $"{stretch.Street}|{stretch.Side}|{stretch.From}|{stretch.To}";
 

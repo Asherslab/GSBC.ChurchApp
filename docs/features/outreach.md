@@ -484,6 +484,41 @@ That replaces some of the defaults above:
 - **The Live Activity:** just **+ Spoke** and **+ Handed out** (the owner accepted Pause and Finish living in the app).
   A Just walk shows the street, "Letterboxing" or "Not letterboxing" and its distance and counts, with no "to go".
 
+### The first real walk (UAT feedback, 2026-12-13, #50–#54)
+
+The owner's first walk (Sat 12 Dec, a day route of 425 letterboxes, about two-thirds left undone) handed out 59 tracts
+but recorded 127 letterboxes, 1.7 km against the phone's 2.1 km, and showed nothing in admin Numbers.
+
+- **One cause for all three (#51, #52, #53).** The phone re-sent a street every time more of it was walked (0–500 m,
+  then 0–1000 m), and the server added its letterboxes each time. One re-send then tripped "marks more street done than
+  was walked", which made the walk doubtful: a doubtful piece's metres weren't added (so 1.7 km; the phone's 2.1 km was
+  right) and Numbers leaves doubtful walks out (the zeros). The streets walked hold 80 homes, 17 of which the walker
+  marked No junk mail, so the right count was about 63.
+- **Fixed on the phone:** a piece sends only the part of a street not sent before (`WalkState.SentParts`), counts
+  letterboxes without the addresses marked No junk mail, not a home or never deliver (`OutreachMarks.Delivers`, also
+  used by the street check), and a No junk mail marked on a letterbox already sent goes on the next piece as
+  `NotDelivered` (taken back again by Undo). The end screen's figures are what the server will count, and its distance
+  is the distance saved.
+- **Fixed on the server:** a re-sent street replaces the walk's earlier copy instead of adding to it; the street check
+  is over the whole walk; distance always counts. The keeping job repairs walks the bug already caught (it recounts their
+  distance from the pieces, drops the repeated streets, takes off No junk mail marked during the walk, and puts the
+  walk back in the totals).
+- **Townhouses (#51, open):** the app counts one letterbox per address in the Queensland address register, which lists
+  each unit; the seven complexes on that route matched the register exactly (254 units). The owner will add photos of
+  how the letterboxes are actually laid out to the ticket.
+- **Shake to undo (#50, *Claude's default*):** iOS's shake-to-undo ("Undo Typing") is off while the Walking screen is
+  open (the native shell's `shakeToUndo`), and on everywhere else.
+- **Finish the rest another day (#54, owner, 2026-12-13).** The interview: the rest is *the streets still to do*, as a
+  planned walk from the nearest one, for day routes and Walk now plans; *nothing is held* (others may walk them in the
+  meantime, and those are left out when the rest is planned); a kept route *waits a week*. The owner picked *Choose to
+  keep it when you finish* on the decision page (`.impeccable/mocks/outreach-resume/`, card B): the end of a planned walk
+  with letterboxes left has *Finish the rest another day* (on to start), naming how many and till when. Kept, Outreach
+  shows a navy *Finish your route* card above *Go for a walk* until it is walked or the week is up; *See the rest* opens
+  the rest on the map with *Start the rest* and *Let this route go*. It is kept on the phone only (`KeptRoutes`), so it
+  needs no new server path. *Claude's defaults:* streets ticked off as *Skipped this bit* or unticked at the end are part
+  of the rest; walking the rest and keeping what's still left starts a fresh week; a resumed walk isn't counted toward
+  the old outreach day (it counts toward one on that day, as any walk does).
+
 ### Coverage and goals on the phone (built 2026-11-19, slice E)
 
 - **The decision page** (questions 5 and the phone half of 6, `.impeccable/mocks/outreach-phone-coverage/`): the owner
@@ -1269,9 +1304,11 @@ route). **Why:** a walk cut short (a flat battery, no signal for an hour) still 
 retried pieces are recognised by (walk, number), and no message grows with the walk.
 
 - **Plausible before it counts** (`WalkRules`): a piece whose times are in the future or more than a week old, that makes
-  the walk faster than the fastest setting or longer than the longest, or that marks more street done than was walked,
-  is kept but marks nothing done; the walk is marked doubtful with why and leaves the totals. The phone's figures are
-  trusted otherwise (the server has no street graph; checking lengths against it is open).
+  the walk faster than the fastest setting or longer than the longest, or that brings the street the walk marks done to
+  more than the whole walk went (a quarter over plus 150 m, judged over the whole walk since 2026-12-13, not per piece),
+  is kept but marks nothing done; the walk is marked doubtful with why and leaves the totals. Its distance, tracts,
+  doors and conversations still count on the walk. The phone's figures are trusted otherwise (the server has no street
+  graph; checking lengths against it is open). See *The first real walk* below.
 - A casual walk started during an outreach day of one of its campaigns counts toward that day.
 
 ### What walkers mark

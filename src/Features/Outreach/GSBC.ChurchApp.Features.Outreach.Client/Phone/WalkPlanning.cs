@@ -19,6 +19,8 @@ public sealed record PlannedWalk(
     public bool IsEmpty => Plan.IsEmpty;
 }
 
+public sealed record RestToWalk(StreetGraph Graph, WalkPlanner Planner, WalkPlan Plan, RouteSummary Summary);
+
 public sealed record RouteToWalk(DayRoute Route, OutreachRegion Region, StreetGraph Graph, WalkPlanner Planner, WalkPlan Plan, RouteSummary Summary, double ShareDone);
 
 public static class WalkPlanning
@@ -76,6 +78,21 @@ public static class WalkPlanning
         RouteSummary summary = RouteSummary.Of(plan, planner.Open);
         double done = now.Coverage.Count == 0 ? 0 : DoneShare(now, graph, day, sides);
         return new RouteToWalk(route, region, graph, planner, plan, summary, done);
+    }
+
+    public static RestToWalk? Rest(OutreachNow now, StreetGraph graph, KeptRoute kept, DateOnly today)
+    {
+        List<SideStretch> sides = [.. kept.Sides.Select(side => EngineInputs.SideStretch(graph, side.ToStretch())).OfType<SideStretch>()];
+        WalkPlanner planner = Planner(now, graph, kept.Campaigns, kept.Mode, today);
+        WalkNetwork network = planner.Network;
+        HashSet<int> pieces = [.. sides.SelectMany(side => network.Split(side.Street, [side.From, side.To])
+            .Where(piece => network[piece].From >= side.From - 0.0005 && network[piece].To <= side.To + 0.0005 && planner.Open.Open(piece, side.Side) > 0))];
+        if (pieces.Count == 0)
+            return null;
+        int start = planner.NearestEnd(pieces, graph.Projection.ToFlat(new RoutingPoint(kept.StopLat, kept.StopLon)));
+        WalkPlan plan = planner.Circuit(pieces, start);
+        RouteSummary summary = RouteSummary.Of(plan, planner.Open);
+        return summary.Letterboxes == 0 ? null : new RestToWalk(graph, planner, plan, summary);
     }
 
     private static double DoneShare(OutreachNow now, StreetGraph graph, OutreachDay day, IReadOnlyList<SideStretch> sides)

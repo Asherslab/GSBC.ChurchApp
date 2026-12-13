@@ -71,6 +71,7 @@ public sealed class WalkState
     public WalkMode Mode { get; set; }
     public string DayId { get; set; } = "";
     public string RouteId { get; set; } = "";
+    public string Resumes { get; set; } = "";
     public string Name { get; set; } = "";
     public string RegionId { get; set; } = "";
     public long RegionVersion { get; set; }
@@ -146,4 +147,5 @@ public sealed class WalkHistoryEntry
 
 [JsonSerializable(typeof(WalkState))]
 [JsonSerializable(typeof(List<WalkHistoryEntry>))]
+[JsonSerializable(typeof(List<KeptRoute>))]
 internal sealed partial class WalkJson : JsonSerializerContext;

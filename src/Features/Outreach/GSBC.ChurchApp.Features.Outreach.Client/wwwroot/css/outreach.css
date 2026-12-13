@@ -367,6 +367,7 @@
 
 .outreach-done-map { margin-inline: calc(-1 * var(--gutter)); }
 .outreach-done-key { display: flex; gap: var(--space-sm); align-items: center; margin: var(--space-sm) 0 0; color: var(--ink-2); font-size: var(--text-caption); line-height: 1.4; text-wrap: pretty; }
+.outreach-rest__note { margin: var(--space-sm) 0 0; color: var(--ink-2); font-size: var(--text-caption); line-height: 1.4; text-wrap: pretty; max-width: 65ch; }
 .outreach-done-key__ramp { flex: none; width: 4.5rem; height: 6px; border-radius: var(--radius-full); background: linear-gradient(90deg, var(--accent), var(--map-land)); box-shadow: inset 0 0 0 1px var(--line); }
 
 .outreach-goal-focus { display: grid; gap: var(--space-xs); margin-bottom: var(--stack); }

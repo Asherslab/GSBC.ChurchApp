@@ -1,5 +1,7 @@
 @using GSBC.ChurchApp.Features.Outreach.Routing
 @inject WalkSession Walk
+@inject KeptRoutes Kept
+@inject TimeProvider Clock
 
 <UnsavedGuard Changed="() => _changed" State="() => string.Join(',', _kept.Order())" What="what you covered" />
 
@@ -48,6 +50,7 @@
     private bool _changed;
     private bool _busy;
     private bool _checking;
+    private bool _keepRest = true;
 
     private sealed record EndStreet(int Index, string Title, int Letterboxes, string Walked, string NotWalked)
     {
@@ -109,6 +112,10 @@
             {
                 <Notice Text="@($"{OutreachWords.Plural(View.Waiting, "part", "parts")} of this walk {(View.Waiting == 1 ? "is" : "are")} waiting for signal. They send by themselves.")" />
             }
+            @if (Rest is { } rest)
+            {
+                <ToggleRow Title="Finish the rest another day" Description="@RestLine(rest)" Checked="_keepRest" CheckedChanged="on => _keepRest = on" />
+            }
             @if (_streets.Count > 0)
             {
                 <ListGroup>
@@ -118,6 +125,17 @@
             <SaveBar Block="true" Label="Save the walk" CancelLabel="Keep walking" Busy="_busy" OnSave="SaveAsync" OnCancel="Walk.KeepWalkingAsync" />
         </section>
     };
+
+    private KeptRoute? Rest => Walk.Rest(_kept);
+
+    private string RestLine(KeptRoute rest)
+    {
+        string left = rest.Mode == WalkMode.Doorknock ? OutreachPhoneWords.Doors(rest.Letterboxes) : OutreachPhoneWords.Letterboxes(rest.Letterboxes);
+        string until = OutreachPhoneWords.Walked(Clock.GetUtcNow().UtcDateTime + KeptRoutes.KeptFor);
+        return _keepRest
+            ? $"Keeps the {left} you didn't get to till {until}, to carry on from Outreach. Others can still walk them."
+            : $"The {left} you didn't get to stay open for someone else.";
+    }
 
     private string Checked() =>
         _streets.Count == 0 ? "No streets to check"
@@ -140,7 +158,10 @@
         _busy = true;
         try
         {
+            KeptRoute? rest = _keepRest ? Walk.Rest(_kept) : null;
+            string resumed = State.Resumes;
             await Walk.SaveAsync(_kept);
+            await Kept.SettleAsync(resumed, rest);
             _changed = false;
             await OnSaved.InvokeAsync();
         }

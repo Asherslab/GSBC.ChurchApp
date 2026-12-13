@@ -31,6 +31,8 @@ public static class OutreachLinks
 
     public static string Day(string dayId) => $"outreach/days/{dayId}";
 
+    public static string Rest(string keptId) => $"outreach/rest/{Uri.EscapeDataString(keptId)}";
+
     public static string DayBoard(string dayId) => $"outreach/days/{dayId}/board";
 
     public static string Route(string code) => $"outreach/r/{code}";

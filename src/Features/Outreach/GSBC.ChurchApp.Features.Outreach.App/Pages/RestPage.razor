@@ -1,0 +1,129 @@
+@page "/outreach/rest/{Id}"
+@using GSBC.ChurchApp.Features.Outreach.Routing
+@inject KeptRoutes Kept
+@inject WalkSession Walk
+@inject NavigationManager Nav
+
+<Page Title="The rest of your route" BackHref="@OutreachLinks.Home" BackLabel="Outreach" TopBar="TopBarStyle.Solid">
+    <LiveData @key="Id" TValue="RestView" Load="() => Kept.RestAsync(Id)" Feeds="KeptRoutes.Feeds" ReloadOn="Reload">
+        @{
+            RestView view = context.Value;
+        }
+        @if (view.Source is not null && view.State == RestState.Ready)
+        {
+            <MapView Class="outreach-plan-map" Source="view.Source" Label="The rest of your route on the map" Lines="view.Lines" Markers="view.Markers" Frame="view.Frame" Zoom="15" />
+        }
+        @switch (view.State)
+        {
+            case RestState.Gone:
+                <Section First="true">
+                    <EmptyState Icon="route" Title="This route isn't kept any more" Body="A route you keep waits a week, then goes. Plan a walk from where you are any time.">
+                        <Button Variant="ButtonVariant.Quiet" Icon="footprints" Href="@OutreachLinks.Home">Go to Outreach</Button>
+                    </EmptyState>
+                </Section>
+                break;
+            case RestState.GettingTheMap:
+                <Section First="true">
+                    <EmptyState Icon="download" Title="Getting the map for this route" Body="It stays on this phone, so the walk works without signal." />
+                </Section>
+                break;
+            case RestState.NothingLeft:
+                <Section First="true">
+                    <EmptyState Icon="check" Title="The rest has been walked" Body="Someone else has walked every street you had left. There's nothing more to do on this route.">
+                        <Button Variant="ButtonVariant.Quiet" Icon="check" Busy="_busy" OnClick="() => LetGoAsync(view)">Done with it</Button>
+                    </EmptyState>
+                </Section>
+                break;
+            default:
+                @Ready(view)
+                break;
+        }
+    </LiveData>
+</Page>
+
+@code {
+    private const ChangeKind Reload = ChangeKind.Reconnected | ChangeKind.Session | ChangeKind.Outbox;
+    private bool _busy;
+    private bool _withPartner;
+    private string? _problem;
+
+    [Parameter] public string Id { get; set; } = "";
+
+    private RenderFragment Ready(RestView view) => __builder =>
+    {
+        KeptRoute kept = view.Kept!;
+        RouteSummary summary = view.Walk!.Summary;
+        bool doorknock = kept.Mode == WalkMode.Doorknock;
+        bool walking = view.Walking is { Finished: false };
+        <Section First="true">
+            <div class="outreach-figures">
+                <h1 class="outreach-route-title">@kept.Name</h1>
+                <p class="outreach-figures__line">@Figures(summary, doorknock, view.BundleSize)</p>
+            </div>
+            <CoverageKey Text="@($"Grey is done already. You walked here {OutreachPhoneWords.Walked(kept.WalkedAt)}.")" />
+            <p class="outreach-rest__note">@($"Starts at {view.StartsOn}, the nearest street to where you stopped. Streets someone else has walked since are left out.")</p>
+            @if (view.InPairs)
+            {
+                <ToggleRow Title="I'm walking with someone" Description="Doorknocking is in pairs, together." Checked="_withPartner" CheckedChanged="on => _withPartner = on" />
+            }
+            <Notice Tone="NoticeTone.Warning" Text="@_problem" />
+            @if (walking)
+            {
+                <Notice Text="You're on a walk already. Finish it before starting the rest." />
+            }
+            <Button Block="true" Icon="footprints" Busy="_busy" Disabled="@(walking || (view.InPairs && !_withPartner))" OnClick="() => StartAsync(view)">Start the rest</Button>
+        </Section>
+        <Section Title="The streets left">
+            <ListGroup>
+                @foreach (StreetLine street in summary.Streets)
+                {
+                    <ListRow Title="@street.Title" Subtitle="@($"{(street.Sides == 2 ? "Both sides" : "One side")} · {(doorknock ? OutreachPhoneWords.Doors(street.Letterboxes) : OutreachPhoneWords.Letterboxes(street.Letterboxes))}")" />
+                }
+            </ListGroup>
+        </Section>
+        <Section>
+            <Button Variant="ButtonVariant.Quiet" Block="true" Icon="x" Busy="_busy" OnClick="() => LetGoAsync(view)">Let this route go</Button>
+            <p class="outreach-rest__note">@($"Otherwise it waits till {OutreachPhoneWords.Walked(kept.Until)}. The streets stay open for someone else either way.")</p>
+        </Section>
+    };
+
+    private static string Figures(RouteSummary summary, bool doorknock, int bundleSize)
+    {
+        string left = doorknock ? OutreachPhoneWords.Doors(summary.Letterboxes) : OutreachPhoneWords.Letterboxes(summary.Letterboxes);
+        string bundles = doorknock ? "" : $" · {OutreachPhoneWords.Bundles(summary.BundlesToTake, bundleSize)}";
+        return $"{left} left · about {OutreachPhoneWords.Distance(summary.Metres)} · {OutreachPhoneWords.Duration(summary.Time)}{bundles}";
+    }
+
+    private async Task StartAsync(RestView view)
+    {
+        _busy = true;
+        _problem = null;
+        try
+        {
+            await Walk.StartAsync(KeptRoutes.StartOf(view) with { WithPartner = _withPartner });
+            Nav.NavigateTo(OutreachLinks.Walking, replace: true);
+        }
+        catch (InvalidOperationException)
+        {
+            _problem = "You're on a walk already. Finish it before starting the rest.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task LetGoAsync(RestView view)
+    {
+        _busy = true;
+        try
+        {
+            await Kept.ForgetAsync(view.Kept!.Id);
+            Nav.NavigateTo(OutreachLinks.Home, replace: true);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

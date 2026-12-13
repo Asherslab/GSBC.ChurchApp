@@ -318,6 +318,10 @@ window.gsbcShell = (() => {
     isNative,
     hideKeyboard,
 
+    shakeToUndo(on) {
+      plugin('DataLayer')?.shakeToUndo?.({ on }).catch(() => { });
+    },
+
     fitToSpace(frame, width, height) {
       const bezel = 18;
       const update = () => {
