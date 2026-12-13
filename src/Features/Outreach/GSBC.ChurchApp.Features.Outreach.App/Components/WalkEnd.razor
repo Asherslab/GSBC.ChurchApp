@@ -133,8 +133,8 @@
         string left = rest.Mode == WalkMode.Doorknock ? OutreachPhoneWords.Doors(rest.Letterboxes) : OutreachPhoneWords.Letterboxes(rest.Letterboxes);
         string until = OutreachPhoneWords.Walked(Clock.GetUtcNow().UtcDateTime + KeptRoutes.KeptFor);
         return _keepRest
-            ? $"Keeps the {left} you didn't get to till {until}, to carry on from Outreach. Others can still walk them."
-            : $"The {left} you didn't get to stay open for someone else.";
+            ? $"Keeps the {left} you didn't reach till {until}. Carry on from the Outreach page; others can still walk them."
+            : $"The {left} you didn't reach stay open for someone else.";
     }
 
     private string Checked() =>

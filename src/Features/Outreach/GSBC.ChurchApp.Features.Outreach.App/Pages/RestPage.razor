@@ -60,7 +60,7 @@
                 <h1 class="outreach-route-title">@kept.Name</h1>
                 <p class="outreach-figures__line">@Figures(summary, doorknock, view.BundleSize)</p>
             </div>
-            <p class="outreach-rest__note">@($"You started it {OutreachPhoneWords.Walked(kept.WalkedAt)}. The rest starts at {view.StartsOn}, the nearest street to where you stopped, and leaves out streets someone else has walked since (grey on the map).")</p>
+            <p class="outreach-rest__note">@($"You started it {OutreachPhoneWords.Walked(kept.WalkedAt)}. The rest starts at {view.StartsOn}, the nearest street to where you stopped, and leaves out streets someone else has walked since.")</p>
             @if (view.InPairs)
             {
                 <ToggleRow Title="I'm walking with someone" Description="Doorknocking is in pairs, together." Checked="_withPartner" CheckedChanged="on => _withPartner = on" />

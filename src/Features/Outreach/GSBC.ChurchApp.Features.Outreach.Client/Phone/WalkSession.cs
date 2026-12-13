@@ -483,7 +483,7 @@ public sealed class WalkSession(
         return new KeptRoute
         {
             Id = Guid.NewGuid().ToString(),
-            Name = state.Name,
+            Name = state.RouteId.Length > 0 ? state.Name : StreetsOf(leg.Graph, left),
             Campaigns = [.. state.Campaigns],
             Mode = state.Mode,
             RegionId = leg.RegionId,
@@ -493,6 +493,19 @@ public sealed class WalkSession(
             WalkedAt = state.StartedAt,
             Until = now + KeptRoutes.KeptFor,
             Letterboxes = letterboxes,
+        };
+    }
+
+    private static string StreetsOf(StreetGraph graph, IEnumerable<RecordStretch> stretches)
+    {
+        List<string> names = [.. stretches.Select(stretch => EngineInputs.SideStretch(graph, stretch)).OfType<SideStretch>()
+            .Select(side => graph.Street(side.Street).Name).Where(name => name.Length > 0 && name != WalkLeg.Unnamed).Distinct()];
+        return names.Count switch
+        {
+            0 => "Your route",
+            1 => names[0],
+            2 => $"{names[0]} & {names[1]}",
+            _ => $"{names[0]}, {names[1]} and more",
         };
     }
 
