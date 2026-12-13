@@ -102,12 +102,35 @@ public sealed class KeptRoutes(ILocalPreferences preferences, OutreachStore stor
             return new RestView(RestState.GettingTheMap, kept, region, source, Walking: walking);
         bool inPairs = kept.Mode == WalkMode.Doorknock && now.Settings.DoorknockInPairs;
         int bundleSize = CampaignStages.BundleSizeOf(kept.Campaigns.Count > 0 ? now.CampaignOf(kept.Campaigns[0]) : null, now.Settings);
-        if (WalkPlanning.Rest(now, graph, kept, ChurchTime.Today(time)) is not { } rest)
+        if (WalkPlanning.Rest(WithWalked(now, kept), graph, kept, ChurchTime.Today(time)) is not { } rest)
             return new RestView(RestState.NothingLeft, kept, region, source, Walking: walking);
         List<MapLine> lines = [.. OutreachNearby.WalkedLines(now, graph, kept.Campaigns), .. WalkPlans.RouteLines(rest.Summary, null)];
         List<MapMarker> markers = [.. WalkPlans.Markers(rest.Summary)];
         MapFrame frame = MapFrame.Around(rest.Summary.Line.Select(WalkPlans.Point), 36);
         return new RestView(RestState.Ready, kept, region, source, rest, lines, markers, frame, walking, inPairs, bundleSize);
+    }
+
+    public static OutreachNow WithWalked(OutreachNow now, KeptRoute kept)
+    {
+        List<StreetCoverage> walked = [];
+        foreach (IGrouping<string, KeptSide> street in kept.Sides.GroupBy(side => side.Street))
+        {
+            List<Contracts.CoveredStretch> done = [];
+            foreach (StreetSide side in (StreetSide[])[StreetSide.Left, StreetSide.Right])
+            {
+                int at = 0;
+                foreach (KeptSide left in street.Where(each => each.Side == (int)side).OrderBy(each => each.From))
+                {
+                    if (left.From > at)
+                        done.Add(new Contracts.CoveredStretch { Side = side, From = at, To = left.From, At = kept.WalkedAt });
+                    at = Math.Max(at, left.To);
+                }
+                if (at < OutreachRules.WholeStreet)
+                    done.Add(new Contracts.CoveredStretch { Side = side, From = at, To = OutreachRules.WholeStreet, At = kept.WalkedAt });
+            }
+            walked.AddRange(kept.Campaigns.Select(campaign => new StreetCoverage { Campaign = campaign, Region = kept.RegionId, Street = street.Key, Stretches = done }));
+        }
+        return now with { Coverage = [.. now.Coverage, .. walked] };
     }
 
     public static WalkStart StartOf(RestView view) =>

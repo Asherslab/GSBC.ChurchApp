@@ -17,6 +17,7 @@ public sealed class KeptRoutesTests
         Assert.DoesNotContain(kept.Sides, side => walked.Any(stretch => stretch.Street == side.Street && (int)stretch.Side == side.Side && stretch.From < side.To && stretch.To > side.From));
         RestView before = await phone.Kept.RestAsync(kept.Id);
         Assert.Equal(RestState.Ready, before.State);
+        Assert.InRange(before.Walk!.Summary.Letterboxes, 1, kept.Letterboxes);
 
         KeptSide taken = kept.Sides.OrderByDescending(side => side.To - side.From).First();
         phone.Feeds.Put(OutreachFeeds.Coverage, "someone-else", new StreetCoverage

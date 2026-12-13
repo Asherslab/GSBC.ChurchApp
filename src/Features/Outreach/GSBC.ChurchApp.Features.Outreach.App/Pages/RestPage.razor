@@ -4,7 +4,7 @@
 @inject WalkSession Walk
 @inject NavigationManager Nav
 
-<Page Title="The rest of your route" BackHref="@OutreachLinks.Home" BackLabel="Outreach" TopBar="TopBarStyle.Solid">
+<Page Title="Finish your route" BackHref="@OutreachLinks.Home" BackLabel="Outreach" TopBar="TopBarStyle.Solid">
     <LiveData @key="Id" TValue="RestView" Load="() => Kept.RestAsync(Id)" Feeds="KeptRoutes.Feeds" ReloadOn="Reload">
         @{
             RestView view = context.Value;
@@ -60,8 +60,7 @@
                 <h1 class="outreach-route-title">@kept.Name</h1>
                 <p class="outreach-figures__line">@Figures(summary, doorknock, view.BundleSize)</p>
             </div>
-            <CoverageKey Text="@($"Grey is done already. You walked here {OutreachPhoneWords.Walked(kept.WalkedAt)}.")" />
-            <p class="outreach-rest__note">@($"Starts at {view.StartsOn}, the nearest street to where you stopped. Streets someone else has walked since are left out.")</p>
+            <p class="outreach-rest__note">@($"You started it {OutreachPhoneWords.Walked(kept.WalkedAt)}. The rest starts at {view.StartsOn}, the nearest street to where you stopped, and leaves out streets someone else has walked since (grey on the map).")</p>
             @if (view.InPairs)
             {
                 <ToggleRow Title="I'm walking with someone" Description="Doorknocking is in pairs, together." Checked="_withPartner" CheckedChanged="on => _withPartner = on" />
