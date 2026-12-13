@@ -4,6 +4,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+    <PackageReference Include="Microsoft.Extensions.Validation" Label="GHSA-rqwp-67g9-2w53: Components.Web 10.0.12 brings the vulnerable 10.0.12" />
     <PackageReference Include="protobuf-net.Grpc" />
     <PackageReference Include="Grpc.Net.Client" />
     <PackageReference Include="Grpc.Net.Client.Web" />
