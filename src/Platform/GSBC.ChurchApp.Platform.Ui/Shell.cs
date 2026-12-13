@@ -35,6 +35,8 @@ public sealed class Shell(IJSRuntime js) : IDisposable
 
     public ValueTask HideKeyboardAsync() => js.InvokeVoidAsync("gsbcShell.hideKeyboard");
 
+    public ValueTask ShakeToUndoAsync(bool on) => js.InvokeVoidAsync("gsbcShell.shakeToUndo", on);
+
     public ValueTask ShowModalAsync(ElementReference dialog) => js.InvokeVoidAsync("gsbcShell.showModal", dialog);
 
     public ValueTask OpenWindowAsync(string url, string name, int width, int height) =>

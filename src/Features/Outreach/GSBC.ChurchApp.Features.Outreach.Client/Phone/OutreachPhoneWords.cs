@@ -13,6 +13,8 @@ public static class OutreachPhoneWords
     public const string Note = "Letterboxing with the church, at your own pace";
     public const string JustWalkName = "Just walking";
 
+    public static string Fact(string words) => words.Replace(' ', '\u00A0');
+
     public static string Time(DateTime utc) => ChurchTime.ToChurch(utc).ToString("h:mmtt", English).Replace("AM", "am").Replace("PM", "pm").Replace(":00", "");
 
     public static string Clock(DateTime utc) => ChurchTime.ToChurch(utc).ToString("h:mmtt", English).Replace("AM", "am").Replace("PM", "pm");

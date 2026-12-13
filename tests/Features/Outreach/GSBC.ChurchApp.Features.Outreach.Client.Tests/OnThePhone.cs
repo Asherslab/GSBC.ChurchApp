@@ -202,7 +202,10 @@ internal sealed class Phone
         Entries = new OutreachEntries(Outbox, Preferences, Feeds, new SignedOut(), Clock);
         Actions = new WalkActions(Walk, Entries, Clock);
         Companion = new WalkCompanion(Walk, Actions, Location, LockScreen, Pages, Clock);
+        Kept = new KeptRoutes(Preferences, Store, Regions, Walk, Clock);
     }
+
+    public KeptRoutes Kept { get; }
 
     public WalkActions Actions { get; }
 

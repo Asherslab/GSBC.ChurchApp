@@ -146,18 +146,11 @@ public sealed class WalkFollower(StreetGraph graph, FollowerSettings? settings =
             {
                 LetterboxRange range = graph.Between(side.Street, side.Side, side.From, side.To);
                 for (int b = range.Start; b < range.End; b++)
-                    letterboxes += Counts(b, marks) ? 1 : 0;
+                    letterboxes += marks.Delivers(graph, b) ? 1 : 0;
             }
             seen.Add(new SeenStreet(street.Key, street.ToList(), letterboxes));
         }
         return seen;
-    }
-
-    private bool Counts(int letterbox, OutreachMarks marks)
-    {
-        uint key = graph.LetterboxAddressKey(letterbox);
-        return graph.LetterboxKindOf(letterbox).IsHome()
-               && (key == 0 || !marks.NoJunkMail.Contains(key) && !marks.Hostile.Contains(key) && !marks.Excluded.Contains(key));
     }
 
     private bool LetterboxingAt(DateTimeOffset at)

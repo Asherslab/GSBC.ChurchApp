@@ -316,7 +316,7 @@ the street and the marks, with the positives (+ Spoke, + Handed out) a tap away 
 
 - **Outreach** (`/outreach`): the masthead, then your walk if one is on (a masthead `Card`, *Your walk is on* or *Your
   walk is waiting to be saved*), or, just after saving one, *Your walk is saved* (a `Card` with a tick, the distance and
-  letterboxes and *See it in My outreach*; shown until you leave the page; #116), the outreach day if one is on (a
+  letterboxes and *See it in My outreach*; shown until you leave the page; #116), while no walk is on a *Finish your route* card for each kept route (see *Finish your route* below), the outreach day if one is on (a
   section with *Pick a route*), then the campaign offer, then, while no walk is on, the start box: one navy card (`outreach-start`, the
   masthead's navy) with *Go for a walk* at headline size, a caption line on how it works, the *Letterboxing* `ToggleRow`
   over a hairline (asked before every start) and *Start walking* as a white block, which starts a Just walk where you
@@ -380,9 +380,31 @@ the street and the marks, with the positives (+ Spoke, + Handed out) a tap away 
 - **The end** (`WalkEnd`, on the walking page once finished): the walk on the map, framed, with one card over its foot in
   the bar's place (`outreach-bar--end`): *Well walked* (or *Thanks for knocking*) at headline size, the good news in one
   line at title size, distance · time · what you carried, a car line when part was driven (left out, the dotted line),
-  a `Notice` if parts are waiting to send, a *Check the streets* row saying how many are ticked, and the `SaveBar` with
-  *Keep walking* and *Save the walk*. *Check the streets* is a `Sheet` of the streets as a line of stops, each a
+  a `Notice` if parts are waiting to send, on a planned route with streets left the *Finish the rest another day*
+  `ToggleRow` (on by default; see *Finish your route*), a *Check the streets* row saying how many are ticked (the switch
+  and the row share one hairline), and the `SaveBar` with *Keep walking* and *Save the walk*. *Check the streets* is a `Sheet` of the streets as a line of stops, each a
   `ToggleRow` to untick, and *Done*.
+- **Finish your route** (#54; the owner's pick *Choose to keep it when you finish*, `.impeccable/mocks/outreach-resume/`
+  card B, 2026-12-13; brief `.impeccable/surfaces/outreach-finish-the-rest.md`). The rest of a day route or Walk now plan
+  is kept on the phone only, for 7 days; nothing is held, so its streets stay open to anyone and those walked meanwhile
+  drop out.
+  - *On the end card:* the switch's description carries the real count and date, and swaps when flipped: on, "Keeps the
+    other 23 letterboxes for you till Sun 20 Dec. Carry on from the Outreach page; others can still walk them."; off,
+    "The other 23 letterboxes stay open for someone else." (doors when doorknocking; one letterbox reads "the other
+    letterbox … walk it"). No switch on a just-walking walk or a route walked to the end.
+  - *On Outreach:* one `Card Tone="Masthead"` per kept route, titled *Finish your route*, above the start box: "{the
+    streets} · 23 letterboxes left · kept till Sun 20 Dec" (each fact kept whole) and *See the rest* as a block
+    `OnMasthead` button. A kept Walk now route is named by its streets.
+  - *The rest* (`/outreach/rest/{id}`, solid top bar *Finish your route*, ‹ Outreach): the map on top (`outreach-plan-map`)
+    with the rest in the walk's aqua and a start marker labelled *The rest starts here*; the route's title (its streets);
+    the figures line ("23 letterboxes left · about 1.1 km · 20 min · Take 1 bundle of 50"), each fact unbroken
+    (`OutreachPhoneWords.Fact`); the `CoverageKey` *Walked lately by anyone* only when grey walked stretches are on the
+    map; a caption sentence (`outreach-rest__note`, ink 2, 65ch) on when you started and which street the rest starts
+    at; *I'm walking with someone* when doorknocking in pairs; *Start the rest* as the one block primary (disabled with
+    a `Notice` while another walk is on); *The streets left* as `ListRow`s (sides · letterboxes); and at the foot, apart
+    from the primary so a thumb aiming at it can't hit it, a quiet block *Let this route go* with "Otherwise it waits
+    till {date}. The streets stay open for someone else either way." under it. Empty states: getting the map, nothing
+    left (*Done with it*), and gone after the week.
 - **Log tracts** (`LogOutreachSheet`, from Outreach and My outreach): a `Sheet` with *Tracts handed out*, *For* (only
   with more than one campaign), *When* (a `SelectField` of recent days, not a calendar) and *Add a conversation*, which
   opens the conversation sheet and lists what was added as rows.

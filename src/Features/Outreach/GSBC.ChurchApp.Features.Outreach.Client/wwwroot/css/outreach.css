@@ -339,6 +339,7 @@
 .outreach-bar__more > .btn { width: 3.25rem; height: 4rem; border-radius: calc(var(--radius) + var(--space-2xs)); background: var(--field); }
 .outreach-walk--end .outreach-walk-map .map-view__map { background: var(--map-land); }
 .outreach-bar--end { gap: var(--space-md); padding: var(--space-lg) var(--space-md) var(--space-md); }
+.outreach-bar--end .toggle-row + .list { border-top: 0; margin-top: calc(var(--space-md) * -1); }
 .outreach-bar__title { margin: 0; font-size: var(--text-headline); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
 .outreach-bar__sum { margin: calc(-1 * var(--space-xs)) 0 0; font-size: var(--text-title); font-weight: 700; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums; text-wrap: pretty; }
 .outreach-talk__more { justify-self: start; }
@@ -367,6 +368,7 @@
 
 .outreach-done-map { margin-inline: calc(-1 * var(--gutter)); }
 .outreach-done-key { display: flex; gap: var(--space-sm); align-items: center; margin: var(--space-sm) 0 0; color: var(--ink-2); font-size: var(--text-caption); line-height: 1.4; text-wrap: pretty; }
+.outreach-rest__note { margin: var(--space-sm) 0 var(--space-md); color: var(--ink-2); font-size: var(--text-caption); line-height: 1.4; text-wrap: pretty; max-width: 65ch; }
 .outreach-done-key__ramp { flex: none; width: 4.5rem; height: 6px; border-radius: var(--radius-full); background: linear-gradient(90deg, var(--accent), var(--map-land)); box-shadow: inset 0 0 0 1px var(--line); }
 
 .outreach-goal-focus { display: grid; gap: var(--space-xs); margin-bottom: var(--stack); }

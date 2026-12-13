@@ -1264,6 +1264,8 @@ grammar, proper sentences … 'in it': in what?"). Detail and examples: [words.m
   to …").
 - **Whole sentences** for descriptions, details, empty states and problem lines; a blocked line names the field and
   the fix ("Enter a name for the ministry.").
+- **A switch's description says what follows in its current state,** with the real figures, swapping when flipped; a
+  line of facts split by · keeps each fact whole (no-break spaces).
 - **Buttons name what they act on,** in a confirm too ("Delete the chat", "Keep the chat").
 - **One word for each thing everywhere; nothing internal on screen** (ids, permission keys, code names). Messages from
   the server follow the same rules.

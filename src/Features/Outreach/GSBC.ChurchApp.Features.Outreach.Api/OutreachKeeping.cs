@@ -16,6 +16,8 @@ internal sealed class OutreachKeeping(
     OutreachTelling telling,
     TimeProvider time)
 {
+    private static readonly TimeSpan MarksArriveWithin = TimeSpan.FromHours(1);
+
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         DateTime now = time.GetUtcNow().UtcDateTime;
@@ -24,6 +26,7 @@ internal sealed class OutreachKeeping(
         List<CampaignRecord> endingSoon = await StagesAsync(now, cancellationToken);
         await CampaignsAsync(now, cancellationToken);
         await CoverageAsync(settings, now, cancellationToken);
+        await RepairResentStreetsAsync(settings, now, cancellationToken);
         await DaysAsync(now, cancellationToken);
         await LapseAsync(now, cancellationToken);
         await PrayerAsync(settings, now, cancellationToken);
@@ -86,6 +89,32 @@ internal sealed class OutreachKeeping(
             .Select(change => change.RecordId).ToListAsync(cancellationToken);
         foreach (IGrouping<Guid, (Guid Campaign, string Street)> campaign in stale.Select(Split).Where(key => key.Campaign != Guid.Empty).GroupBy(key => key.Campaign))
             await publisher.StreetsAsync(campaign.Key, campaign.Select(key => key.Street), settings, now, cancellationToken);
+    }
+
+    private async Task RepairResentStreetsAsync(OutreachSettings settings, DateTime now, CancellationToken cancellationToken)
+    {
+        foreach (WalkRecord walk in await db.Walks.Where(walk => walk.Doubtful == WalkCoverage.ResentStreetsMarkedDoubtful).ToListAsync(cancellationToken))
+        {
+            List<WalkPieceRecord> pieces = await db.WalkPieces.Where(piece => piece.WalkId == walk.Id).ToListAsync(cancellationToken);
+            walk.Metres = pieces.Sum(piece => Math.Max(0, piece.Metres));
+            walk.LetterboxingMetres = pieces.Where(piece => piece.Letterboxing).Sum(piece => Math.Max(0, piece.Metres));
+            walk.DrivenMetres = pieces.Sum(piece => piece.DrivenMetres);
+
+            List<CoverageRecord> coverage = await db.Coverage.Where(record => record.WalkId == walk.Id).ToListAsync(cancellationToken);
+            List<CoverageRecord> repeats = WalkCoverage.Repeats(coverage);
+            db.Coverage.RemoveRange(repeats);
+            List<CoverageRecord> counted = coverage.Except(repeats).Where(record => record.CampaignId == walk.Campaigns[0]).ToList();
+            DateTime marksUntil = walk.LastAt + MarksArriveWithin;
+            List<SkipRecord> marks = await db.Skips.Where(skip => skip.Kind == SkipKind.NoJunkMail && skip.InstallId == walk.InstallId
+                                                                && skip.At >= walk.StartedAt && skip.At <= marksUntil).ToListAsync(cancellationToken);
+            walk.Letterboxes = Math.Max(0, counted.Sum(record => record.Letterboxes) - WalkCoverage.NotDelivered(counted, marks));
+            walk.Doubtful = "";
+            await db.SaveChangesAsync(cancellationToken);
+
+            foreach (IGrouping<Guid, CoverageRecord> campaign in repeats.GroupBy(record => record.CampaignId))
+                await publisher.StreetsAsync(campaign.Key, campaign.Select(record => record.Street), settings, now, cancellationToken);
+            publisher.Walk(walk, true, now);
+        }
     }
 
     private static (Guid Campaign, string Street) Split(string recordId)

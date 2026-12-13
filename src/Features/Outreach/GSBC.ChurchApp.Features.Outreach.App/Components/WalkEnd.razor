@@ -1,5 +1,7 @@
 @using GSBC.ChurchApp.Features.Outreach.Routing
 @inject WalkSession Walk
+@inject KeptRoutes Kept
+@inject TimeProvider Clock
 
 <UnsavedGuard Changed="() => _changed" State="() => string.Join(',', _kept.Order())" What="what you covered" />
 
@@ -48,6 +50,7 @@
     private bool _changed;
     private bool _busy;
     private bool _checking;
+    private bool _keepRest = true;
 
     private sealed record EndStreet(int Index, string Title, int Letterboxes, string Walked, string NotWalked)
     {
@@ -96,7 +99,7 @@
         <section class="outreach-bar outreach-bar--end" aria-label="Your walk">
             <h1 class="outreach-bar__title">@(State.Doors > 0 && State.Mode == WalkMode.Doorknock ? "Thanks for knocking" : "Well walked")</h1>
             <p class="outreach-bar__sum">@Totals()</p>
-            <p class="outreach-bar__line">@OutreachPhoneWords.Distance(View.Progress?.Metres ?? 0) walked · @OutreachPhoneWords.Duration(View.Progress?.Elapsed ?? TimeSpan.Zero) · @View.Carrying</p>
+            <p class="outreach-bar__line">@OutreachPhoneWords.Distance(Walk.Metres) walked · @OutreachPhoneWords.Duration(View.Progress?.Elapsed ?? TimeSpan.Zero) · @View.Carrying</p>
             @if (drivenMetres > 0)
             {
                 <p class="outreach-bar__note"><Icon Name="car" /><span>@($"{OutreachPhoneWords.Distance(drivenMetres)} driven or on transport, left out (the dotted line)")</span></p>
@@ -109,6 +112,10 @@
             {
                 <Notice Text="@($"{OutreachWords.Plural(View.Waiting, "part", "parts")} of this walk {(View.Waiting == 1 ? "is" : "are")} waiting for signal. They send by themselves.")" />
             }
+            @if (Rest is { } rest)
+            {
+                <ToggleRow Title="Finish the rest another day" Description="@RestLine(rest)" Checked="_keepRest" CheckedChanged="on => _keepRest = on" />
+            }
             @if (_streets.Count > 0)
             {
                 <ListGroup>
@@ -118,6 +125,19 @@
             <SaveBar Block="true" Label="Save the walk" CancelLabel="Keep walking" Busy="_busy" OnSave="SaveAsync" OnCancel="Walk.KeepWalkingAsync" />
         </section>
     };
+
+    private KeptRoute? Rest => Walk.Rest(_kept);
+
+    private string RestLine(KeptRoute rest)
+    {
+        bool one = rest.Letterboxes == 1;
+        string thing = rest.Mode == WalkMode.Doorknock ? "door" : "letterbox";
+        string left = one ? $"other {thing}" : $"other {(rest.Mode == WalkMode.Doorknock ? OutreachPhoneWords.Doors(rest.Letterboxes) : OutreachPhoneWords.Letterboxes(rest.Letterboxes))}";
+        string until = OutreachPhoneWords.Walked(Clock.GetUtcNow().UtcDateTime + KeptRoutes.KeptFor);
+        return _keepRest
+            ? $"Keeps the {left} for you till {until}. Carry on from the Outreach page; others can still walk {(one ? "it" : "them")}."
+            : $"The {left} {(one ? "stays" : "stay")} open for someone else.";
+    }
 
     private string Checked() =>
         _streets.Count == 0 ? "No streets to check"
@@ -140,7 +160,10 @@
         _busy = true;
         try
         {
+            KeptRoute? rest = _keepRest ? Walk.Rest(_kept) : null;
+            string resumed = State.Resumes;
             await Walk.SaveAsync(_kept);
+            await Kept.SettleAsync(resumed, rest);
             _changed = false;
             await OnSaved.InvokeAsync();
         }

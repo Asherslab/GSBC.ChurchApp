@@ -2,7 +2,15 @@ import Capacitor
 import UIKit
 
 extension DataLayerPlugin {
-    static let keyboardMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "showKeyboardAccessory", returnType: CAPPluginReturnPromise)]
+    static let keyboardMethods: [CAPPluginMethod] = ["showKeyboardAccessory", "shakeToUndo"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+
+    @objc func shakeToUndo(_ call: CAPPluginCall) {
+        let on = call.getBool("on") ?? true
+        DispatchQueue.main.async {
+            UIApplication.shared.applicationSupportsShakeToEdit = on
+            call.resolve()
+        }
+    }
 
     @objc func showKeyboardAccessory(_ call: CAPPluginCall) {
         let visible = call.getBool("visible") ?? true

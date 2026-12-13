@@ -4,10 +4,11 @@
 @inject WalkSession Walk
 @inject JustWalking Starting
 @inject NavigationManager Nav
+@inject KeptRoutes Kept
 
 <Page Title="Outreach" Place="outreach">
     <Masthead Title="Outreach" Note="@OutreachPhoneWords.Note" />
-    <LiveData TValue="Nearby" Load="Nearby.LoadAsync" Feeds="OutreachNearby.Feeds" ReloadOn="Reload" Remember="outreach.home">
+    <LiveData TValue="Nearby" Load="LoadAsync" Feeds="OutreachNearby.Feeds" ReloadOn="Reload" Remember="outreach.home">
         @{
             Nearby near = context.Value;
             DateTime utc = Clock.GetUtcNow().UtcDateTime;
@@ -33,6 +34,19 @@
                     <p>@(walking.Finished ? "Check what you covered and save it." : $"{walking.Name} · started {OutreachPhoneWords.Clock(walking.StartedAt)}")</p>
                 </Card>
             </Section>
+        }
+        @if (near.Walk is null)
+        {
+            @foreach (KeptRoute kept in _waiting)
+            {
+                <Section @key="kept.Id" First="first">
+                    <Card Tone="CardTone.Masthead" Title="Finish your route">
+                        <ChildContent><span>@Waiting(kept)</span></ChildContent>
+                        <Footer><Button Variant="ButtonVariant.OnMasthead" Block="true" Icon="route" Href="@OutreachLinks.Rest(kept.Id)">See the rest</Button></Footer>
+                    </Card>
+                </Section>
+                first = false;
+            }
         }
         @if (on is not null)
         {
@@ -90,6 +104,7 @@
     private const ChangeKind Reload = ChangeKind.Reconnected | ChangeKind.Session | ChangeKind.Access | ChangeKind.Outbox;
 
     private WalkHistoryEntry? _saved;
+    private IReadOnlyList<KeptRoute> _waiting = [];
     private bool _letterboxing = true;
     private bool _starting;
     private bool _logging;
@@ -99,6 +114,18 @@
     {
         _saved = Walk.JustSaved;
         Walk.ForgetJustSaved();
+    }
+
+    private async Task<Nearby> LoadAsync()
+    {
+        _waiting = await Kept.ListAsync();
+        return await Nearby.LoadAsync();
+    }
+
+    private static string Waiting(KeptRoute kept)
+    {
+        string left = kept.Mode == WalkMode.Doorknock ? OutreachPhoneWords.Doors(kept.Letterboxes) : OutreachPhoneWords.Letterboxes(kept.Letterboxes);
+        return string.Join(" · ", kept.Name, OutreachPhoneWords.Fact($"{left} left"), OutreachPhoneWords.Fact($"kept till {OutreachPhoneWords.Walked(kept.Until)}"));
     }
 
     private static string Saved(WalkHistoryEntry walk)

@@ -19,7 +19,8 @@ public sealed record WalkStart(
     string DayId = "",
     string RouteId = "",
     bool WithPartner = false,
-    bool Letterboxing = true)
+    bool Letterboxing = true,
+    string Resumes = "")
 {
     public static WalkStart JustWalk(IReadOnlyList<string> campaigns, OutreachRegion region, bool letterboxing) =>
         new(OutreachPhoneWords.JustWalkName, campaigns, WalkMode.Letterbox, region, null, Letterboxing: letterboxing);
@@ -78,6 +79,7 @@ public sealed class WalkSession(
     private readonly SemaphoreSlim _working = new(1, 1);
     private readonly List<Leg> _legs = [];
     private IReadOnlyList<OutreachRegion> _regions = [];
+    private OutreachMarks _known = OutreachMarks.None;
     private WalkState? _state;
     private bool _loaded;
     private WalkProgress? _progress;
@@ -159,6 +161,7 @@ public sealed class WalkSession(
             Mode = start.Mode,
             DayId = start.DayId,
             RouteId = start.RouteId,
+            Resumes = start.Resumes,
             Name = start.Name,
             RegionId = start.Region.Id,
             RegionVersion = start.Region.Version,
@@ -338,6 +341,13 @@ public sealed class WalkSession(
         string id = Guid.NewGuid().ToString();
         await outbox.EnqueueAsync(Service + "NoJunkMail", new NoJunkMail { Id = id, Address = address }, OutreachContractsModel.Instance);
         _state.Marked.Add(id);
+        if (address.AddressKey != 0)
+            _state.MarkedKeys[id] = address.AddressKey;
+        if (_state.SentParts.Any(part => part.Holds(address.Street, (int)address.Side, address.Along)))
+        {
+            _state.TakenOff.Add(id);
+            _state.NotDelivered++;
+        }
         await SaveStateAsync();
         Changed?.Invoke();
         return id;
@@ -347,6 +357,9 @@ public sealed class WalkSession(
     {
         if (_state is null || !_state.Marked.Remove(id))
             return;
+        _state.MarkedKeys.Remove(id);
+        if (_state.TakenOff.Remove(id))
+            _state.NotDelivered--;
         await outbox.EnqueueAsync(Service + "UndoNoJunkMail", new MarkRef { Id = id }, OutreachContractsModel.Instance);
         await SaveStateAsync();
         Changed?.Invoke();
@@ -416,7 +429,7 @@ public sealed class WalkSession(
             WalkProgress? progress = _progress ?? Measure(state);
             (List<(Leg, SideStretch)> extra, List<(Leg, SideStretch)> takenBack) = state.Freeform ? SeenChanges(kept) : StepChanges(progress, kept);
             await SendPieceAsync(state, ended: true, force: true, extra, takenBack);
-            JustSaved = await RememberAsync(state, progress, kept);
+            JustSaved = await RememberAsync(state, progress);
             await location.ClearAsync(state.FixLatest);
             _state = null;
             _legs.Clear();
@@ -436,10 +449,112 @@ public sealed class WalkSession(
         return string.IsNullOrEmpty(json) ? [] : JsonSerializer.Deserialize(json, WalkJson.Default.ListWalkHistoryEntry) ?? [];
     }
 
-    public int LetterboxesOf(IReadOnlySet<int> kept) =>
-        _state is { Freeform: true }
-            ? Seen().Where(seen => kept.Contains(seen.Index)).Sum(seen => seen.Street.Letterboxes)
-            : _progress?.Steps.Where(step => kept.Contains(step.Index)).Sum(step => step.Step.Letterboxes) ?? 0;
+    public int LetterboxesOf(IReadOnlySet<int> kept)
+    {
+        if (_state is not { } state)
+            return 0;
+        (List<(Leg, SideStretch)> extra, List<(Leg, SideStretch)> takenBack) = state.Freeform ? SeenChanges(kept) : StepChanges(_progress ?? Measure(state), kept);
+        return Letterboxes(Tally(state, extra, takenBack).Parts, state);
+    }
+
+    public KeptRoute? Rest(IReadOnlySet<int> kept)
+    {
+        if (_state is not { Freeform: false } state || _legs.Count == 0)
+            return null;
+        WalkProgress? progress = _progress ?? Measure(state);
+        (List<(Leg, SideStretch)> extra, List<(Leg, SideStretch)> takenBack) = StepChanges(progress, kept);
+        List<SentPart> parts = Tally(state, extra, takenBack).Parts;
+        Leg leg = _legs[0];
+        OutreachMarks marks = Marks(state);
+        List<RecordStretch> left = [];
+        foreach (StepProgress step in (progress?.Steps ?? []).Where(step => step.Step.Delivers && !kept.Contains(step.Index)))
+            foreach (SavedSide side in step.Step.Sides)
+            {
+                RecordStretch whole = StretchOf(leg, side.ToStretch());
+                left.AddRange(Unsent(parts, whole)
+                    .Select(gap => StretchOf(leg, side.ToStretch() with { From = gap.From / (double)OutreachRules.WholeStreet, To = gap.To / (double)OutreachRules.WholeStreet }, marks))
+                    .Where(stretch => stretch.To > stretch.From));
+            }
+        int letterboxes = left.Sum(stretch => stretch.Letterboxes);
+        if (letterboxes == 0)
+            return null;
+        RoutingPoint stop = progress?.You ?? (EngineInputs.SideStretch(leg.Graph, left[0]) is { } first ? leg.Graph.Projection.ToGeo(leg.Graph.PointAt(first.Street, first.From)) : new RoutingPoint(0, 0));
+        DateTime now = time.GetUtcNow().UtcDateTime;
+        return new KeptRoute
+        {
+            Id = Guid.NewGuid().ToString(),
+            Name = state.RouteId.Length > 0 ? state.Name : StreetsOf(leg.Graph, left),
+            Campaigns = [.. state.Campaigns],
+            Mode = state.Mode,
+            RegionId = leg.RegionId,
+            Sides = [.. left.Select(stretch => new KeptSide { Street = stretch.Street, Side = (int)stretch.Side, From = stretch.From, To = stretch.To })],
+            StopLat = stop.Lat,
+            StopLon = stop.Lon,
+            WalkedAt = state.StartedAt,
+            Until = now + KeptRoutes.KeptFor,
+            Letterboxes = letterboxes,
+        };
+    }
+
+    private static string StreetsOf(StreetGraph graph, IEnumerable<RecordStretch> stretches)
+    {
+        List<string> names = [.. stretches.Select(stretch => EngineInputs.SideStretch(graph, stretch)).OfType<SideStretch>()
+            .Select(side => graph.Street(side.Street).Name).Where(name => name.Length > 0 && name != WalkLeg.Unnamed).Distinct()];
+        return names.Count switch
+        {
+            0 => "Your route",
+            1 => names[0],
+            2 => $"{names[0]} & {names[1]}",
+            _ => $"{names[0]}, {names[1]} and more",
+        };
+    }
+
+    public int Metres => Math.Max((int)Math.Round(WalkedMetres), _state?.SentMetres ?? 0);
+
+    private static int Letterboxes(IEnumerable<SentPart> parts, WalkState state) => Math.Max(0, parts.Sum(part => part.Letterboxes) - state.NotDelivered);
+
+    private sealed record WalkTally(List<RecordStretch> Covered, List<SentPart> Parts, List<RecordStretch> Uncovered, List<RecordStretch> Skipped);
+
+    private WalkTally Tally(WalkState state, IReadOnlyList<(Leg Leg, SideStretch Side)>? extra, IReadOnlyList<(Leg Leg, SideStretch Side)>? takenBack)
+    {
+        List<RecordStretch> uncovered = [.. (takenBack ?? []).Select(taken => StretchOf(taken.Leg, taken.Side))];
+        List<RecordStretch> skipped = _legs.Count == 0 ? [] : [.. state.Skipped.Select(side => StretchOf(_legs[0], side.ToStretch()))
+            .Where(stretch => !state.Sent.Contains(SkippedPrefix + Key(state, stretch)))];
+        List<SentPart> parts = [.. state.SentParts.Where(part => !uncovered.Any(part.Overlaps) && !skipped.Any(part.Overlaps))];
+        List<RecordStretch> covered = [];
+        OutreachMarks marks = Marks(state);
+        foreach ((Leg leg, SideStretch side) in _legs.SelectMany(leg => leg.Follower.Covered.Select(side => (leg, side))).Concat(extra ?? []))
+        {
+            RecordStretch whole = StretchOf(leg, side);
+            foreach ((int from, int to) in Unsent(parts, whole))
+            {
+                RecordStretch part = StretchOf(leg, side with { From = from / (double)OutreachRules.WholeStreet, To = to / (double)OutreachRules.WholeStreet }, marks);
+                if (part.To <= part.From || uncovered.Any(taken => taken.Street == part.Street && taken.Side == part.Side && taken.From < part.To && taken.To > part.From))
+                    continue;
+                covered.Add(part);
+                parts.Add(new SentPart { Street = part.Street, Side = (int)part.Side, From = part.From, To = part.To, Letterboxes = part.Letterboxes });
+            }
+        }
+        return new WalkTally(covered, parts, uncovered, skipped);
+    }
+
+    private static IEnumerable<(int From, int To)> Unsent(List<SentPart> parts, RecordStretch stretch)
+    {
+        int at = stretch.From;
+        foreach (SentPart sent in parts.Where(part => part.Street == stretch.Street && part.Side == (int)stretch.Side && part.To > stretch.From && part.From < stretch.To)
+                     .OrderBy(part => part.From))
+        {
+            if (sent.From > at)
+                yield return (at, sent.From);
+            at = Math.Max(at, sent.To);
+        }
+        if (at < stretch.To)
+            yield return (at, stretch.To);
+    }
+
+    private OutreachMarks Marks(WalkState state) => state.MarkedKeys.Count == 0
+        ? _known
+        : _known with { NoJunkMail = _known.NoJunkMail.Concat(state.MarkedKeys.Values).ToHashSet() };
 
     private (List<(Leg, SideStretch)> Extra, List<(Leg, SideStretch)> TakenBack) StepChanges(WalkProgress? progress, IReadOnlySet<int> kept)
     {
@@ -520,6 +635,7 @@ public sealed class WalkSession(
         _progress = null;
         OutreachNow now = await store.LoadAsync();
         _regions = now.Regions;
+        _known = EngineInputs.Marks(now.Skips, now.Exclusions);
         OutreachRegion? first = now.Regions.FirstOrDefault(region => region.Id == state.RegionId);
         StreetGraph? graph = first is null ? null : await regions.GraphAsync(first);
         if (graph is null || graph.Region.Version != state.RegionVersion && first?.Version != state.RegionVersion)
@@ -659,28 +775,15 @@ public sealed class WalkSession(
     private async Task<bool> SendPieceAsync(WalkState state, bool ended, bool force,
         IReadOnlyList<(Leg Leg, SideStretch Side)>? extra = null, IReadOnlyList<(Leg Leg, SideStretch Side)>? takenBack = null)
     {
-        List<RecordStretch> covered = [];
-        List<RecordStretch> skipped = [];
-        List<RecordStretch> uncovered = [];
-        foreach ((Leg leg, SideStretch side) in _legs.SelectMany(leg => leg.Follower.Covered.Select(side => (leg, side))).Concat(extra ?? []))
-        {
-            RecordStretch stretch = StretchOf(leg, side);
-            if (stretch.To > stretch.From && state.Sent.Add(Key(state, stretch)))
-                covered.Add(stretch);
-        }
-        if (_legs.Count > 0)
-            foreach (SavedSide side in state.Skipped)
-            {
-                RecordStretch stretch = StretchOf(_legs[0], side.ToStretch());
-                if (state.Sent.Add(SkippedPrefix + Key(state, stretch)))
-                    skipped.Add(stretch);
-            }
-        uncovered.AddRange((takenBack ?? []).Select(taken => StretchOf(taken.Leg, taken.Side)));
+        WalkTally tally = Tally(state, extra, takenBack);
+        List<RecordStretch> covered = tally.Covered;
+        List<RecordStretch> skipped = [.. tally.Skipped.DistinctBy(stretch => Key(state, stretch))];
+        List<RecordStretch> uncovered = tally.Uncovered;
         int metres = (int)Math.Round(WalkedMetres);
         int driven = (int)Math.Round(DrivenMetres);
         bool news = covered.Count > 0 || skipped.Count > 0 || uncovered.Count > 0 || metres - state.SentMetres >= 50
                     || state.Conversations != state.SentConversations || state.Doors != state.SentDoors || state.Tracts != state.SentTracts
-                    || driven != state.SentDriven;
+                    || driven != state.SentDriven || state.NotDelivered != state.SentNotDelivered;
         if (!force && !ended && !news)
             return false;
         DateTime at = time.GetUtcNow().UtcDateTime;
@@ -699,7 +802,12 @@ public sealed class WalkSession(
             Conversations = state.Conversations - state.SentConversations,
             Tracts = state.Tracts - state.SentTracts,
             Driven = Math.Max(0, driven - state.SentDriven),
+            NotDelivered = state.NotDelivered - state.SentNotDelivered,
         });
+        state.SentParts = tally.Parts;
+        foreach (RecordStretch stretch in skipped)
+            state.Sent.Add(SkippedPrefix + Key(state, stretch));
+        state.SentNotDelivered = state.NotDelivered;
         state.SentMetres = Math.Max(state.SentMetres, metres);
         state.SentConversations = state.Conversations;
         state.SentDoors = state.Doors;
@@ -711,7 +819,7 @@ public sealed class WalkSession(
 
     private sealed record PieceDraft(
         WalkState State, DateTime SentAt, bool Ended, bool Letterboxing, int Metres = 0, List<RecordStretch>? Covered = null, List<RecordStretch>? Skipped = null,
-        List<RecordStretch>? Uncovered = null, int Doors = 0, int Conversations = 0, int Tracts = 0, int Driven = 0);
+        List<RecordStretch>? Uncovered = null, int Doors = 0, int Conversations = 0, int Tracts = 0, int Driven = 0, int NotDelivered = 0);
 
     private static PieceDraft Piece(WalkState state, DateTime at, bool ended, bool letterboxing) => new(state, at, ended, letterboxing);
 
@@ -741,12 +849,13 @@ public sealed class WalkSession(
             Region = state.CurrentRegionId,
             Freeform = state.Freeform,
             Driven = draft.Driven,
+            NotDelivered = draft.NotDelivered,
         }, OutreachContractsModel.Instance);
     }
 
     public void ForgetJustSaved() => JustSaved = null;
 
-    private async Task<WalkHistoryEntry> RememberAsync(WalkState state, WalkProgress? progress, IReadOnlySet<int> kept)
+    private async Task<WalkHistoryEntry> RememberAsync(WalkState state, WalkProgress? progress)
     {
         List<WalkHistoryEntry> history = [.. await HistoryAsync()];
         WalkHistoryEntry saved = new()
@@ -754,8 +863,8 @@ public sealed class WalkSession(
             WalkId = state.WalkId,
             StartedAt = state.StartedAt,
             EndedAt = state.EndedAt ?? time.GetUtcNow().UtcDateTime,
-            Metres = progress?.Metres ?? state.SentMetres,
-            Letterboxes = LetterboxesOf(kept),
+            Metres = Math.Max(progress?.Metres ?? 0, state.SentMetres),
+            Letterboxes = Letterboxes(state.SentParts, state),
             Conversations = state.Conversations,
             Doors = state.Doors,
             Mode = state.Mode,
@@ -790,7 +899,7 @@ public sealed class WalkSession(
             await preferences.SetAsync(StateKey, JsonSerializer.Serialize(_state, WalkJson.Default.WalkState));
     }
 
-    private static RecordStretch StretchOf(Leg leg, SideStretch side) => EngineInputs.Stretch(leg.Graph, leg.RegionId, leg.RegionVersion, side);
+    private static RecordStretch StretchOf(Leg leg, SideStretch side, OutreachMarks? marks = null) => EngineInputs.Stretch(leg.Graph, leg.RegionId, leg.RegionVersion, side, marks);
 
     private static GpsFix Gps(LocationFix fix) => new(fix.At, new RoutingPoint(fix.Lat, fix.Lon), fix.Accuracy);
 
