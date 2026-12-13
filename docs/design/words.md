@@ -37,6 +37,7 @@ what it does and, when it changes what other people see, where they'll see it.
 - What an empty field means is said here ("Leave this empty if you're away until further notice."), never as a
   placeholder and never as "Empty: no end".
 - A description answers a question the label leaves open; it never repeats the label.
+- **A switch says what follows in the state it's in,** and its description swaps when flipped, with the real count and date where there is one ("Keeps the other 23 letterboxes for you till Sun 20 Dec." / "The other 23 letterboxes stay open for someone else."; *Hide this ministry*). Never a glued "On: …" or "Off: …".
 
 ## Placeholders
 
@@ -61,6 +62,7 @@ subject and a full stop.
 - **No glued labels.** "Hidden: Shown is off" and "Shown at For phones" are labels pasted into a phrase; write the
   sentence ("Hidden from everyone").
 - **An empty state** says what will appear and how to add the first one.
+- **A line of facts split by · keeps each fact whole:** the spaces inside a fact are no-break spaces, so the line wraps only between facts ("23 letterboxes left · about 1.1 km · 20 min", never "about 1.1" / "km"). Outreach uses `OutreachPhoneWords.Fact`; `MediaShownAt` does the same for its parts.
 
 ## Buttons and confirms
 
