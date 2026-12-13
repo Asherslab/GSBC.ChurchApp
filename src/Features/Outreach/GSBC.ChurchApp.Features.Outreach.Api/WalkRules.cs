@@ -21,7 +21,9 @@ internal static class WalkRules
     private const double StreetSlackShare = 1.25;
     private const int StreetSlackMetres = 150;
 
-    public static WalkVerdict Check(WalkRecord walk, WalkPiece piece, OutreachSettings settings, DateTime now)
+    public const string MoreStreetThanWalked = "It marks more street done than the whole walk went";
+
+    public static WalkVerdict Check(WalkRecord walk, WalkPiece piece, OutreachSettings settings, DateTime now, int streetMetresBefore = 0)
     {
         if (piece.At > now + ClockSlack || piece.StartedAt > piece.At + ClockSlack)
             return WalkVerdict.Doubtful("Its times are in the future");
@@ -39,9 +41,9 @@ internal static class WalkRules
         if (metres / 1000.0 / hours > settings.FastestKmh)
             return WalkVerdict.Doubtful($"It's faster than {settings.FastestKmh.ToString("0.#", CultureInfo.InvariantCulture)} km/h");
 
-        int streetMetres = piece.Covered.Sum(stretch => stretch.Metres);
-        if (streetMetres > piece.Metres * StreetSlackShare + StreetSlackMetres)
-            return WalkVerdict.Doubtful("It marks more street done than was walked");
+        int streetMetres = streetMetresBefore + piece.Covered.Sum(stretch => stretch.Metres);
+        if (streetMetres > metres * StreetSlackShare + StreetSlackMetres)
+            return WalkVerdict.Doubtful(MoreStreetThanWalked);
 
         return WalkVerdict.Fine;
     }

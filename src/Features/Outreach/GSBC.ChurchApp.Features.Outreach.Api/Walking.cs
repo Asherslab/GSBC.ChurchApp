@@ -35,18 +35,25 @@ internal sealed class Walking(
 
         walk ??= await StartAsync(install, user, walkId, piece, now, cancellationToken);
         OutreachSettings settings = await settingsStore.GetAsync(cancellationToken);
-        WalkVerdict verdict = WalkRules.Check(walk, piece, settings, now);
+        List<CoverageRecord> ours = await db.Coverage.Where(coverage => coverage.WalkId == walkId).ToListAsync(cancellationToken);
+        List<Stretch> covered = OutreachRules.IsLetterboxing(piece) ? piece.Covered.Where(OutreachRules.IsValid).ToList() : [];
+        List<CoverageRecord> resent = ours.Where(coverage => coverage.ExpiredAt == null && covered.Any(stretch => WalkCoverage.Contains(stretch, coverage))).ToList();
+        WalkVerdict verdict = WalkRules.Check(walk, piece, settings, now, WalkCoverage.StreetMetres(ours.Except(resent)));
         db.WalkPieces.Add(new WalkPieceRecord
         {
             WalkId = walkId, Seq = piece.Seq, At = piece.At, Metres = piece.Metres, Counted = verdict.Counts,
             Region = OutreachRules.Clip(piece.Region, OutreachRules.LongestName), Letterboxing = OutreachRules.IsLetterboxing(piece),
             DrivenMetres = Math.Clamp(piece.Driven, 0, MostDrivenPerPiece),
         });
+        AddCounts(walk, piece);
 
         HashSet<string> streets = [];
         List<Guid> live = await db.Campaigns.Where(campaign => walk.Campaigns.Contains(campaign.Id)).Select(campaign => campaign.Id).ToListAsync(cancellationToken);
         if (verdict.Counts)
-            streets = await CountAsync(walk, live, piece, cancellationToken);
+        {
+            Forget(walk, resent);
+            streets = await CountAsync(walk, live, piece, covered, cancellationToken);
+        }
         else if (walk.Doubtful.Length == 0)
             walk.Doubtful = verdict.Why;
 
@@ -95,18 +102,28 @@ internal sealed class Walking(
         await db.Days.Where(day => day.Published && campaigns.Contains(day.CampaignId) && day.StartsAt <= at && day.EndsAt > at)
             .OrderBy(day => day.StartsAt).Select(day => (Guid?)day.Id).FirstOrDefaultAsync(cancellationToken);
 
-    private async Task<HashSet<string>> CountAsync(WalkRecord walk, List<Guid> live, WalkPiece piece, CancellationToken cancellationToken)
+    private static void AddCounts(WalkRecord walk, WalkPiece piece)
     {
-        bool letterboxing = OutreachRules.IsLetterboxing(piece);
-        List<Stretch> covered = letterboxing ? piece.Covered.Where(OutreachRules.IsValid).ToList() : [];
-        List<Stretch> reopened = piece.Uncovered.Concat(piece.Skipped).Where(OutreachRules.IsValid).ToList();
-        walk.Metres += piece.Metres;
-        walk.LetterboxingMetres += letterboxing ? piece.Metres : 0;
+        int metres = Math.Max(0, piece.Metres);
+        walk.Metres += metres;
+        walk.LetterboxingMetres += OutreachRules.IsLetterboxing(piece) ? metres : 0;
         walk.DrivenMetres += Math.Clamp(piece.Driven, 0, MostDrivenPerPiece);
         walk.Tracts += Math.Clamp(piece.Tracts, 0, MostCountedPerPiece);
-        walk.Letterboxes += covered.Sum(stretch => stretch.Letterboxes);
         walk.Doors += Math.Clamp(piece.Doors, 0, MostCountedPerPiece);
         walk.Conversations += Math.Clamp(piece.Conversations, 0, MostCountedPerPiece);
+    }
+
+    private void Forget(WalkRecord walk, List<CoverageRecord> resent)
+    {
+        walk.Letterboxes = Math.Max(0, walk.Letterboxes - resent.Where(coverage => coverage.CampaignId == walk.Campaigns[0]).Sum(coverage => coverage.Letterboxes));
+        db.Coverage.RemoveRange(resent);
+    }
+
+    private async Task<HashSet<string>> CountAsync(WalkRecord walk, List<Guid> live, WalkPiece piece, List<Stretch> covered, CancellationToken cancellationToken)
+    {
+        List<Stretch> reopened = piece.Uncovered.Concat(piece.Skipped).Where(OutreachRules.IsValid).ToList();
+        walk.Letterboxes = Math.Max(0, walk.Letterboxes + covered.Sum(stretch => stretch.Letterboxes)
+                                       - Math.Clamp(piece.NotDelivered, -MostCountedPerPiece, MostCountedPerPiece));
 
         await ReopenAsync(walk, reopened, cancellationToken);
         CoverageSource source = walk.RouteId is null ? CoverageSource.Casual : CoverageSource.DayRoute;

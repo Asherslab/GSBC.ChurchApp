@@ -31,12 +31,13 @@ public sealed class RulesTests
     }
 
     [Fact]
-    public void MarkingMoreStreetDoneThanWasWalkedIsDoubtful()
+    public void MarkingMoreStreetDoneThanTheWholeWalkWentIsDoubtful()
     {
-        WalkRecord walk = new() { StartedAt = Now.AddMinutes(-30) };
-        WalkPiece piece = new() { At = Now, StartedAt = walk.StartedAt, Metres = 200, Covered = [new Stretch { Metres = 2000 }] };
+        WalkRecord walk = new() { StartedAt = Now.AddMinutes(-30), Metres = 1500 };
+        WalkPiece lastBit = new() { At = Now, StartedAt = walk.StartedAt, Metres = 20, Covered = [new Stretch { Metres = 400 }] };
 
-        Assert.False(WalkRules.Check(walk, piece, OutreachDefaults.Settings(), Now).Counts);
+        Assert.True(WalkRules.Check(walk, lastBit, OutreachDefaults.Settings(), Now, streetMetresBefore: 1200).Counts);
+        Assert.False(WalkRules.Check(walk, lastBit, OutreachDefaults.Settings(), Now, streetMetresBefore: 1800).Counts);
     }
 
     [Theory]

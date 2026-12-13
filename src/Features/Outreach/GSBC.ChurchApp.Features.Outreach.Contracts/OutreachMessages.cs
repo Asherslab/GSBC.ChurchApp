@@ -253,6 +253,7 @@ public sealed class WalkPiece
     [ProtoMember(19)] public string Region { get; set; } = "";
     [ProtoMember(20)] public bool Freeform { get; set; }
     [ProtoMember(21)] public int Driven { get; set; }
+    [ProtoMember(22)] public int NotDelivered { get; set; }
 }
 
 [ProtoContract]
